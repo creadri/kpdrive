@@ -1,6 +1,6 @@
 
 use kpdrive::account::{self, Account};
-use kpdrive::{config, daemon, i18n, log, photos, setup, sync};
+use kpdrive::{backup, config, daemon, i18n, log, photos, setup, sync};
 use anyhow::{Context, Result, anyhow};
 use clap::{Parser, Subcommand};
 
@@ -136,6 +136,52 @@ enum Cmd {
         /// Local destination; defaults to the file's name in the current directory.
         local: Option<std::path::PathBuf>,
     },
+    /// Show the backups, or set them up. The sync folders are backed up into
+    /// a folder of your choosing, by the daemon every hour: each file that is
+    /// replaced or deleted is kept there for the retention.
+    Backup {
+        /// Where backups are kept; remembered. Each account gets a folder of
+        /// its own inside it. It may not be inside a sync or photos folder.
+        #[arg(long, conflicts_with = "off")]
+        folder: Option<std::path::PathBuf>,
+        /// Days a replaced or deleted file is kept; remembered. Default: 14
+        #[arg(long)]
+        retention: Option<u64>,
+        /// Stop backing up. What the backup folder holds stays there.
+        #[arg(long)]
+        off: bool,
+        /// Back up now, rather than at the daemon's next hourly run.
+        #[arg(long, conflicts_with = "off")]
+        now: bool,
+    },
+    /// List the versions of a file that the backup holds, or, for a folder,
+    /// the files it has lost that the backup can bring back.
+    Versions {
+        /// A file or folder in a sync folder. It need not exist any more.
+        path: std::path::PathBuf,
+    },
+    /// Bring a file back from the backup, or the files a folder has lost.
+    /// Nothing is overwritten unless --replace says so: a file that is still
+    /// there gets the restored version beside it.
+    Restore {
+        /// A file or folder in a sync folder. It need not exist any more.
+        path: std::path::PathBuf,
+        /// Which version, by the name `kpdrive versions` gives it. Default:
+        /// the newest that differs from the file as it is now.
+        #[arg(long)]
+        at: Option<String>,
+        /// Put the restored version in place of the file that is there. That
+        /// one is kept in the backup first.
+        #[arg(long, conflicts_with = "to")]
+        replace: bool,
+        /// Restore into this folder instead of the sync folder.
+        #[arg(long)]
+        to: Option<std::path::PathBuf>,
+        /// Ask which version, and whether to replace, in dialogs rather than
+        /// options. This is what Dolphin's menu entry runs.
+        #[arg(long, conflicts_with_all = ["at", "replace", "to"])]
+        ask: bool,
+    },
     /// Install the latest release from its packages for this distribution,
     /// then restart the daemon into it.
     Update {
@@ -185,6 +231,10 @@ async fn main() -> Result<()> {
         Cmd::Rm { remote, force } => rm(who, &remote, force).await,
         Cmd::Share { remote, copy, password, expires_days } => share(who, &remote, copy, password.as_deref(), expires_days).await,
         Cmd::Unshare { remote } => unshare(who, &remote).await,
+        Cmd::Backup { folder, retention, off, now } => backup(who, folder, retention, off, now).await,
+        Cmd::Versions { path } => versions(who, &path),
+        Cmd::Restore { path, ask: true, .. } => restore_asking(who, &path).await,
+        Cmd::Restore { path, at, replace, to, .. } => restore(who, &path, at.as_deref(), replace, to).await,
         Cmd::Update { check } => update(check).await,
     }
 }
@@ -251,6 +301,16 @@ async fn status() -> Result<()> {
                 info.total_bytes as f64 / 1_073_741_824.0
             ),
             Err(e) => println!("  {e:#}"),
+        }
+        if let Some(folder) = backup::folder() {
+            let daemon = report.account(&account.username);
+            let line = match (daemon.and_then(|a| a.backup_error.as_ref()), backup::last_run(&backup::store(&folder, account))) {
+                (Some(e), _) => format!("backup failed: {e}"),
+                (None, _) if daemon.is_some_and(|a| a.backing_up) => "backing up now".into(),
+                (None, Some(at)) => format!("last backup: {}", utc(at)),
+                (None, None) => "not backed up yet".into(),
+            };
+            println!("  {line}");
         }
     }
     Ok(())
@@ -365,6 +425,313 @@ fn remote_path(who: Option<&str>, arg: &str) -> Result<(Account, String)> {
         .strip_prefix(&root)
         .map_err(|_| anyhow!("{} is not inside the sync folder of {} ({})", path.display(), account.username, root.display()))?;
     Ok((account, rel.to_string_lossy().into_owned()))
+}
+
+/// A local path in a sync folder, as the account it belongs to, that
+/// account's sync folder, and the path relative to it. Unlike [`remote_path`]
+/// the path is always local, relative to where the command runs, and need not
+/// exist: a deleted file is the usual thing to ask the backup about.
+fn local_path(who: Option<&str>, path: &std::path::Path) -> Result<(Account, std::path::PathBuf, std::path::PathBuf)> {
+    use std::path::Component;
+    let absolute = std::path::absolute(path).with_context(|| format!("{} is not a usable path", path.display()))?;
+    // `..` is taken at its word rather than looked up: the folders it would
+    // pass through may be the ones that are gone.
+    let mut path = std::path::PathBuf::new();
+    for part in absolute.components() {
+        match part {
+            Component::ParentDir => {
+                path.pop();
+            }
+            Component::CurDir => {}
+            other => path.push(other),
+        }
+    }
+    let account = match who {
+        Some(_) => account::select(who)?,
+        None => account::for_path(&path).ok_or_else(|| anyhow!("{} is not inside a sync folder", path.display()))?,
+    };
+    let root = account.sync_folder().context("no sync folder yet; run `kpdrive setup`")?;
+    let rel = path
+        .strip_prefix(&root)
+        .map_err(|_| anyhow!("{} is not inside the sync folder of {} ({})", path.display(), account.username, root.display()))?
+        .to_owned();
+    Ok((account, root, rel))
+}
+
+/// A moment as the backup lists it: `2026-12-01 09:00:05Z`.
+fn utc(secs: i64) -> String {
+    let (y, m, d, hh, mi, ss) = kpdrive::drive::civil_utc(secs);
+    format!("{y:04}-{m:02}-{d:02} {hh:02}:{mi:02}:{ss:02}Z")
+}
+
+async fn backup(who: Option<&str>, folder: Option<std::path::PathBuf>, retention: Option<u64>, off: bool, now: bool) -> Result<()> {
+    if off {
+        let was = backup::folder();
+        backup::unset_folder()?;
+        match was {
+            Some(folder) => println!("backups are off; {} was left as it is", folder.display()),
+            None => println!("backups are off"),
+        }
+    }
+    if let Some(folder) = folder {
+        println!("backing up into {}", backup::set_folder(&folder)?.display());
+    }
+    if let Some(days) = retention {
+        anyhow::ensure!(days >= 1, "a retention of at least one day is needed, or nothing replaced would be kept at all");
+        let mut config = config::load();
+        config.backup_retention_days = days;
+        config::save(&config)?;
+        println!("keeping replaced and deleted files for {days} day(s)");
+    }
+    let Some(folder) = backup::folder() else {
+        if !off {
+            println!("backups are off: choose where they go with `kpdrive backup --folder DIR`");
+        }
+        return Ok(());
+    };
+    let accounts = match who {
+        Some(_) => vec![account::select(who)?],
+        None => account::all(),
+    };
+    if !now {
+        println!("backup folder: {}", folder.display());
+        println!("retention: {} day(s)", backup::retention());
+        for account in &accounts {
+            let store = backup::store(&folder, account);
+            let last = backup::last_run(&store).map(utc).unwrap_or_else(|| "never".into());
+            let sets = backup::history(&store);
+            let oldest = sets.last().map(|s| format!(", the oldest from {s}")).unwrap_or_default();
+            println!("{}	last backup: {last}	{} change set(s) kept{oldest}", account.username, sets.len());
+        }
+        return Ok(());
+    }
+    let mut failed = 0;
+    for account in &accounts {
+        let Some(root) = account.sync_folder() else { continue };
+        let store = backup::store(&folder, account);
+        let days = backup::retention();
+        // A first backup copies the whole folder, which is minutes of file
+        // work a runtime thread should not be held for.
+        let (root_, folder_) = (root.clone(), folder.clone());
+        let done = tokio::task::spawn_blocking(move || backup::run(&root_, &folder_, &store, days)).await?;
+        log::for_account(&account.username, async {
+            match done {
+                Ok(summary) => {
+                    log::info(&format!("backed up {}: {}", root.display(), summary.sentence()));
+                    for problem in &summary.problems {
+                        log::warn(&format!("not backed up: {problem}"));
+                    }
+                }
+                // The daemon's hourly run, most likely. The folder is being
+                // backed up, which is what was asked for.
+                Err(e) if e.is::<backup::Busy>() => println!("{} is being backed up already", root.display()),
+                Err(e) => {
+                    failed += 1;
+                    log::error(&format!("backup of {} failed: {e:#}", root.display()));
+                }
+            }
+        })
+        .await;
+    }
+    anyhow::ensure!(failed == 0, "{failed} backup(s) failed");
+    Ok(())
+}
+
+fn versions(who: Option<&str>, path: &std::path::Path) -> Result<()> {
+    let (account, root, rel) = local_path(who, path)?;
+    let folder = backup::folder().context("backups are off: choose where they go with `kpdrive backup --folder DIR`")?;
+    let store = backup::store(&folder, &account);
+    let found = backup::versions(&store, &rel);
+    if !found.is_empty() {
+        let live = std::fs::symlink_metadata(root.join(&rel)).ok();
+        for v in &found {
+            let note = match (live.as_ref().is_some_and(|l| v.is(l)), &v.replaced) {
+                (true, _) => "the file as it is now",
+                (false, None) => "the file at the last backup",
+                (false, Some(_)) => "replaced or deleted then",
+            };
+            println!("{:<20}  modified {}  {:>12} bytes  {note}", v.name(), utc(v.mtime), v.size);
+        }
+        return Ok(());
+    }
+    let lost = backup::deleted(&store, &root, &rel);
+    if lost.is_empty() {
+        match backup::holds_folder(&store, &rel) {
+            true => println!("nothing under {} is missing from the sync folder", root.join(&rel).display()),
+            false => println!("the backup holds nothing at {}", root.join(&rel).display()),
+        }
+    }
+    for (rel, v) in lost {
+        println!("{}	{}	modified {}	{} bytes", rel.display(), v.name(), utc(v.mtime), v.size);
+    }
+    Ok(())
+}
+
+async fn restore(who: Option<&str>, path: &std::path::Path, at: Option<&str>, replace: bool, to: Option<std::path::PathBuf>) -> Result<()> {
+    let (account, root, rel) = local_path(who, path)?;
+    let folder = backup::folder().context("backups are off: choose where they go with `kpdrive backup --folder DIR`")?;
+    let store = backup::store(&folder, &account);
+    let to = to.map(|dir| std::path::absolute(&dir)).transpose().context("--to is not a usable path")?;
+    if backup::busy(&store) {
+        println!("a backup is running; waiting for it to finish");
+    }
+    let done = {
+        let (store, root, rel, at) = (store.clone(), root.clone(), rel.clone(), at.map(str::to_owned));
+        tokio::task::spawn_blocking(move || {
+            backup::restore(&backup::Request { store: &store, root: &root, rel: &rel, at: at.as_deref(), replace, to: to.as_deref() })
+        })
+        .await??
+    };
+    if done.is_empty() {
+        println!("nothing under {} is missing from the sync folder", root.join(&rel).display());
+    }
+    let failed = log::for_account(&account.username, async {
+        let mut failed = 0;
+        for file in &done {
+            match file {
+                backup::Restored::Written(path) => log::info(&format!("restored {}", path.display())),
+                backup::Restored::Same(path) => println!("{} is already as the backup has it; `kpdrive versions` lists what else there is", path.display()),
+                backup::Restored::Failed(path, why) => {
+                    failed += 1;
+                    log::error(&format!("could not restore {}: {why}", path.display()));
+                }
+            }
+        }
+        failed
+    })
+    .await;
+    anyhow::ensure!(failed == 0, "{failed} file(s) could not be restored");
+    Ok(())
+}
+
+/// `text` as a kdialog question. Its labels take anything that looks like
+/// markup for markup, and file names may look like anything, so the text is
+/// handed over as markup outright, with nothing in it left to be read as a tag.
+fn rich(text: &str) -> String {
+    let escaped = text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+    format!("<qt>{}</qt>", escaped.replace('\n', "<br>"))
+}
+
+/// Shows a kdialog and waits for it. Returns how it was answered (0 is yes or
+/// OK, 1 is no or a dismissed list, 2 is cancel) and what it printed.
+fn kdialog(args: &[&str]) -> Result<(i32, String)> {
+    let out = std::process::Command::new("kdialog")
+        .args(["--title", "Proton Drive"])
+        .args(args)
+        .output()
+        .context("could not run kdialog to ask")?;
+    Ok((out.status.code().unwrap_or(2), String::from_utf8_lossy(&out.stdout).trim().to_owned()))
+}
+
+/// `kpdrive restore --ask`: the restore, put as questions. There is no
+/// terminal to read an error on, so that is shown too.
+async fn restore_asking(who: Option<&str>, path: &std::path::Path) -> Result<()> {
+    let asked = restore_by_dialog(who, path).await;
+    if let Err(e) = &asked {
+        let _ = kdialog(&["--error", &rich(&format!("{e:#}"))]);
+    }
+    asked
+}
+
+async fn restore_by_dialog(who: Option<&str>, path: &std::path::Path) -> Result<()> {
+    use i18n::{fill, t, tn};
+    let (account, root, rel) = local_path(who, path)?;
+    let folder = backup::folder().context(t("Backups are off. Choose a backup folder in the Proton Drive window first."))?;
+    let store = backup::store(&folder, &account);
+    let target = root.join(&rel);
+    let shown = target.display().to_string();
+    let run = |at: Option<String>, replace: bool| {
+        let (store, root, rel) = (store.clone(), root.clone(), rel.clone());
+        tokio::task::spawn_blocking(move || {
+            backup::restore(&backup::Request { store: &store, root: &root, rel: &rel, at: at.as_deref(), replace, to: None })
+        })
+    };
+    let done = log::for_account(&account.username, async {
+        let found = backup::versions(&store, &rel);
+        if found.is_empty() {
+            // A folder: what it has lost, all of it or none.
+            let lost = backup::deleted(&store, &root, &rel);
+            if lost.is_empty() {
+                kdialog(&["--msgbox", &rich(&fill(t("The backup holds nothing that is missing from {folder}."), &[("folder", &shown)]))])?;
+                return Ok(Vec::new());
+            }
+            let mut question = fill(
+                tn("Bring back the {n} file deleted from {folder}?", "Bring back the {n} files deleted from {folder}?", lost.len() as u64),
+                &[("n", &lost.len().to_string()), ("folder", &shown)],
+            );
+            for (file, _) in lost.iter().take(12) {
+                question.push_str(&format!("\n{}", file.strip_prefix(&rel).unwrap_or(file).display()));
+            }
+            if lost.len() > 12 {
+                question.push_str("\n…");
+            }
+            if kdialog(&["--yesno", &rich(&question)])?.0 != 0 {
+                return Ok(Vec::new());
+            }
+            return run(None, false).await?;
+        }
+        let live = std::fs::symlink_metadata(&target).ok();
+        let others: Vec<&backup::Version> = found.iter().filter(|v| !live.as_ref().is_some_and(|l| v.is(l))).collect();
+        if others.is_empty() {
+            kdialog(&["--msgbox", &rich(&fill(t("The backup holds no other version of {file}."), &[("file", &shown)]))])?;
+            return Ok(Vec::new());
+        }
+        let labels: Vec<String> = others
+            .iter()
+            .map(|v| fill(t("Modified {when}, {size} bytes"), &[("when", &utc(v.mtime)), ("size", &v.size.to_string())]))
+            .collect();
+        let question = rich(&fill(t("Which version of {file} should be restored?"), &[("file", &shown)]));
+        let mut args = vec!["--radiolist", question.as_str()];
+        for (i, (v, label)) in others.iter().zip(&labels).enumerate() {
+            args.extend([v.name(), label.as_str(), if i == 0 { "on" } else { "off" }]);
+        }
+        let (answer, choice) = kdialog(&args)?;
+        if answer != 0 || choice.is_empty() {
+            return Ok(Vec::new());
+        }
+        // A file that is still there: in its place, or beside it?
+        let replace = match live {
+            None => false,
+            Some(_) => {
+                let question = fill(t("Replace {file} with that version? The file as it is now is kept in the backup. Otherwise the restored version is put beside it."), &[("file", &shown)]);
+                match kdialog(&["--yesnocancel", &rich(&question), "--yes-label", t("Replace"), "--no-label", t("Keep both")])?.0 {
+                    0 => true,
+                    1 => false,
+                    _ => return Ok(Vec::new()),
+                }
+            }
+        };
+        run(Some(choice), replace).await?
+    })
+    .await?;
+    let written: Vec<&std::path::PathBuf> = done
+        .iter()
+        .filter_map(|file| match file {
+            backup::Restored::Written(path) => Some(path),
+            backup::Restored::Same(_) | backup::Restored::Failed(..) => None,
+        })
+        .collect();
+    let failed: Vec<String> = done
+        .iter()
+        .filter_map(|file| match file {
+            backup::Restored::Failed(path, why) => Some(format!("{}: {why}", path.display())),
+            _ => None,
+        })
+        .collect();
+    log::for_account(&account.username, async {
+        for path in &written {
+            log::info(&format!("restored {}", path.display()));
+        }
+    })
+    .await;
+    match written.as_slice() {
+        [] => {}
+        [one] => daemon::notify(&fill(t("Restored {file}"), &[("file", &one.display().to_string())])),
+        many => daemon::notify(&fill(tn("{n} file restored", "{n} files restored", many.len() as u64), &[("n", &many.len().to_string())])),
+    }
+    // Shown by the caller, which has no terminal to print it on.
+    anyhow::ensure!(failed.is_empty(), "{}", failed.join("\n"));
+    Ok(())
 }
 
 /// Plasma keeps the clipboard alive through klipper once something owns it.

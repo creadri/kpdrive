@@ -19,6 +19,7 @@ Simple KDE Proton Drive sync Client designed to have a simple solution.
 - **Conditional Sync Pause** currently based either on power management or network
 - **Updates**: the daemon looks for a new release once a day and installs it from the Fedora or Debian packages on click
 - **Multiple accounts**, each with its own folder, photos and ingestion settings, run by one daemon under one tray icon
+- **Backups** of the sync folders into a folder of your choosing: every file that is changed or deleted is kept for 14 days and can be restored
 
 ## Design decisions
 
@@ -93,13 +94,16 @@ kpdrive unshare <path>
 kpdrive setup [--root DIR]    # local folder, ignore file, Places entry, autostart, launcher
 kpdrive sync [--root DIR] [--watch] [--force]   # two-way Drive <-> local; --watch = daemon with tray
 kpdrive logs [--search TERM] [--lines N] [--retention DAYS]
+kpdrive backup [--folder DIR] [--retention DAYS] [--now] [--off]   # set up, run or show the backups
+kpdrive versions <path>       # versions of a file in the backup, or the files a folder has lost
+kpdrive restore <path> [--at VERSION] [--replace] [--to DIR]   # bring a file, or a folder's lost files, back
 kpdrive logout [--remove]     # sign out; --remove also forgets the account (its files stay)
 kpdrive update [--check]      # install the latest release's packages, then restart the daemon
 ```
 
 With more than one account, pick one with `--account NAME` (`-a`, the start of
 a username is enough). Commands given a path inside a sync folder (`share`,
-`unshare`, `rm`, Dolphin's menu) work out the account from it; `status`,
+`unshare`, `rm`, `versions`, `restore`, Dolphin's menu) work out the account from it; `status`,
 `accounts`, `pause`, `resume` and `logs` cover every account, and `sync`
 without `--account` syncs them all. A new account syncs to `~/ProtonDrive` if
 nobody uses it and it is empty, otherwise to `~/ProtonDrive-<username>`;
@@ -117,6 +121,8 @@ Missing keys take the default, so the file only needs what you change.
 - *sync_paused* : boolean, true while paused by hand (`kpdrive pause`, the tray or the window): no file sync, photo download or ingestion. `false` by default
 - *pause_on_networks* : NetworkManager connection names, as the network applet shows them, that pause syncing while connected, such as a phone's hotspot. Checked at least every thirty seconds; a sync already under way finishes first. Empty by default
 - *check_updates* : boolean, true if the daemon asks GitHub once a day for a newer release. `true` by default
+- *backup_folder* : path of the folder the sync folders are backed up into, each account in a folder of its own inside it. Unset (no backups) by default. May not overlap any sync, photos or ingestion folder
+- *backup_retention_days* : days a file that was replaced or deleted is kept in the backup, `14` by default
 - *pause_on_power* : power sources that pause syncing while in use, any of `"ac"`, `"battery"` and `"low_battery"`, as Plasma's power management tells them apart (low means the level set in System Settings; without PowerDevil, the kernel's battery level against 20%). `"battery"` covers a low battery too. `["low_battery"]` by default
 
 - *accounts* : one entry per account, in the order they were added; the window and `kpdrive login` add them. Each has:
@@ -138,6 +144,51 @@ once it is on disk locally. Among files of one kind the nearest match wins, and
 a `.protonignore` wins over any `.gitignore`, so `!.env` in one keeps syncing a
 file a project's `.gitignore` leaves out. Ignore files inside an ignored folder
 are not read.
+
+### Backups
+
+Sync is a mirror, so a deleted file or a bad edit reaches Proton within a
+minute. With a backup folder set (`kpdrive backup --folder DIR`, or **Backup**
+in the window's settings), the daemon backs each sync folder up every hour, and
+once before its first sync after starting:
+
+```
+<backup_folder>/
+  .kpdrive-backup               marks the folder; nothing is written without it
+  <account>/
+    current/                    the sync folder as of the last backup
+    history/
+      2026-12-03T14-05-09Z/     the files that backup found replaced or deleted
+```
+
+A backup copies what is new or changed into `current/`, after moving the
+version it replaces, and anything deleted, into a dated folder under
+`history/`. Each of those is kept for *backup_retention_days* from the day it
+was replaced, then deleted. Everything is a plain file at its own path, so the
+backup can be read without kpdrive. What the ignore files leave out of the
+sync is left out of the backup too.
+
+```
+kpdrive versions ~/ProtonDrive/report.odt    # the versions the backup holds
+kpdrive restore ~/ProtonDrive/report.odt     # the newest that differs from the file as it is
+kpdrive restore ~/ProtonDrive/report.odt --at 2026-12-03T14-05-09Z --replace
+kpdrive versions ~/ProtonDrive/Documents     # the files that folder has lost
+kpdrive restore ~/ProtonDrive/Documents      # bring those back
+```
+
+A file that is gone is restored where it was. One that is still there is never
+overwritten unasked: the restored version is put beside it as
+`report (restored 2026-12-01 09-00-05).odt`, unless `--replace` is given, and
+then the version being replaced is kept in the backup first. A restored file is
+a new or changed file to the sync, which sends it to Proton. In Dolphin,
+**Restore from the Proton Drive backup…** on a file or folder asks the same
+questions (run `kpdrive setup` once to add it to an existing install).
+
+What a backup does not cover: a backup folder on the same disk does not survive
+that disk; edits made and undone between two hourly backups; a file changed
+without its size or modification time changing; the photos folders. If the disk
+of the backup folder is not connected, backups are skipped and the daemon says
+so once.
 
 ### Logs
 

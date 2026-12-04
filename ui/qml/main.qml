@@ -44,6 +44,13 @@ Kirigami.ApplicationWindow {
         onAccepted: backend.changeIngestFolder(root.urlPath(selectedFolder))
     }
 
+    FolderDialog {
+        id: backupDialog
+        title: backend.i18n("Choose where backups are kept")
+        currentFolder: root.folderUrl(backend.backupFolder)
+        onAccepted: backend.changeBackupFolder(root.urlPath(selectedFolder))
+    }
+
     // The same question the CLI asks, with the same two answers.
     KirigamiDialogs.PromptDialog {
         id: occupiedPrompt
@@ -693,6 +700,91 @@ Kirigami.ApplicationWindow {
                                     wrapMode: Text.WordWrap
                                     opacity: 0.7
                                     font: Kirigami.Theme.smallFont
+                                }
+                            }
+
+                            Kirigami.Separator {
+                                Kirigami.FormData.isSection: true
+                                Kirigami.FormData.label: backend.i18n("Backup")
+                            }
+
+                            ColumnLayout {
+                                Kirigami.FormData.label: backend.i18n("Back up:")
+                                spacing: 0
+
+                                Controls.CheckBox {
+                                    text: backend.i18n("Keep a backup of the sync folders")
+                                    checked: backend.backupFolder.length > 0
+                                    // Turning it on means picking the folder;
+                                    // the box follows the setting, not the click.
+                                    onToggled: {
+                                        checked = Qt.binding(function() { return backend.backupFolder.length > 0 })
+                                        if (backend.backupFolder.length > 0)
+                                            backend.changeBackupFolder("")
+                                        else
+                                            backupDialog.open()
+                                    }
+                                }
+                                Controls.Label {
+                                    Layout.maximumWidth: Kirigami.Units.gridUnit * 22
+                                    text: backend.i18n("Every hour, the files that were changed or deleted since are set aside in the backup folder, where they can be brought back from. Pick a folder outside the sync folders, on another disk if you can.")
+                                    wrapMode: Text.WordWrap
+                                    opacity: 0.7
+                                    font: Kirigami.Theme.smallFont
+                                }
+                            }
+
+                            RowLayout {
+                                Kirigami.FormData.label: backend.i18n("Backup folder:")
+                                visible: backend.backupFolder.length > 0
+
+                                Controls.Label {
+                                    Layout.maximumWidth: Kirigami.Units.gridUnit * 16
+                                    text: backend.backupFolder
+                                    elide: Text.ElideMiddle
+                                    font.family: "monospace"
+                                }
+                                Controls.Button {
+                                    text: backend.i18n("Change…")
+                                    icon.name: "folder-open"
+                                    onClicked: backupDialog.open()
+                                }
+                            }
+
+                            RowLayout {
+                                Kirigami.FormData.label: backend.i18n("Keep old versions for:")
+                                visible: backend.backupFolder.length > 0
+
+                                Controls.SpinBox {
+                                    from: 1
+                                    to: 3650
+                                    value: backend.backupDays
+                                    onValueModified: backend.changeBackupDays(value)
+                                }
+                                // TRANSLATORS: after the number in "Keep old versions for: [14] days"
+                                Controls.Label { text: backend.i18n("days") }
+                            }
+
+                            RowLayout {
+                                Kirigami.FormData.label: backend.i18n("This account:")
+                                visible: backend.backupFolder.length > 0 && backend.currentAccount.length > 0
+
+                                Controls.Label {
+                                    Layout.maximumWidth: Kirigami.Units.gridUnit * 16
+                                    text: backend.backupStatus
+                                    elide: Text.ElideRight
+                                    color: backend.backupFailed ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
+                                }
+                                Controls.Button {
+                                    text: backend.i18n("Back up now")
+                                    icon.name: "document-save"
+                                    enabled: !backend.backingUp
+                                    onClicked: backend.backupNow()
+                                }
+                                Controls.Button {
+                                    text: backend.i18n("Open")
+                                    icon.name: "document-open-folder"
+                                    onClicked: root.open(root.folderUrl(backend.backupStore), backend.i18n("the backup folder"))
                                 }
                             }
 

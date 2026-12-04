@@ -150,9 +150,10 @@ pub fn ui_binary() -> Result<PathBuf> {
     Ok(if sibling.is_file() { sibling } else { PathBuf::from("kpdrive-ui") })
 }
 
-/// Adds "Copy Proton Drive link" to Dolphin's right-click menu. KDE has no way
-/// to limit a service menu to one directory, so the entry appears everywhere and
-/// the command declines politely outside the sync folder.
+/// Adds "Copy Proton Drive link" and "Restore from the Proton Drive backup…"
+/// to Dolphin's right-click menu. KDE has no way to limit a service menu to
+/// one directory, so the entries appear everywhere and the commands decline
+/// politely outside the sync folder.
 pub fn servicemenu() -> Result<PathBuf> {
     if let Some(system) = packaged("kio/servicemenus/kpdrive-share.desktop") {
         return Ok(system);
@@ -164,8 +165,8 @@ pub fn servicemenu() -> Result<PathBuf> {
     std::fs::write(
         &file,
         format!(
-            "[Desktop Entry]\nType=Service\n# all files inherit from application/octet-stream\nMimeType=application/octet-stream;inode/directory;\nActions=kpdriveShare;\nX-KDE-MaxNumberOfUrls=1\n\n[Desktop Action kpdriveShare]\nName=Copy Proton Drive link\nName[fr]=Copier le lien Proton Drive\nIcon=emblem-shared\nExec={} share --copy %f\n",
-            exe.display()
+            "[Desktop Entry]\nType=Service\n# all files inherit from application/octet-stream\nMimeType=application/octet-stream;inode/directory;\nActions=kpdriveShare;kpdriveRestore;\nX-KDE-MaxNumberOfUrls=1\n\n[Desktop Action kpdriveShare]\nName=Copy Proton Drive link\nName[fr]=Copier le lien Proton Drive\nIcon=emblem-shared\nExec={exe} share --copy %f\n\n[Desktop Action kpdriveRestore]\nName=Restore from the Proton Drive backup…\nName[fr]=Restaurer depuis la sauvegarde Proton Drive…\nIcon=document-revert\nExec={exe} restore --ask %f\n",
+            exe = exe.display()
         ),
     )?;
     // Service menus are only picked up once the desktop cache is rebuilt.

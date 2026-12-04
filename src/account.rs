@@ -133,10 +133,14 @@ impl Account {
         all().into_iter().filter(|a| a != self).flat_map(|a| a.folders()).collect()
     }
 
-    /// Refuses `folder` if it overlaps a folder of another account.
+    /// Refuses `folder` if it overlaps a folder of another account, or the
+    /// backup folder: synced, the backups would be uploaded and backed up.
     pub fn check_folder(&self, folder: &Path) -> Result<()> {
         let canon = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_owned());
         let mine = canon(folder);
+        if let Some(backup) = crate::backup::folder().filter(|backup| overlaps(&mine, &canon(backup))) {
+            bail!("{} overlaps the backup folder {}; pick a folder of its own", folder.display(), backup.display());
+        }
         for other in all().into_iter().filter(|a| a != self) {
             for theirs in other.folders() {
                 if overlaps(&mine, &canon(&theirs)) {

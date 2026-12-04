@@ -64,6 +64,16 @@ pub mod qobject {
         /// The daemon is installing it now.
         #[qproperty(bool, updating)]
         #[qproperty(bool, check_updates, cxx_name = "checkUpdates")]
+        /// Where the sync folders are backed up; empty when they are not.
+        #[qproperty(QString, backup_folder, cxx_name = "backupFolder")]
+        /// Days a replaced or deleted file is kept in the backup.
+        #[qproperty(i32, backup_days, cxx_name = "backupDays")]
+        /// The selected account's own folder in the backup folder.
+        #[qproperty(QString, backup_store, cxx_name = "backupStore")]
+        /// What there is to say about the selected account's backups.
+        #[qproperty(QString, backup_status, cxx_name = "backupStatus")]
+        #[qproperty(bool, backup_failed, cxx_name = "backupFailed")]
+        #[qproperty(bool, backing_up, cxx_name = "backingUp")]
         type Backend = super::BackendRust;
 
         /// Asks the window to open a URL. Routed through QML so Qt can obtain
@@ -208,6 +218,21 @@ pub mod qobject {
         #[cxx_name = "changeLogLevel"]
         fn change_log_level(self: Pin<&mut Self>, level: &QString);
 
+        /// Back the sync folders up into `folder`; empty stops backing up.
+        #[qinvokable]
+        #[cxx_name = "changeBackupFolder"]
+        fn change_backup_folder(self: Pin<&mut Self>, folder: &QString);
+
+        /// Keep replaced and deleted files in the backup for this many days.
+        #[qinvokable]
+        #[cxx_name = "changeBackupDays"]
+        fn change_backup_days(self: Pin<&mut Self>, days: i32);
+
+        /// Back the selected account's sync folder up now.
+        #[qinvokable]
+        #[cxx_name = "backupNow"]
+        fn backup_now(self: Pin<&mut Self>);
+
     }
 }
 
@@ -267,6 +292,12 @@ pub struct BackendRust {
     update_installable: bool,
     updating: bool,
     check_updates: bool,
+    backup_folder: QString,
+    backup_days: i32,
+    backup_store: QString,
+    backup_status: QString,
+    backup_failed: bool,
+    backing_up: bool,
     tasks: Option<Sender<Task>>,
 }
 
@@ -309,6 +340,12 @@ impl Default for BackendRust {
             update_installable: false,
             updating: false,
             check_updates: true,
+            backup_folder: QString::default(),
+            backup_days: 14,
+            backup_store: QString::default(),
+            backup_status: QString::default(),
+            backup_failed: false,
+            backing_up: false,
             tasks: None,
         }
     }
@@ -399,6 +436,7 @@ impl cxx_qt::Initialize for qobject::Backend {
         self.as_mut().set_log_level(QString::from(config.log_level.name()));
         self.as_mut().set_paused_by_hand(config.sync_paused);
         self.as_mut().set_check_updates(config.check_updates);
+        self.as_mut().set_backup_days(kpdrive::backup::retention() as i32);
         self.as_mut().reload_networks();
         self.as_mut().reload_power();
         self.as_mut().reload_logs("");
@@ -555,6 +593,98 @@ impl qobject::Backend {
         self.as_mut().set_update_page(QString::from(&update.page));
         self.as_mut().set_update_installable(update.installable);
         self.as_mut().set_updating(update.updating);
+        self.show_backup(&mine);
+    }
+
+    /// Says where the selected account's backups stand: what the daemon
+    /// reports of its own runs, and what the backup folder itself shows, so
+    /// one run from the terminal or from here counts too.
+    fn show_backup(mut self: Pin<&mut Self>, daemon: &kpdrive::daemon::AccountReport) {
+        use kpdrive::i18n::{fill, t};
+        let folder = kpdrive::backup::folder();
+        let store = folder.as_ref().zip(self.account()).map(|(folder, account)| kpdrive::backup::store(folder, &account));
+        let running = store.as_ref().is_some_and(|store| daemon.backing_up || kpdrive::backup::busy(store));
+        let (status, failed): (String, bool) = match (&store, &daemon.backup_error) {
+            (None, _) => (String::new(), false),
+            (Some(_), _) if running => (t("Backing up…").into(), false),
+            (Some(_), Some(e)) => (fill(t("Backup failed: {reason}"), &[("reason", e)]), true),
+            (Some(store), None) => match kpdrive::backup::last_run(store) {
+                // TRANSLATORS: {ago} is "just now" or "3 minutes ago"
+                Some(at) => (fill(t("Backed up {ago}"), &[("ago", &kpdrive::daemon::ago(at))]), false),
+                None => (t("Not backed up yet").into(), false),
+            },
+        };
+        let shown = |path: &Option<std::path::PathBuf>| QString::from(&path.as_ref().map(|p| p.display().to_string()).unwrap_or_default());
+        self.as_mut().set_backup_folder(shown(&folder));
+        self.as_mut().set_backup_store(shown(&store));
+        self.as_mut().set_backup_status(QString::from(&status));
+        self.as_mut().set_backup_failed(failed);
+        self.as_mut().set_backing_up(running);
+    }
+
+    pub fn change_backup_folder(mut self: Pin<&mut Self>, folder: &QString) {
+        use kpdrive::i18n::{fill, t};
+        let folder = folder.to_string();
+        let told = if folder.is_empty() {
+            let was = kpdrive::backup::folder().map(|f| f.display().to_string()).unwrap_or_default();
+            match kpdrive::backup::unset_folder() {
+                Ok(()) => fill(t("No longer backing up. What is in {folder} stays there."), &[("folder", &was)]),
+                Err(e) => fill(t("Cannot save the setting: {reason}"), &[("reason", &format!("{e:#}"))]),
+            }
+        } else {
+            match kpdrive::backup::set_folder(std::path::Path::new(&folder)) {
+                Ok(_) => t("The sync folders will be backed up there every hour").into(),
+                // Said as it is: it names the folder that is in the way.
+                Err(e) => format!("{e:#}"),
+            }
+        };
+        self.as_mut().set_status(QString::from(&told));
+        // The daemon reads the setting at its next turn; a nudge makes that now.
+        kpdrive::daemon::poke();
+        self.refresh_sync_status();
+    }
+
+    pub fn change_backup_days(mut self: Pin<&mut Self>, days: i32) {
+        let days = days.clamp(1, 3650) as u64;
+        let mut config = kpdrive::config::load();
+        config.backup_retention_days = days;
+        if let Err(e) = kpdrive::config::save(&config) {
+            self.as_mut().set_status(QString::from(&kpdrive::i18n::fill(kpdrive::i18n::t("Cannot save the setting: {reason}"), &[("reason", &format!("{e:#}"))])));
+            return;
+        }
+        self.as_mut().set_backup_days(days as i32);
+    }
+
+    /// A first backup copies the whole folder, so it runs on a thread of its
+    /// own rather than the worker's, which the window needs for the account.
+    pub fn backup_now(mut self: Pin<&mut Self>) {
+        use kpdrive::i18n::{fill, t};
+        let Some(account) = self.account() else { return };
+        let (Some(folder), Some(root)) = (kpdrive::backup::folder(), current_root(&account)) else { return };
+        let (store, days) = (kpdrive::backup::store(&folder, &account), kpdrive::backup::retention());
+        self.as_mut().set_backing_up(true);
+        self.as_mut().set_backup_status(QString::from(t("Backing up…")));
+        let qt = self.qt_thread();
+        std::thread::spawn(move || {
+            let told = match kpdrive::backup::run(&root, &folder, &store, days) {
+                Ok(summary) => {
+                    kpdrive::log::write("INFO", &format!("[{}] backed up: {}", account.username, summary.sentence()));
+                    match summary.skipped {
+                        0 => t("Backup finished").into(),
+                        n => fill(kpdrive::i18n::tn("Backup finished, but {n} file could not be read", "Backup finished, but {n} files could not be read", n as u64), &[("n", &n.to_string())]),
+                    }
+                }
+                Err(e) if e.is::<kpdrive::backup::Busy>() => t("A backup is already running").into(),
+                Err(e) => {
+                    kpdrive::log::write("ERROR", &format!("[{}] backup: {e:#}", account.username));
+                    fill(t("Backup failed: {reason}"), &[("reason", &format!("{e:#}"))])
+                }
+            };
+            let _ = qt.queue(move |mut b| {
+                b.as_mut().set_status(QString::from(&told));
+                b.refresh_sync_status();
+            });
+        });
     }
 
     pub fn install_update(mut self: Pin<&mut Self>) {

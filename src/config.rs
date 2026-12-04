@@ -126,6 +126,13 @@ pub struct Config {
     /// Look for a newer release once a day, and offer to install it.
     #[serde(default = "default_true")]
     pub check_updates: bool,
+    /// Where the sync folders are backed up, each account in a folder of its
+    /// own inside it. Unset means no backups.
+    #[serde(default)]
+    pub backup_folder: Option<PathBuf>,
+    /// Days a file the backup saw replaced or deleted is kept there.
+    #[serde(default = "default_backup_retention")]
+    pub backup_retention_days: u64,
     /// Every account, in the order they were added. The first is the default.
     #[serde(default)]
     pub accounts: Vec<AccountConfig>,
@@ -156,6 +163,10 @@ fn default_retention() -> u64 {
     30
 }
 
+fn default_backup_retention() -> u64 {
+    14
+}
+
 fn default_true() -> bool {
     true
 }
@@ -169,6 +180,8 @@ impl Default for Config {
             pause_on_networks: Vec::new(),
             pause_on_power: default_power_pause(),
             check_updates: true,
+            backup_folder: None,
+            backup_retention_days: default_backup_retention(),
             accounts: Vec::new(),
             legacy: Legacy::default(),
         }
@@ -227,6 +240,17 @@ mod tests {
         let written = serde_json::to_string(&config).unwrap();
         assert!(!written.contains("sync_folder"), "{written}");
         assert!(!written.contains("photos_sync"), "{written}");
+    }
+
+    #[test]
+    fn backups_are_off_and_kept_two_weeks_unless_said() {
+        let old: Config = serde_json::from_str(r#"{"log_level":"INFO"}"#).unwrap();
+        assert_eq!(old.backup_folder, None);
+        assert_eq!(old.backup_retention_days, 14);
+        assert_eq!(Config::default().backup_retention_days, 14);
+        let set: Config = serde_json::from_str(r#"{"backup_folder":"/mnt/disk/Backups","backup_retention_days":30}"#).unwrap();
+        assert_eq!(set.backup_folder.as_deref(), Some(Path::new("/mnt/disk/Backups")));
+        assert_eq!(set.backup_retention_days, 30);
     }
 
     #[test]

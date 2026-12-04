@@ -2,6 +2,7 @@
 
 pub mod account;
 pub mod api;
+pub mod backup;
 pub mod config;
 pub mod daemon;
 pub mod drive;

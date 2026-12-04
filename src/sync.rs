@@ -439,15 +439,14 @@ pub async fn run_with<P: PGPProviderSync>(
         items.sort_by_key(|e| e.file_name());
         for item in items {
             let name = item.file_name();
-            let Some(name) = name.to_str().and_then(safe_name) else { continue };
-            if name.ends_with(PART_SUFFIX) {
+            // Judged by name before it is looked at: a download or a restore
+            // still in progress may be renamed away any moment, and a file
+            // that vanishes between the listing and the look fails the pass.
+            if sync_name(&name).is_none() {
                 continue;
             }
-            let item_rel = rel.join(name);
             let meta = item.metadata()?;
-            if ignores.is_ignored(&item_rel, meta.is_dir()) {
-                continue;
-            }
+            let Some((name, item_rel)) = synced(&ignores, &rel, &name, &meta) else { continue };
             if meta.is_dir() {
                 if !by_path.contains_key(&item_rel) {
                     let parent_id = by_path[&rel].clone();
@@ -469,9 +468,6 @@ pub async fn run_with<P: PGPProviderSync>(
                     }
                 }
                 queue.push_back(item_rel);
-                continue;
-            }
-            if !meta.is_file() {
                 continue;
             }
             let mtime = mtime_of(&meta);
@@ -953,16 +949,9 @@ fn local_changed(state: &State, ignores: &Ignores) -> bool {
         let Ok(dir) = fs::read_dir(state.root.join(&rel)) else { continue };
         for item in dir.filter_map(|e| e.ok()) {
             let name = item.file_name();
-            let Some(name) = name.to_str().and_then(safe_name) else { continue };
-            if name.ends_with(PART_SUFFIX) {
-                continue;
-            }
-            let item_rel = rel.join(name);
             let Ok(meta) = item.metadata() else { continue };
-            // An ignored file must not keep waking the daemon.
-            if ignores.is_ignored(&item_rel, meta.is_dir()) {
-                continue;
-            }
+            // What sync leaves alone must not keep waking the daemon.
+            let Some((_, item_rel)) = synced(ignores, &rel, &name, &meta) else { continue };
             match by_path.get(&item_rel) {
                 None => return true,
                 Some(e) if meta.is_file() && !local_matches(&meta, e) => return true,
@@ -1092,6 +1081,12 @@ fn keep_local_copy(local: &Path, why: &str, notes: &mut Vec<String>) -> Result<S
 /// the local version's mtime. Counts up rather than ever landing on a name that
 /// already exists.
 fn conflict_copy(local: &Path, when: i64) -> PathBuf {
+    tagged_copy(local, "conflict copy", when)
+}
+
+/// A free name beside `local` that says what the file is: `report.txt` →
+/// `report (<tag> 2026-09-19 20-15-03).txt`.
+pub(crate) fn tagged_copy(local: &Path, tag: &str, when: i64) -> PathBuf {
     let stem = local.file_stem().and_then(|s| s.to_str()).unwrap_or("file");
     let ext = local.extension().and_then(|e| e.to_str());
     let (y, m, d, hh, mi, ss) = crate::drive::civil_utc(when);
@@ -1100,8 +1095,8 @@ fn conflict_copy(local: &Path, when: i64) -> PathBuf {
     loop {
         let count = if n == 1 { String::new() } else { format!(" {n}") };
         let name = match ext {
-            Some(ext) => format!("{stem} (conflict copy {stamp}{count}).{ext}"),
-            None => format!("{stem} (conflict copy {stamp}{count})"),
+            Some(ext) => format!("{stem} ({tag} {stamp}{count}).{ext}"),
+            None => format!("{stem} ({tag} {stamp}{count})"),
         };
         let path = local.with_file_name(name);
         if !path.exists() {
@@ -1111,7 +1106,7 @@ fn conflict_copy(local: &Path, when: i64) -> PathBuf {
     }
 }
 
-fn mtime_of(meta: &fs::Metadata) -> i64 {
+pub(crate) fn mtime_of(meta: &fs::Metadata) -> i64 {
     meta.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map(|d| d.as_secs() as i64).unwrap_or(0)
 }
 
@@ -1127,6 +1122,28 @@ fn safe_name(name: &str) -> Option<&str> {
     } else {
         Some(name)
     }
+}
+
+/// `name` when sync can use it at all: text, safe, and not a download still
+/// in progress.
+fn sync_name(name: &std::ffi::OsStr) -> Option<&str> {
+    name.to_str().and_then(safe_name).filter(|name| !name.ends_with(PART_SUFFIX))
+}
+
+/// What sync makes of the entry `name` of the folder `parent` (relative to the
+/// sync folder): its name and relative path when it is a file or a folder that
+/// syncs, `None` when it is left alone. That is a name sync cannot use, a
+/// download still in progress, anything the ignore files exclude, and what is
+/// neither a file nor a folder, a symlink included (`meta` must not have
+/// followed one). The one place this is decided, so the sweep, the push and
+/// the backup always agree on what the folder holds.
+pub(crate) fn synced<'a>(ignores: &Ignores, parent: &Path, name: &'a std::ffi::OsStr, meta: &fs::Metadata) -> Option<(&'a str, PathBuf)> {
+    let name = sync_name(name)?;
+    if !(meta.is_dir() || meta.is_file()) {
+        return None;
+    }
+    let rel = parent.join(name);
+    (!ignores.is_ignored(&rel, meta.is_dir())).then_some((name, rel))
 }
 
 #[cfg(test)]
@@ -1266,6 +1283,38 @@ mod tests {
         fs::create_dir_all(&dir).unwrap();
         let ig = Ignores::load(&dir);
         assert!(!ig.is_ignored(Path::new("a.tmp"), false));
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn only_files_and_folders_that_sync_count() {
+        let dir = std::env::temp_dir().join(format!("kpdrive-synced-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join("docs")).unwrap();
+        fs::write(dir.join(IGNORE_FILE), "*.tmp\n").unwrap();
+        fs::write(dir.join("a.txt"), "a").unwrap();
+        fs::write(dir.join("scratch.tmp"), "no").unwrap();
+        fs::write(dir.join(format!(".a.txt{PART_SUFFIX}")), "half").unwrap();
+        std::os::unix::fs::symlink(dir.join("a.txt"), dir.join("link.txt")).unwrap();
+        let ignores = Ignores::load(&dir);
+        let mut kept: Vec<String> = fs::read_dir(&dir)
+            .unwrap()
+            .flatten()
+            .filter_map(|item| synced(&ignores, Path::new(""), &item.file_name(), &item.metadata().unwrap()).map(|(name, _)| name.to_owned()))
+            .collect();
+        kept.sort();
+        assert_eq!(kept, [IGNORE_FILE, "a.txt", "docs"]);
+
+        // A link is not something sync will ever track, so it must not read
+        // as a change waiting to be pushed on every sweep.
+        let mut state = State { root: dir.clone(), ..Default::default() };
+        for (id, name) in [("1", IGNORE_FILE), ("2", "a.txt"), ("3", "docs")] {
+            let meta = fs::metadata(dir.join(name)).unwrap();
+            state.nodes.insert(id.into(), Entry { path: name.into(), is_folder: meta.is_dir(), revision: None, mtime: mtime_of(&meta), size: meta.len() });
+        }
+        assert!(!local_changed(&state, &ignores));
+        fs::write(dir.join("new.txt"), "new").unwrap();
+        assert!(local_changed(&state, &ignores));
         fs::remove_dir_all(&dir).unwrap();
     }
 

@@ -32,6 +32,16 @@ const SWEEP_EVERY: std::time::Duration = std::time::Duration::from_secs(3600);
 const UPDATE_EVERY: std::time::Duration = std::time::Duration::from_secs(24 * 3600);
 const UPDATE_RETRY: std::time::Duration = std::time::Duration::from_secs(3600);
 
+/// How often each sync folder is backed up, when a backup folder is set.
+/// Counted from the last attempt, whatever came of it: a run that found
+/// nothing to do, or failed, is not tried again half a minute later.
+const BACKUP_EVERY: std::time::Duration = std::time::Duration::from_secs(3600);
+
+/// How long the first sync pass of a run waits for the backup before it. Past
+/// that the backup goes on beside the sync: a backup folder that has stopped
+/// answering must not stop the syncing with it.
+const BACKUP_FIRST_WAIT: std::time::Duration = std::time::Duration::from_secs(600);
+
 /// How long Quit waits for a sync pass under way to finish.
 const QUIT_GRACE: std::time::Duration = std::time::Duration::from_secs(5);
 
@@ -53,6 +63,12 @@ struct Snapshot {
     /// relative to it.
     photos_root: Option<PathBuf>,
     photos: HashSet<PathBuf>,
+    /// The sync folder is being backed up right now.
+    backing_up: bool,
+    /// When the last backup that got to its end finished.
+    last_backup: Option<i64>,
+    /// Why the last backup failed, or what it had to leave out.
+    backup_error: Option<String>,
 }
 
 impl Snapshot {
@@ -66,6 +82,9 @@ impl Snapshot {
             "offline": self.offline,
             "lastSync": self.last_sync,
             "error": self.last_error,
+            "backingUp": self.backing_up,
+            "lastBackup": self.last_backup,
+            "backupError": self.backup_error,
         })
     }
 
@@ -560,6 +579,12 @@ pub struct AccountReport {
     pub items: usize,
     pub last_sync: Option<i64>,
     pub error: Option<String>,
+    /// The sync folder is being backed up right now.
+    pub backing_up: bool,
+    /// When the last backup finished. `None` from a daemon that keeps none.
+    pub last_backup: Option<i64>,
+    /// Why the last backup failed, or what it had to leave out.
+    pub backup_error: Option<String>,
 }
 
 impl Report {
@@ -614,17 +639,8 @@ impl AccountReport {
             tn("{n} item in sync", "{n} items in sync", self.items as u64),
             &[("n", &self.items.to_string())],
         );
-        let ago = match self.last_sync.map(|t| now() - t) {
-            None => return items,
-            // TRANSLATORS: how long ago the last sync ran; fills {ago} below
-            Some(secs) if secs < 90 => t("just now").into(),
-            Some(secs) if secs < 5400 => {
-                fill(tn("{n} minute ago", "{n} minutes ago", (secs / 60) as u64), &[("n", &(secs / 60).to_string())])
-            }
-            Some(secs) => {
-                fill(tn("{n} hour ago", "{n} hours ago", (secs / 3600) as u64), &[("n", &(secs / 3600).to_string())])
-            }
-        };
+        let Some(last) = self.last_sync else { return items };
+        let ago = ago(last);
         // TRANSLATORS: {items} is "5 items in sync", {ago} is "just now" or "3 minutes ago"
         fill(t("{items}, checked {ago}"), &[("items", &items), ("ago", &ago)])
     }
@@ -639,7 +655,21 @@ impl AccountReport {
             items: v["items"].as_u64().unwrap_or(0) as usize,
             last_sync: v["lastSync"].as_i64(),
             error: v["error"].as_str().map(str::to_owned),
+            backing_up: v["backingUp"].as_bool().unwrap_or(false),
+            last_backup: v["lastBackup"].as_i64(),
+            backup_error: v["backupError"].as_str().map(str::to_owned),
         }
+    }
+}
+
+/// How long ago `at` (seconds since the epoch) was, in words.
+pub fn ago(at: i64) -> String {
+    use crate::i18n::{fill, t, tn};
+    match now() - at {
+        // TRANSLATORS: how long ago something last ran; fills {ago} elsewhere
+        secs if secs < 90 => t("just now").into(),
+        secs if secs < 5400 => fill(tn("{n} minute ago", "{n} minutes ago", (secs / 60) as u64), &[("n", &(secs / 60).to_string())]),
+        secs => fill(tn("{n} hour ago", "{n} hours ago", (secs / 3600) as u64), &[("n", &(secs / 3600).to_string())]),
     }
 }
 
@@ -751,15 +781,19 @@ fn now() -> i64 {
 }
 
 /// Waits for whichever comes first: a command, a settled burst of filesystem
-/// events, or the timer. `false` means Quit.
+/// events, a backup finishing, or the timer. `false` means Quit.
 async fn wait_for_work(
     rx: &mut mpsc::UnboundedReceiver<Cmd>,
     fs_rx: &mut mpsc::UnboundedReceiver<()>,
     wait: std::time::Duration,
     force: &mut bool,
     fs_dirty: &mut bool,
+    backups: &mut Backups,
 ) -> Result<bool> {
     tokio::select! {
+        // Said when it happens, not at the end of a wait that an outage can
+        // stretch to a quarter of an hour.
+        result = Backups::answer(&mut backups.running) => backups.finished(result),
         cmd = rx.recv() => match cmd {
             Some(Cmd::Sync(_)) => {
                 *force = true;
@@ -1060,6 +1094,121 @@ async fn reconcile(loops: &mut Vec<Running>, board: &Shared, tray: &Option<ksni:
     }
 }
 
+/// An account's backups, as its loop keeps track of them.
+#[derive(Default)]
+struct Backups {
+    /// When one was last started, and the same moment by the wall clock.
+    last_attempt: Option<std::time::Instant>,
+    attempted: i64,
+    /// The one under way, which answers here when it is done.
+    running: Option<tokio::sync::oneshot::Receiver<Result<crate::backup::Summary>>>,
+    /// What the last one had to complain of, so it is said once and not hourly.
+    error: Option<String>,
+}
+
+impl Backups {
+    /// Starts a backup of `root` if one is due. `true` when one was started.
+    ///
+    /// It runs on a thread of its own, not one of the runtime's: the runtime
+    /// waits for its blocking threads before the process can end, and a first
+    /// backup can copy for many minutes. A plain thread ends with the
+    /// process, and a backup cut short is finished by the next one.
+    fn start(&mut self, account: &Account, root: &Path) -> bool {
+        if self.running.is_some() || self.last_attempt.is_some_and(|t| t.elapsed() < BACKUP_EVERY) {
+            return false;
+        }
+        let Some(folder) = crate::backup::folder() else { return false };
+        // Before the first sync there is no folder yet, and nothing to lose.
+        if !root.is_dir() {
+            return false;
+        }
+        self.last_attempt = Some(std::time::Instant::now());
+        self.attempted = now();
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        let (root, store, days) = (root.to_owned(), crate::backup::store(&folder, account), crate::backup::retention());
+        // If the thread cannot be had, `tx` is dropped and that is the answer.
+        let _ = std::thread::Builder::new().name("kpdrive-backup".into()).spawn(move || {
+            let _ = tx.send(crate::backup::run(&root, &folder, &store, days));
+        });
+        self.running = Some(rx);
+        true
+    }
+
+    /// Says how a backup went: in the log when it did something, and to the
+    /// user when it starts failing, once for as long as it fails the same way.
+    fn finished(&mut self, result: Result<crate::backup::Summary>) {
+        self.running = None;
+        // From here on, a newer `.last-run` is somebody else's run, not ours.
+        self.attempted = now();
+        let error = match result {
+            Ok(summary) => {
+                if summary.changed() {
+                    crate::log::info(&format!("backed up: {}", summary.sentence()));
+                }
+                for problem in &summary.problems {
+                    crate::log::warn(&format!("not backed up: {problem}"));
+                }
+                summary.problems.first().map(|first| format!("{} file(s) could not be backed up, such as {first}", summary.skipped))
+            }
+            // `kpdrive backup --now` got there first. The folder is being
+            // backed up, which is all that was wanted.
+            Err(e) if e.is::<crate::backup::Busy>() => return,
+            Err(e) => Some(format!("{e:#}")),
+        };
+        if error != self.error {
+            match &error {
+                Some(why) => {
+                    crate::log::error(&format!("backup: {why}"));
+                    notify(&crate::i18n::fill(crate::i18n::t("Backup failed: {reason}"), &[("reason", why)]));
+                }
+                None => crate::log::write("INFO", "backups are working again"),
+            }
+        }
+        self.error = error;
+    }
+
+    /// Takes the answer of the backup under way, if it has one by now.
+    fn poll(&mut self) {
+        use tokio::sync::oneshot::error::TryRecvError;
+        let Some(rx) = &mut self.running else { return };
+        match rx.try_recv() {
+            Ok(result) => self.finished(result),
+            Err(TryRecvError::Empty) => {}
+            Err(TryRecvError::Closed) => self.finished(Err(Self::died())),
+        }
+    }
+
+    /// The answer of the backup under way, whenever it comes. Never, when
+    /// there is none: for waiting on beside other things.
+    async fn answer(running: &mut Option<tokio::sync::oneshot::Receiver<Result<crate::backup::Summary>>>) -> Result<crate::backup::Summary> {
+        match running {
+            Some(rx) => rx.await.unwrap_or_else(|_| Err(Self::died())),
+            None => std::future::pending().await,
+        }
+    }
+
+    /// A backup thread that went away without answering: it panicked, or
+    /// could not be started at all.
+    fn died() -> anyhow::Error {
+        anyhow::anyhow!("the backup stopped without a word")
+    }
+
+    /// Puts what there is to know about the account's backups on the board.
+    fn show(&mut self, board: &Shared, account: &Account) {
+        let last = crate::backup::folder().and_then(|folder| crate::backup::last_run(&crate::backup::store(&folder, account)));
+        // A backup run by hand, from the terminal or the window, has worked
+        // since ours failed: what ours complained of is no longer the news.
+        if self.running.is_none() && last.is_some_and(|at| at > self.attempted) {
+            self.error = None;
+        }
+        board.write().expect("board lock").update(&account.username, |s| {
+            s.backing_up = self.running.is_some();
+            s.last_backup = last;
+            s.backup_error = self.error.clone();
+        });
+    }
+}
+
 /// One account's loop, with every line it logs tagged with the account.
 async fn account_loop(account: Account, board: Shared, rx: mpsc::UnboundedReceiver<Cmd>, tray: Option<ksni::Handle<Tray>>, always_photos: bool) {
     let name = account.username.clone();
@@ -1130,7 +1279,40 @@ async fn sync_account(
     let mut drive = None;
     let mut session = None;
     let mut had_drive = false;
-    loop {
+    let mut backups = Backups::default();
+    let mut first_turn = true;
+    'turns: loop {
+        // Backups come before everything a turn can stop at: they need no
+        // session and no network, and a week offline is a week of edits.
+        backups.poll();
+        // Asked before one starts, which makes the mirror within the instant.
+        let begun = crate::backup::folder().is_some_and(|folder| crate::backup::begun(&crate::backup::store(&folder, account)));
+        if backups.start(account, &state.root) && std::mem::take(&mut first_turn) && begun {
+            // The first one of a run finishes before the first pass, when
+            // there is a backup to bring up to date: after a month away, the
+            // pass is about to apply a month of changes from Proton, and the
+            // folder as it was left should be on record first. A first-ever
+            // backup has nothing to protect yet and copies beside the sync.
+            backups.show(board, account);
+            let patience = tokio::time::sleep(BACKUP_FIRST_WAIT);
+            tokio::pin!(patience);
+            while backups.running.is_some() {
+                tokio::select! {
+                    result = Backups::answer(&mut backups.running) => backups.finished(result),
+                    cmd = rx.recv() => match cmd {
+                        Some(Cmd::Sync(_)) => force = true,
+                        Some(Cmd::Update | Cmd::Restart) => {}
+                        Some(Cmd::Quit) | None => break 'turns,
+                    },
+                    _ = &mut patience => {
+                        crate::log::warn("the backup is taking long; syncing goes on beside it");
+                        break;
+                    }
+                }
+            }
+        }
+        first_turn = false;
+        backups.show(board, account);
         let mut health = Health::Ok;
         if drive.is_none() {
             match account.open_drive().await {
@@ -1179,7 +1361,7 @@ async fn sync_account(
                     refresh(board, name, &state, false, error, health);
                     update_tray().await;
                     let wait = if signed_out { POLL } else { POLL * 2u32.pow(failures.min(3)) };
-                    if !wait_for_work(&mut rx, &mut fs_rx, wait, &mut force, &mut fs_dirty).await? {
+                    if !wait_for_work(&mut rx, &mut fs_rx, wait, &mut force, &mut fs_dirty, &mut backups).await? {
                         break;
                     }
                     continue;
@@ -1207,7 +1389,7 @@ async fn sync_account(
         }
         if pause.is_some() {
             force = false;
-            if !wait_for_work(&mut rx, &mut fs_rx, POLL, &mut force, &mut fs_dirty).await? {
+            if !wait_for_work(&mut rx, &mut fs_rx, POLL, &mut force, &mut fs_dirty, &mut backups).await? {
                 break;
             }
             continue;
@@ -1340,7 +1522,7 @@ async fn sync_account(
             _ => 5,
         };
         let wait = POLL * 2u32.pow(failures.min(ceiling));
-        if !wait_for_work(&mut rx, &mut fs_rx, wait, &mut force, &mut fs_dirty).await? {
+        if !wait_for_work(&mut rx, &mut fs_rx, wait, &mut force, &mut fs_dirty, &mut backups).await? {
             break;
         }
     }
