@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kpdrive 0.3.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-25 18:02+0100\n"
+"POT-Creation-Date: 2026-10-25 18:09+0100\n"
 "PO-Revision-Date: 2026-09-25 20:32+0200\n"
 "Last-Translator: machine translation, needs review by a speaker\n"
 "Language-Team: ar\n"
@@ -20,15 +20,15 @@ msgstr ""
 "Plural-Forms: nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 "
 "&& n%100<=10 ? 3 : n%100>=11 ? 4 : 5);\n"
 
-#: src/daemon.rs:72 src/daemon.rs:193
+#: src/daemon.rs:94 src/daemon.rs:215
 msgid "Signed out. Sign in from the account window."
 msgstr "خرجتَ من الحساب. سجّل الدخول من نافذة الحساب."
 
-#: src/daemon.rs:74 src/daemon.rs:608
+#: src/daemon.rs:96 src/daemon.rs:636
 msgid "Syncing…"
 msgstr "تجري المزامنة…"
 
-#: src/daemon.rs:76 src/daemon.rs:611
+#: src/daemon.rs:98 src/daemon.rs:639
 msgid "{n} item in sync"
 msgid_plural "{n} items in sync"
 msgstr[0] "لا عناصر متزامنة"
@@ -38,48 +38,48 @@ msgstr[3] "{n} عناصر متزامنة"
 msgstr[4] "{n} عنصرًا متزامنًا"
 msgstr[5] "{n} عنصر متزامن"
 
-#: src/daemon.rs:224 src/daemon.rs:226 ui/qml/main.qml:469
+#: src/daemon.rs:246 src/daemon.rs:248 ui/qml/main.qml:476
 msgid "Open folder"
 msgstr "افتح المجلد"
 
-#: src/daemon.rs:236
+#: src/daemon.rs:258
 msgid "Account and logs…"
 msgstr "الحساب والسجلات…"
 
-#: src/daemon.rs:243 ui/qml/main.qml:456
+#: src/daemon.rs:265 ui/qml/main.qml:463
 msgid "Sync now"
 msgstr "زامن الآن"
 
-#: src/daemon.rs:255
+#: src/daemon.rs:277
 msgid "Pause sync"
 msgstr "أوقف المزامنة مؤقتًا"
 
-#: src/daemon.rs:271
+#: src/daemon.rs:293
 msgid "Updating to {version}…"
 msgstr ""
 
-#: src/daemon.rs:273
+#: src/daemon.rs:295
 msgid "Update to {version}…"
 msgstr ""
 
-#: src/daemon.rs:280
+#: src/daemon.rs:302
 msgid "Download {version}…"
 msgstr ""
 
-#: src/daemon.rs:293
+#: src/daemon.rs:315
 msgid "Quit"
 msgstr "أنهِ"
 
 #. TRANSLATORS: {reason} is a sentence, e.g. "cannot reach Proton Drive: no route"
-#: src/daemon.rs:489
+#: src/daemon.rs:511
 msgid "{reason}; retrying"
 msgstr "{reason}؛ تُعاد المحاولة"
 
-#: src/daemon.rs:500
+#: src/daemon.rs:522
 msgid "Proton Drive is reachable again, after {duration}"
 msgstr "عاد Proton Drive متاحًا بعد {duration}"
 
-#: src/daemon.rs:511
+#: src/daemon.rs:533
 msgid "{n} second"
 msgid_plural "{n} seconds"
 msgstr[0] "{n} ثانية"
@@ -89,7 +89,7 @@ msgstr[3] "{n} ثوانٍ"
 msgstr[4] "{n} ثانية"
 msgstr[5] "{n} ثانية"
 
-#: src/daemon.rs:512
+#: src/daemon.rs:534
 msgid "{n} minute"
 msgid_plural "{n} minutes"
 msgstr[0] "{n} دقيقة"
@@ -99,7 +99,7 @@ msgstr[3] "{n} دقائق"
 msgstr[4] "{n} دقيقة"
 msgstr[5] "{n} دقيقة"
 
-#: src/daemon.rs:513
+#: src/daemon.rs:535
 msgid "{n} hour"
 msgid_plural "{n} hours"
 msgstr[0] "{n} ساعة"
@@ -109,33 +109,38 @@ msgstr[3] "{n} ساعات"
 msgstr[4] "{n} ساعة"
 msgstr[5] "{n} ساعة"
 
-#: src/daemon.rs:575
+#: src/daemon.rs:603
 msgid "The sync daemon is not running. Start it with: kpdrive sync --watch"
 msgstr "خدمة المزامنة لا تعمل. شغّلها بالأمر: kpdrive sync --watch"
 
-#: src/daemon.rs:578
+#: src/daemon.rs:606
 msgid ""
 "A sync daemon is running but is too old to say what it is doing. Restart it."
 msgstr "خدمة المزامنة تعمل لكنها أقدم من أن تُبلّغ عمّا تفعله. أعد تشغيلها."
 
-#: src/daemon.rs:589 src/daemon.rs:598
+#: src/daemon.rs:617 src/daemon.rs:626
 msgid "Signed out. Syncing resumes once you sign in."
 msgstr "خرجتَ من الحساب. تستأنف المزامنة بمجرد تسجيل الدخول."
 
-#: src/daemon.rs:602
+#: src/daemon.rs:630
 msgid "{reason}. Still trying."
 msgstr "{reason}. ما زالت المحاولة جارية."
 
-#: src/daemon.rs:603
+#: src/daemon.rs:631
 msgid "Last sync failed: {reason}"
 msgstr "فشلت آخر مزامنة: {reason}"
 
-#. TRANSLATORS: how long ago the last sync ran; fills {ago} below
-#: src/daemon.rs:617
+#. TRANSLATORS: {items} is "5 items in sync", {ago} is "just now" or "3 minutes ago"
+#: src/daemon.rs:645
+msgid "{items}, checked {ago}"
+msgstr "{items}، آخر فحص {ago}"
+
+#. TRANSLATORS: how long ago something last ran; fills {ago} elsewhere
+#: src/daemon.rs:670
 msgid "just now"
 msgstr "منذ لحظات"
 
-#: src/daemon.rs:619
+#: src/daemon.rs:671
 msgid "{n} minute ago"
 msgid_plural "{n} minutes ago"
 msgstr[0] "منذ {n} دقيقة"
@@ -145,7 +150,7 @@ msgstr[3] "منذ {n} دقائق"
 msgstr[4] "منذ {n} دقيقة"
 msgstr[5] "منذ {n} دقيقة"
 
-#: src/daemon.rs:622
+#: src/daemon.rs:672
 msgid "{n} hour ago"
 msgid_plural "{n} hours ago"
 msgstr[0] "منذ {n} ساعة"
@@ -155,37 +160,37 @@ msgstr[3] "منذ {n} ساعات"
 msgstr[4] "منذ {n} ساعة"
 msgstr[5] "منذ {n} ساعة"
 
-#. TRANSLATORS: {items} is "5 items in sync", {ago} is "just now" or "3 minutes ago"
-#: src/daemon.rs:626
-msgid "{items}, checked {ago}"
-msgstr "{items}، آخر فحص {ago}"
-
-#: src/daemon.rs:922 ui/qml/main.qml:879
+#: src/daemon.rs:965 ui/qml/main.qml:971
 msgid "kpdrive {version} is available"
 msgstr ""
 
-#: src/daemon.rs:972
+#: src/daemon.rs:1015
 msgid "Updated to kpdrive {version}"
 msgstr ""
 
-#: src/daemon.rs:979
+#: src/daemon.rs:1022
 #, fuzzy
 msgid "Could not update kpdrive: {reason}"
 msgstr "تعذّر تغيير المجلد: {reason}"
 
-#: src/daemon.rs:1133
+#: src/daemon.rs:1162 ui/src/bridge.rs:610 ui/src/bridge.rs:680
+#, fuzzy
+msgid "Backup failed: {reason}"
+msgstr "فشلت آخر مزامنة: {reason}"
+
+#: src/daemon.rs:1324
 msgid "Signed in again. Syncing resumed."
 msgstr "سجّلت الدخول مجددًا. استؤنفت المزامنة."
 
-#: src/daemon.rs:1148
+#: src/daemon.rs:1339
 msgid "Signed out. Sign in from the account window to resume syncing."
 msgstr "خرجتَ من الحساب. سجّل الدخول من نافذة الحساب لاستئناف المزامنة."
 
-#: src/daemon.rs:1260
+#: src/daemon.rs:1451
 msgid "Sync resumed"
 msgstr "استؤنفت المزامنة"
 
-#: src/daemon.rs:1277
+#: src/daemon.rs:1468
 msgid "{n} photo downloaded"
 msgid_plural "{n} photos downloaded"
 msgstr[0] "لم تُنزَّل أي صورة"
@@ -195,7 +200,7 @@ msgstr[3] "نُزِّلت {n} صور"
 msgstr[4] "نُزِّلت {n} صورة"
 msgstr[5] "نُزِّلت {n} صورة"
 
-#: src/daemon.rs:1296
+#: src/daemon.rs:1487
 msgid "{n} photo uploaded to Proton Photos"
 msgid_plural "{n} photos uploaded to Proton Photos"
 msgstr[0] "لم تُرفع أي صورة إلى Proton Photos"
@@ -205,7 +210,7 @@ msgstr[3] "رُفعت {n} صور إلى Proton Photos"
 msgstr[4] "رُفعت {n} صورة إلى Proton Photos"
 msgstr[5] "رُفعت {n} صورة إلى Proton Photos"
 
-#: src/i18n.rs:155 ui/qml/main.qml:387
+#: src/i18n.rs:155 ui/qml/main.qml:394
 msgid "Sign out"
 msgstr "تسجيل الخروج"
 
@@ -218,6 +223,65 @@ msgstr[2] "صورتان"
 msgstr[3] "{n} صور"
 msgstr[4] "{n} صورة"
 msgstr[5] "{n} صورة"
+
+#: src/main.rs:639
+msgid ""
+"Backups are off. Choose a backup folder in the Proton Drive window first."
+msgstr ""
+
+#: src/main.rs:655
+msgid "The backup holds nothing that is missing from {folder}."
+msgstr ""
+
+#: src/main.rs:659
+msgid "Bring back the {n} file deleted from {folder}?"
+msgid_plural "Bring back the {n} files deleted from {folder}?"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+msgstr[4] ""
+msgstr[5] ""
+
+#: src/main.rs:676
+msgid "The backup holds no other version of {file}."
+msgstr ""
+
+#: src/main.rs:681
+msgid "Modified {when}, {size} bytes"
+msgstr ""
+
+#: src/main.rs:683
+msgid "Which version of {file} should be restored?"
+msgstr ""
+
+#: src/main.rs:696
+msgid ""
+"Replace {file} with that version? The file as it is now is kept in the "
+"backup. Otherwise the restored version is put beside it."
+msgstr ""
+
+#: src/main.rs:697
+msgid "Replace"
+msgstr ""
+
+#: src/main.rs:697
+msgid "Keep both"
+msgstr ""
+
+#: src/main.rs:729
+msgid "Restored {file}"
+msgstr ""
+
+#: src/main.rs:730
+msgid "{n} file restored"
+msgid_plural "{n} files restored"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+msgstr[4] ""
+msgstr[5] ""
 
 #: src/pause.rs:20
 msgid "Paused"
@@ -239,15 +303,15 @@ msgstr "متوقفة مؤقتًا أثناء انخفاض البطارية"
 msgid "Paused while connected to {network}"
 msgstr "متوقفة مؤقتًا أثناء الاتصال بـ {network}"
 
-#: src/sync.rs:195
+#: src/sync.rs:215
 msgid "Sync into it and keep what is already there"
 msgstr "زامن داخله مع الإبقاء على محتوياته"
 
-#: src/sync.rs:196
+#: src/sync.rs:216
 msgid "Move it aside and start from an empty folder"
 msgstr "أزحه جانبًا وابدأ من مجلد فارغ"
 
-#: src/sync.rs:234
+#: src/sync.rs:254
 msgid ""
 "{folder} already holds {n} item, which syncing will merge with Proton Drive."
 msgid_plural ""
@@ -259,105 +323,145 @@ msgstr[3] "يحتوي {folder} على {n} عناصر ستدمجها المزام
 msgstr[4] "يحتوي {folder} على {n} عنصرًا ستدمجها المزامنة مع Proton Drive."
 msgstr[5] "يحتوي {folder} على {n} عنصر ستدمجها المزامنة مع Proton Drive."
 
-#: ui/src/bridge.rs:283
+#: ui/src/bridge.rs:314
 msgid "Starting…"
 msgstr "يجري البدء…"
 
-#: ui/src/bridge.rs:345
+#: ui/src/bridge.rs:382
 msgid "Confirm the code {code} in your browser"
 msgstr "أكّد الرمز {code} في المتصفح"
 
-#: ui/src/bridge.rs:359
+#: ui/src/bridge.rs:396
 msgid "Sign-in failed: {reason}"
 msgstr "فشل تسجيل الدخول: {reason}"
 
-#: ui/src/bridge.rs:372
+#: ui/src/bridge.rs:409
 msgid "Signed out"
 msgstr "خرجتَ من الحساب"
 
-#: ui/src/bridge.rs:375
+#: ui/src/bridge.rs:412
 msgid "Sign-out failed: {reason}"
 msgstr "فشل تسجيل الخروج: {reason}"
 
-#: ui/src/bridge.rs:383
+#: ui/src/bridge.rs:420
 msgid "Removed {account}. Its files were left where they are."
 msgstr "أُزيل {account}. بقيت ملفاته في مكانها."
 
-#: ui/src/bridge.rs:390
+#: ui/src/bridge.rs:427
 msgid "Cannot remove the account: {reason}"
 msgstr "تعذّرت إزالة الحساب: {reason}"
 
-#: ui/src/bridge.rs:510
+#: ui/src/bridge.rs:548
 msgid "Cannot change the folder: {reason}"
 msgstr "تعذّر تغيير المجلد: {reason}"
 
-#: ui/src/bridge.rs:517
+#: ui/src/bridge.rs:555
 msgid "No sync folder yet. Run: kpdrive setup"
 msgstr "لا يوجد مجلد مزامنة بعد. نفّذ: kpdrive setup"
 
-#: ui/src/bridge.rs:521
+#: ui/src/bridge.rs:559
 msgid "Cannot create the ignore file: {reason}"
 msgstr "تعذّر إنشاء ملف التجاهل: {reason}"
 
-#: ui/src/bridge.rs:570 ui/src/bridge.rs:641 ui/src/bridge.rs:668
-#: ui/src/bridge.rs:682 ui/src/bridge.rs:697 ui/src/bridge.rs:731
-#: ui/src/bridge.rs:773 ui/src/bridge.rs:786 ui/src/bridge.rs:804
+#: ui/src/bridge.rs:609 ui/src/bridge.rs:666
+msgid "Backing up…"
+msgstr ""
+
+#. TRANSLATORS: {ago} is "just now" or "3 minutes ago"
+#: ui/src/bridge.rs:613
+msgid "Backed up {ago}"
+msgstr ""
+
+#: ui/src/bridge.rs:614
+msgid "Not backed up yet"
+msgstr ""
+
+#: ui/src/bridge.rs:631
+msgid "No longer backing up. What is in {folder} stays there."
+msgstr ""
+
+#: ui/src/bridge.rs:632 ui/src/bridge.rs:652 ui/src/bridge.rs:700
+#: ui/src/bridge.rs:771 ui/src/bridge.rs:798 ui/src/bridge.rs:812
+#: ui/src/bridge.rs:827 ui/src/bridge.rs:861 ui/src/bridge.rs:903
+#: ui/src/bridge.rs:916 ui/src/bridge.rs:934
 msgid "Cannot save the setting: {reason}"
 msgstr "تعذّر حفظ الإعداد: {reason}"
 
-#: ui/src/bridge.rs:587
+#: ui/src/bridge.rs:636
+msgid "The sync folders will be backed up there every hour"
+msgstr ""
+
+#: ui/src/bridge.rs:673
+msgid "Backup finished"
+msgstr ""
+
+#: ui/src/bridge.rs:674
+msgid "Backup finished, but {n} file could not be read"
+msgid_plural "Backup finished, but {n} files could not be read"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+msgstr[4] ""
+msgstr[5] ""
+
+#: ui/src/bridge.rs:677
+msgid "A backup is already running"
+msgstr ""
+
+#: ui/src/bridge.rs:717
 msgid "Checking the account…"
 msgstr "يجري فحص الحساب…"
 
-#: ui/src/bridge.rs:593
+#: ui/src/bridge.rs:723
 msgid "Opening the browser…"
 msgstr "يجري فتح المتصفح…"
 
-#: ui/src/bridge.rs:600
+#: ui/src/bridge.rs:730
 msgid "Signing out…"
 msgstr "يجري تسجيل الخروج…"
 
-#: ui/src/bridge.rs:607
+#: ui/src/bridge.rs:737
 msgid "Removing the account…"
 msgstr "تجري إزالة الحساب…"
 
-#: ui/src/bridge.rs:633
+#: ui/src/bridge.rs:763
 msgid "Cannot read the log: {reason}"
 msgstr "تعذّرت قراءة السجل: {reason}"
 
-#: ui/src/bridge.rs:649
+#: ui/src/bridge.rs:779
 msgid "Proton Photos will be downloaded with the next sync"
 msgstr "ستُنزَّل صور Proton Photos مع المزامنة التالية"
 
-#: ui/src/bridge.rs:650
+#: ui/src/bridge.rs:780
 msgid "Proton Photos will be left alone"
 msgstr "ستُترك صور Proton Photos دون تغيير"
 
-#: ui/src/bridge.rs:674
+#: ui/src/bridge.rs:804
 msgid "Photos put in that folder will be uploaded to Proton Photos"
 msgstr "ستُرفع الصور الموضوعة في ذلك المجلد إلى Proton Photos"
 
-#: ui/src/bridge.rs:675
+#: ui/src/bridge.rs:805
 msgid "No longer uploading photos"
 msgstr "توقّف رفع الصور"
 
-#: ui/src/bridge.rs:767
+#: ui/src/bridge.rs:897
 msgid "Photos will be downloaded into that folder from the next pass"
 msgstr "ستُنزَّل الصور إلى ذلك المجلد بدءًا من الجولة التالية"
 
-#: ui/src/bridge.rs:791
+#: ui/src/bridge.rs:921
 msgid "Storing everything from now on"
 msgstr "سيُخزَّن كل شيء من الآن فصاعدًا"
 
-#: ui/src/bridge.rs:792
+#: ui/src/bridge.rs:922
 msgid "Storing warnings and errors from now on"
 msgstr "ستُخزَّن التحذيرات والأخطاء من الآن فصاعدًا"
 
-#: ui/src/bridge.rs:793
+#: ui/src/bridge.rs:923
 msgid "Storing errors from now on"
 msgstr "ستُخزَّن الأخطاء من الآن فصاعدًا"
 
-#: ui/src/bridge.rs:809
+#: ui/src/bridge.rs:939
 msgid "removed {n} log file older than {days} days"
 msgid_plural "removed {n} log files older than {days} days"
 msgstr[0] "لم يُزَل أي ملف سجل أقدم من {days} يومًا"
@@ -367,7 +471,7 @@ msgstr[3] "أُزيلت {n} ملفات سجل أقدم من {days} يومًا"
 msgstr[4] "أُزيل {n} ملف سجل أقدم من {days} يومًا"
 msgstr[5] "أُزيل {n} ملف سجل أقدم من {days} يومًا"
 
-#: ui/src/bridge.rs:810
+#: ui/src/bridge.rs:940
 msgid "Cannot prune the log: {reason}"
 msgstr "تعذّر تنظيف السجل: {reason}"
 
@@ -383,169 +487,174 @@ msgstr "اختر مكان تنزيل صور Proton Photos"
 msgid "Choose the folder to upload photos from"
 msgstr "اختر المجلد الذي تُرفع منه الصور"
 
-#: ui/qml/main.qml:53
+#: ui/qml/main.qml:49
+msgid "Choose where backups are kept"
+msgstr ""
+
+#: ui/qml/main.qml:60
 msgid "The folder is not empty"
 msgstr "المجلد ليس فارغًا"
 
-#: ui/qml/main.qml:80
+#: ui/qml/main.qml:87
 msgid "Remove {account}?"
 msgstr "أتريد إزالة {account}؟"
 
-#: ui/qml/main.qml:81
+#: ui/qml/main.qml:88
 msgid ""
 "kpdrive signs this account out and forgets what it synced. The files in "
 "{folder} stay where they are."
 msgstr ""
 "يُخرج kpdrive هذا الحساب وينسى ما زامنه. تبقى الملفات في {folder} في مكانها."
 
-#: ui/qml/main.qml:82
+#: ui/qml/main.qml:89
 msgid "its folder"
 msgstr "مجلده"
 
-#: ui/qml/main.qml:86
+#: ui/qml/main.qml:93
 msgid "Remove account"
 msgstr "إزالة الحساب"
 
-#: ui/qml/main.qml:94
+#: ui/qml/main.qml:101
 msgid "Cancel"
 msgstr "إلغاء"
 
-#: ui/qml/main.qml:130
+#: ui/qml/main.qml:137
 msgid "Opened {what}"
 msgstr "فُتح {what}"
 
-#: ui/qml/main.qml:132
+#: ui/qml/main.qml:139
 msgid "Could not open {what} ({url})"
 msgstr "تعذّر فتح {what} ({url})"
 
-#: ui/qml/main.qml:223 ui/qml/main.qml:225
+#: ui/qml/main.qml:230 ui/qml/main.qml:232
 msgid "Add account"
 msgstr "إضافة حساب"
 
-#: ui/qml/main.qml:237
+#: ui/qml/main.qml:244
 msgid "Account & activity"
 msgstr "الحساب والنشاط"
 
-#: ui/qml/main.qml:238
+#: ui/qml/main.qml:245
 msgid "Settings"
 msgstr "الإعدادات"
 
-#: ui/qml/main.qml:239 ui/qml/main.qml:701
+#: ui/qml/main.qml:246 ui/qml/main.qml:793
 msgid "Logs"
 msgstr "السجلات"
 
-#: ui/qml/main.qml:240
+#: ui/qml/main.qml:247
 msgid "About"
 msgstr "عن التطبيق"
 
-#: ui/qml/main.qml:320
+#: ui/qml/main.qml:327
 msgid "Not signed in"
 msgstr "لم تسجّل الدخول"
 
-#: ui/qml/main.qml:327
+#: ui/qml/main.qml:334
 msgid "Signed in to Proton Drive"
 msgstr "مسجَّل الدخول إلى Proton Drive"
 
-#: ui/qml/main.qml:329
+#: ui/qml/main.qml:336
 msgid "Signed out. Sign in again to resume syncing this account."
 msgstr "خرجتَ من الحساب. سجّل الدخول مجددًا لاستئناف مزامنة هذا الحساب."
 
-#: ui/qml/main.qml:330
+#: ui/qml/main.qml:337
 msgid "Sign in to sync this computer with Proton Drive."
 msgstr "سجّل الدخول لمزامنة هذا الحاسوب مع Proton Drive."
 
-#: ui/qml/main.qml:347
+#: ui/qml/main.qml:354
 msgid "Storage:"
 msgstr "التخزين:"
 
-#: ui/qml/main.qml:376
+#: ui/qml/main.qml:383
 msgid "{used} of {total} used"
 msgstr "مُستخدَم {used} من {total}"
 
-#: ui/qml/main.qml:384 ui/qml/main.qml:489
+#: ui/qml/main.qml:391 ui/qml/main.qml:496
 msgid "Account:"
 msgstr "الحساب:"
 
-#: ui/qml/main.qml:387
+#: ui/qml/main.qml:394
 msgid "Sign in"
 msgstr "تسجيل الدخول"
 
 #. TRANSLATORS: button that reloads the account details from Proton
-#: ui/qml/main.qml:394
+#: ui/qml/main.qml:401
 msgid "Refresh"
 msgstr "أنعش"
 
-#: ui/qml/main.qml:401
+#: ui/qml/main.qml:408
 msgid "Remove account…"
 msgstr "إزالة الحساب…"
 
-#: ui/qml/main.qml:410
+#: ui/qml/main.qml:417
 msgid "On the web:"
 msgstr "على الويب:"
 
-#: ui/qml/main.qml:413
+#: ui/qml/main.qml:420
 msgid "Drive on the web"
 msgstr "Drive على الويب"
 
-#: ui/qml/main.qml:418
+#: ui/qml/main.qml:425
 msgid "Proton account"
 msgstr "حساب Proton"
 
-#: ui/qml/main.qml:426
+#: ui/qml/main.qml:433
 msgid "Activity"
 msgstr "النشاط"
 
-#: ui/qml/main.qml:433
+#: ui/qml/main.qml:440
 msgid "Sync:"
 msgstr "المزامنة:"
 
-#: ui/qml/main.qml:464
+#: ui/qml/main.qml:471
 msgid "Resume"
 msgstr "استأنف"
 
-#: ui/qml/main.qml:464
+#: ui/qml/main.qml:471
 msgid "Pause"
 msgstr "أوقف مؤقتًا"
 
-#: ui/qml/main.qml:497
+#: ui/qml/main.qml:504
 msgid "Files"
 msgstr "الملفات"
 
-#: ui/qml/main.qml:501
+#: ui/qml/main.qml:508
 msgid "Sync folder:"
 msgstr "مجلد المزامنة:"
 
-#: ui/qml/main.qml:505
+#: ui/qml/main.qml:512
 msgid "nowhere yet"
 msgstr "لا مكان بعد"
 
 #. TRANSLATORS: button that opens a folder picker to sync somewhere else
-#: ui/qml/main.qml:511 ui/qml/main.qml:558 ui/qml/main.qml:601
+#: ui/qml/main.qml:518 ui/qml/main.qml:565 ui/qml/main.qml:608
+#: ui/qml/main.qml:748
 msgid "Change…"
 msgstr "غيّر…"
 
-#: ui/qml/main.qml:518
+#: ui/qml/main.qml:525
 msgid "Ignored paths:"
 msgstr "المسارات المتجاهَلة:"
 
 #. TRANSLATORS: button that opens .protonignore, the list of paths sync leaves alone
-#: ui/qml/main.qml:520
+#: ui/qml/main.qml:527
 msgid "Ignore file…"
 msgstr "ملف التجاهل…"
 
-#: ui/qml/main.qml:527
+#: ui/qml/main.qml:534
 msgid "Photos"
 msgstr "الصور"
 
-#: ui/qml/main.qml:531
+#: ui/qml/main.qml:538
 msgid "Download:"
 msgstr "التنزيل:"
 
-#: ui/qml/main.qml:535
+#: ui/qml/main.qml:542
 msgid "Also download Proton Photos"
 msgstr "نزّل Proton Photos أيضًا"
 
-#: ui/qml/main.qml:541
+#: ui/qml/main.qml:548
 msgid ""
 "Your timeline is copied here every half hour. Nothing in Proton Photos is "
 "changed or deleted by it."
@@ -553,23 +662,23 @@ msgstr ""
 "يُنسخ خطك الزمني إلى هنا كل نصف ساعة. لا يُغيَّر أو يُحذف بذلك أي شيء في Proton "
 "Photos."
 
-#: ui/qml/main.qml:549
+#: ui/qml/main.qml:556
 msgid "Download folder:"
 msgstr "مجلد التنزيل:"
 
-#: ui/qml/main.qml:553
+#: ui/qml/main.qml:560
 msgid "your Pictures folder"
 msgstr "مجلد الصور لديك"
 
-#: ui/qml/main.qml:565
+#: ui/qml/main.qml:572
 msgid "Upload:"
 msgstr "الرفع:"
 
-#: ui/qml/main.qml:569
+#: ui/qml/main.qml:576
 msgid "Upload photos from a folder"
 msgstr "ارفع الصور من مجلد"
 
-#: ui/qml/main.qml:583
+#: ui/qml/main.qml:590
 msgid ""
 "Photos and videos put in this folder go up to Proton Photos within a minute, "
 "then leave the folder. Anything that cannot be uploaded stays."
@@ -577,31 +686,31 @@ msgstr ""
 "تُرفع الصور ومقاطع الفيديو الموضوعة في هذا المجلد إلى Proton Photos خلال "
 "دقيقة، ثم تغادر المجلد. ويبقى فيه كل ما يتعذّر رفعه."
 
-#: ui/qml/main.qml:591
+#: ui/qml/main.qml:598
 msgid "Upload folder:"
 msgstr "مجلد الرفع:"
 
-#: ui/qml/main.qml:608
+#: ui/qml/main.qml:615
 msgid "After upload:"
 msgstr "بعد الرفع:"
 
-#: ui/qml/main.qml:610
+#: ui/qml/main.qml:617
 msgid "Delete instead of moving to the trash"
 msgstr "احذف بدلًا من النقل إلى سلة المهملات"
 
-#: ui/qml/main.qml:617
+#: ui/qml/main.qml:624
 msgid "Network"
 msgstr "الشبكة"
 
-#: ui/qml/main.qml:621 ui/qml/main.qml:666
+#: ui/qml/main.qml:628 ui/qml/main.qml:673
 msgid "Pause while on:"
 msgstr "أوقف مؤقتًا أثناء:"
 
-#: ui/qml/main.qml:641
+#: ui/qml/main.qml:648
 msgid "{network} (connected)"
 msgstr "{network} (متصلة)"
 
-#: ui/qml/main.qml:652
+#: ui/qml/main.qml:659
 msgid ""
 "Syncing pauses while any ticked network is connected, such as a phone's "
 "hotspot. A sync already under way finishes first."
@@ -609,31 +718,31 @@ msgstr ""
 "تتوقف المزامنة مؤقتًا ما دامت أي شبكة محدَّدة متصلة، مثل نقطة اتصال الهاتف. "
 "وتكتمل أولًا أي مزامنة جارية."
 
-#: ui/qml/main.qml:653
+#: ui/qml/main.qml:660
 msgid "NetworkManager lists no networks to choose from."
 msgstr "لا يعرض NetworkManager أي شبكات للاختيار منها."
 
-#: ui/qml/main.qml:662
+#: ui/qml/main.qml:669
 msgid "Power"
 msgstr "الطاقة"
 
-#: ui/qml/main.qml:672
+#: ui/qml/main.qml:679
 msgid "AC power"
 msgstr "التيار الكهربائي"
 
-#: ui/qml/main.qml:673
+#: ui/qml/main.qml:680
 msgid "Battery"
 msgstr "البطارية"
 
-#: ui/qml/main.qml:674
+#: ui/qml/main.qml:681
 msgid "Low battery"
 msgstr "البطارية المنخفضة"
 
-#: ui/qml/main.qml:682
+#: ui/qml/main.qml:689
 msgid "{power} (now)"
 msgstr "{power} (الآن)"
 
-#: ui/qml/main.qml:692
+#: ui/qml/main.qml:699
 msgid ""
 "Low battery is the level set in the system's power management settings. A "
 "sync already under way finishes first."
@@ -641,40 +750,87 @@ msgstr ""
 "البطارية المنخفضة هي المستوى المحدَّد في إعدادات إدارة الطاقة في النظام. "
 "وتكتمل أولًا أي مزامنة جارية."
 
-#: ui/qml/main.qml:705
-msgid "Keep logs for:"
+#: ui/qml/main.qml:708
+msgid "Backup"
+msgstr ""
+
+#: ui/qml/main.qml:712
+msgid "Back up:"
+msgstr ""
+
+#: ui/qml/main.qml:716
+msgid "Keep a backup of the sync folders"
+msgstr ""
+
+#: ui/qml/main.qml:730
+msgid ""
+"Every hour, the files that were changed or deleted since are set aside in "
+"the backup folder, where they can be brought back from. Pick a folder "
+"outside the sync folders, on another disk if you can."
+msgstr ""
+
+#: ui/qml/main.qml:738
+#, fuzzy
+msgid "Backup folder:"
+msgstr "مجلد المزامنة:"
+
+#: ui/qml/main.qml:755
+#, fuzzy
+msgid "Keep old versions for:"
 msgstr "احتفظ بالسجلات لمدة:"
 
+#. TRANSLATORS: after the number in "Keep old versions for: [14] days"
 #. TRANSLATORS: after the number in "Keep logs for: [30] days"
-#: ui/qml/main.qml:714
+#: ui/qml/main.qml:765 ui/qml/main.qml:806
 msgid "days"
 msgstr "يومًا"
 
+#: ui/qml/main.qml:769
+#, fuzzy
+msgid "This account:"
+msgstr "إضافة حساب"
+
+#: ui/qml/main.qml:779
+msgid "Back up now"
+msgstr ""
+
+#: ui/qml/main.qml:785
+msgid "Open"
+msgstr ""
+
+#: ui/qml/main.qml:787
+msgid "the backup folder"
+msgstr ""
+
+#: ui/qml/main.qml:797
+msgid "Keep logs for:"
+msgstr "احتفظ بالسجلات لمدة:"
+
 #. TRANSLATORS: label before a dropdown choosing which log levels are written to disk
-#: ui/qml/main.qml:719
+#: ui/qml/main.qml:811
 msgid "Store:"
 msgstr "خزّن:"
 
 #. TRANSLATORS: dropdown choice, store warnings and errors only
-#: ui/qml/main.qml:724
+#: ui/qml/main.qml:816
 msgid "Warnings and errors"
 msgstr "التحذيرات والأخطاء"
 
 #. TRANSLATORS: dropdown choice, store every log line
-#: ui/qml/main.qml:726
+#: ui/qml/main.qml:818
 msgid "Everything"
 msgstr "كل شيء"
 
 #. TRANSLATORS: dropdown choice, store errors only
-#: ui/qml/main.qml:728
+#: ui/qml/main.qml:820
 msgid "Errors only"
 msgstr "الأخطاء فقط"
 
-#: ui/qml/main.qml:749
+#: ui/qml/main.qml:841
 msgid "Search the log"
 msgstr "ابحث في السجل"
 
-#: ui/qml/main.qml:754
+#: ui/qml/main.qml:846
 msgid "{n} line"
 msgid_plural "{n} lines"
 msgstr[0] "لا سطور"
@@ -685,78 +841,78 @@ msgstr[4] "{n} سطرًا"
 msgstr[5] "{n} سطر"
 
 #. TRANSLATORS: right-click menu item, copies the selected log text
-#: ui/qml/main.qml:804
+#: ui/qml/main.qml:896
 msgid "Copy"
 msgstr "انسخ"
 
 #. TRANSLATORS: right-click menu item, selects the whole log view
-#: ui/qml/main.qml:810
+#: ui/qml/main.qml:902
 msgid "Select all"
 msgstr "اختر الكل"
 
-#: ui/qml/main.qml:827
+#: ui/qml/main.qml:919
 msgid "No lines match"
 msgstr "لا سطور مطابقة"
 
-#: ui/qml/main.qml:827
+#: ui/qml/main.qml:919
 msgid "Nothing logged yet"
 msgstr "لم يُسجَّل شيء بعد"
 
-#: ui/qml/main.qml:829
+#: ui/qml/main.qml:921
 msgid "No line since the sync daemon started contains “{term}”."
 msgstr "لا يحتوي أي سطر منذ بدء خدمة المزامنة على «{term}»."
 
-#: ui/qml/main.qml:830
+#: ui/qml/main.qml:922
 msgid "This shows what has happened since the sync daemon started."
 msgstr "يعرض هذا ما حدث منذ بدء خدمة المزامنة."
 
-#: ui/qml/main.qml:862
+#: ui/qml/main.qml:954
 msgid "Proton Drive sync client for KDE Plasma"
 msgstr "عميل مزامنة Proton Drive لـ KDE Plasma"
 
-#: ui/qml/main.qml:870
+#: ui/qml/main.qml:962
 msgid "Version:"
 msgstr "الإصدار:"
 
-#: ui/qml/main.qml:875
+#: ui/qml/main.qml:967
 msgid "Update:"
 msgstr ""
 
-#: ui/qml/main.qml:884
+#: ui/qml/main.qml:976
 #, fuzzy
 msgid "Updating…"
 msgstr "يجري البدء…"
 
-#: ui/qml/main.qml:884
+#: ui/qml/main.qml:976
 msgid "Update"
 msgstr ""
 
-#: ui/qml/main.qml:891
+#: ui/qml/main.qml:983
 #, fuzzy
 msgid "Download page"
 msgstr "التنزيل:"
 
-#: ui/qml/main.qml:898
+#: ui/qml/main.qml:990
 msgid "Check for updates once a day"
 msgstr ""
 
-#: ui/qml/main.qml:904
+#: ui/qml/main.qml:996
 msgid "Licence:"
 msgstr "الرخصة:"
 
-#: ui/qml/main.qml:908
+#: ui/qml/main.qml:1000
 msgid "Read the licence"
 msgstr "اقرأ الرخصة"
 
-#: ui/qml/main.qml:915
+#: ui/qml/main.qml:1007
 msgid "Project:"
 msgstr "المشروع:"
 
-#: ui/qml/main.qml:918
+#: ui/qml/main.qml:1010
 msgid "Source code"
 msgstr "الشفرة المصدرية"
 
-#: ui/qml/main.qml:923
+#: ui/qml/main.qml:1015
 msgid "Report a bug"
 msgstr "أبلغ عن علة"
 
