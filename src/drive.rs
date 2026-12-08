@@ -1581,8 +1581,13 @@ mod tests {
             .expect("the derived key must open the packet");
         assert_eq!(recovered.export().as_ref(), session_key.export().as_ref());
 
+        // The packet carries no integrity check, so about one wrong key in a
+        // hundred decrypts to bytes that pass for a session key and comes back
+        // as `Ok`. What a wrong password must never do is return the real key.
         let wrong = link_password_key("oHVAuzd2NcS3", &salt).unwrap();
-        assert!(pgp.new_decryptor().with_passphrase(&wrong).decrypt_session_key(&packet).is_err());
+        if let Ok(other) = pgp.new_decryptor().with_passphrase(&wrong).decrypt_session_key(&packet) {
+            assert_ne!(other.export().as_ref(), session_key.export().as_ref());
+        }
     }
 
     /// `cargo test --release -- --ignored --nocapture unlock_cost`: what one
