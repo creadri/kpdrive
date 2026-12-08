@@ -51,15 +51,15 @@ msgstr "Παύση συγχρονισμού"
 
 #: src/daemon.rs:293
 msgid "Updating to {version}…"
-msgstr ""
+msgstr "Ενημέρωση στην έκδοση {version}…"
 
 #: src/daemon.rs:295
 msgid "Update to {version}…"
-msgstr ""
+msgstr "Ενημέρωση στην έκδοση {version}…"
 
 #: src/daemon.rs:302
 msgid "Download {version}…"
-msgstr ""
+msgstr "Λήψη {version}…"
 
 #: src/daemon.rs:315
 msgid "Quit"
@@ -141,21 +141,19 @@ msgstr[1] "πριν από {n} ώρες"
 
 #: src/daemon.rs:965 ui/qml/main.qml:971
 msgid "kpdrive {version} is available"
-msgstr ""
+msgstr "Το kpdrive {version} είναι διαθέσιμο"
 
 #: src/daemon.rs:1015
 msgid "Updated to kpdrive {version}"
-msgstr ""
+msgstr "Ενημερώθηκε στο kpdrive {version}"
 
 #: src/daemon.rs:1022
-#, fuzzy
 msgid "Could not update kpdrive: {reason}"
-msgstr "Αδυναμία αλλαγής του φακέλου: {reason}"
+msgstr "Αδυναμία ενημέρωσης του kpdrive: {reason}"
 
 #: src/daemon.rs:1162 ui/src/bridge.rs:610 ui/src/bridge.rs:680
-#, fuzzy
 msgid "Backup failed: {reason}"
-msgstr "Ο τελευταίος συγχρονισμός απέτυχε: {reason}"
+msgstr "Η δημιουργία αντιγράφου ασφαλείας απέτυχε: {reason}"
 
 #: src/daemon.rs:1324
 msgid "Signed in again. Syncing resumed."
@@ -196,53 +194,53 @@ msgstr[1] "{n} φωτογραφίες"
 #: src/main.rs:639
 msgid ""
 "Backups are off. Choose a backup folder in the Proton Drive window first."
-msgstr ""
+msgstr "Τα αντίγραφα ασφαλείας είναι απενεργοποιημένα. Επιλέξτε πρώτα έναν φάκελο αντιγράφων ασφαλείας στο παράθυρο του Proton Drive."
 
 #: src/main.rs:655
 msgid "The backup holds nothing that is missing from {folder}."
-msgstr ""
+msgstr "Το αντίγραφο ασφαλείας δεν περιέχει τίποτα που να λείπει από τον φάκελο {folder}."
 
 #: src/main.rs:659
 msgid "Bring back the {n} file deleted from {folder}?"
 msgid_plural "Bring back the {n} files deleted from {folder}?"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Επαναφορά {n} αρχείου που διαγράφηκε από τον φάκελο {folder};"
+msgstr[1] "Επαναφορά των {n} αρχείων που διαγράφηκαν από τον φάκελο {folder};"
 
 #: src/main.rs:676
 msgid "The backup holds no other version of {file}."
-msgstr ""
+msgstr "Το αντίγραφο ασφαλείας δεν περιέχει άλλη έκδοση του {file}."
 
 #: src/main.rs:681
 msgid "Modified {when}, {size} bytes"
-msgstr ""
+msgstr "Τροποποιήθηκε {when}, {size} byte"
 
 #: src/main.rs:683
 msgid "Which version of {file} should be restored?"
-msgstr ""
+msgstr "Ποια έκδοση του {file} να επαναφερθεί;"
 
 #: src/main.rs:696
 msgid ""
 "Replace {file} with that version? The file as it is now is kept in the "
 "backup. Otherwise the restored version is put beside it."
-msgstr ""
+msgstr "Αντικατάσταση του {file} με αυτή την έκδοση; Το τρέχον αρχείο διατηρείται στο αντίγραφο ασφαλείας. Διαφορετικά, η επαναφερμένη έκδοση τοποθετείται δίπλα του."
 
 #: src/main.rs:697
 msgid "Replace"
-msgstr ""
+msgstr "Αντικατάσταση"
 
 #: src/main.rs:697
 msgid "Keep both"
-msgstr ""
+msgstr "Διατήρηση και των δύο"
 
 #: src/main.rs:729
 msgid "Restored {file}"
-msgstr ""
+msgstr "Επαναφέρθηκε το {file}"
 
 #: src/main.rs:730
 msgid "{n} file restored"
 msgid_plural "{n} files restored"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Επαναφέρθηκε {n} αρχείο"
+msgstr[1] "Επαναφέρθηκαν {n} αρχεία"
 
 #: src/pause.rs:20
 msgid "Paused"
@@ -327,20 +325,20 @@ msgstr "Αδυναμία δημιουργίας του αρχείου παράβ
 
 #: ui/src/bridge.rs:609 ui/src/bridge.rs:666
 msgid "Backing up…"
-msgstr ""
+msgstr "Δημιουργία αντιγράφου ασφαλείας…"
 
 #. TRANSLATORS: {ago} is "just now" or "3 minutes ago"
 #: ui/src/bridge.rs:613
 msgid "Backed up {ago}"
-msgstr ""
+msgstr "Αντίγραφο ασφαλείας {ago}"
 
 #: ui/src/bridge.rs:614
 msgid "Not backed up yet"
-msgstr ""
+msgstr "Δεν έχει γίνει ακόμα αντίγραφο ασφαλείας"
 
 #: ui/src/bridge.rs:631
 msgid "No longer backing up. What is in {folder} stays there."
-msgstr ""
+msgstr "Η δημιουργία αντιγράφων ασφαλείας σταμάτησε. Ό,τι υπάρχει στον φάκελο {folder} παραμένει εκεί."
 
 #: ui/src/bridge.rs:632 ui/src/bridge.rs:652 ui/src/bridge.rs:700
 #: ui/src/bridge.rs:771 ui/src/bridge.rs:798 ui/src/bridge.rs:812
@@ -351,21 +349,21 @@ msgstr "Αδυναμία αποθήκευσης της ρύθμισης: {reason
 
 #: ui/src/bridge.rs:636
 msgid "The sync folders will be backed up there every hour"
-msgstr ""
+msgstr "Οι φάκελοι συγχρονισμού θα αντιγράφονται εκεί κάθε ώρα"
 
 #: ui/src/bridge.rs:673
 msgid "Backup finished"
-msgstr ""
+msgstr "Η δημιουργία αντιγράφου ασφαλείας ολοκληρώθηκε"
 
 #: ui/src/bridge.rs:674
 msgid "Backup finished, but {n} file could not be read"
 msgid_plural "Backup finished, but {n} files could not be read"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Η δημιουργία αντιγράφου ασφαλείας ολοκληρώθηκε, αλλά δεν ήταν δυνατή η ανάγνωση {n} αρχείου"
+msgstr[1] "Η δημιουργία αντιγράφου ασφαλείας ολοκληρώθηκε, αλλά δεν ήταν δυνατή η ανάγνωση {n} αρχείων"
 
 #: ui/src/bridge.rs:677
 msgid "A backup is already running"
-msgstr ""
+msgstr "Εκτελείται ήδη δημιουργία αντιγράφου ασφαλείας"
 
 #: ui/src/bridge.rs:717
 msgid "Checking the account…"
@@ -446,7 +444,7 @@ msgstr "Επιλέξτε τον φάκελο από τον οποίο θα απ�
 
 #: ui/qml/main.qml:49
 msgid "Choose where backups are kept"
-msgstr ""
+msgstr "Επιλέξτε πού αποθηκεύονται τα αντίγραφα ασφαλείας"
 
 #: ui/qml/main.qml:60
 msgid "The folder is not empty"
@@ -716,32 +714,30 @@ msgstr ""
 
 #: ui/qml/main.qml:708
 msgid "Backup"
-msgstr ""
+msgstr "Αντίγραφο ασφαλείας"
 
 #: ui/qml/main.qml:712
 msgid "Back up:"
-msgstr ""
+msgstr "Αντίγραφο ασφαλείας:"
 
 #: ui/qml/main.qml:716
 msgid "Keep a backup of the sync folders"
-msgstr ""
+msgstr "Διατήρηση αντιγράφου ασφαλείας των φακέλων συγχρονισμού"
 
 #: ui/qml/main.qml:730
 msgid ""
 "Every hour, the files that were changed or deleted since are set aside in "
 "the backup folder, where they can be brought back from. Pick a folder "
 "outside the sync folders, on another disk if you can."
-msgstr ""
+msgstr "Κάθε ώρα, τα αρχεία που άλλαξαν ή διαγράφηκαν φυλάσσονται στον φάκελο αντιγράφων ασφαλείας, απ’ όπου μπορούν να επαναφερθούν. Επιλέξτε έναν φάκελο εκτός των φακέλων συγχρονισμού, κατά προτίμηση σε άλλον δίσκο."
 
 #: ui/qml/main.qml:738
-#, fuzzy
 msgid "Backup folder:"
-msgstr "Φάκελος συγχρονισμού:"
+msgstr "Φάκελος αντιγράφων ασφαλείας:"
 
 #: ui/qml/main.qml:755
-#, fuzzy
 msgid "Keep old versions for:"
-msgstr "Διατήρηση καταγραφών για:"
+msgstr "Διατήρηση παλαιών εκδόσεων για:"
 
 #. TRANSLATORS: after the number in "Keep old versions for: [14] days"
 #. TRANSLATORS: after the number in "Keep logs for: [30] days"
@@ -750,21 +746,20 @@ msgid "days"
 msgstr "ημέρες"
 
 #: ui/qml/main.qml:769
-#, fuzzy
 msgid "This account:"
-msgstr "Προσθήκη λογαριασμού"
+msgstr "Αυτός ο λογαριασμός:"
 
 #: ui/qml/main.qml:779
 msgid "Back up now"
-msgstr ""
+msgstr "Δημιουργία αντιγράφου τώρα"
 
 #: ui/qml/main.qml:785
 msgid "Open"
-msgstr ""
+msgstr "Άνοιγμα"
 
 #: ui/qml/main.qml:787
 msgid "the backup folder"
-msgstr ""
+msgstr "ο φάκελος αντιγράφων ασφαλείας"
 
 #: ui/qml/main.qml:797
 msgid "Keep logs for:"
@@ -839,25 +834,23 @@ msgstr "Έκδοση:"
 
 #: ui/qml/main.qml:967
 msgid "Update:"
-msgstr ""
+msgstr "Ενημέρωση:"
 
 #: ui/qml/main.qml:976
-#, fuzzy
 msgid "Updating…"
-msgstr "Έναρξη…"
+msgstr "Ενημέρωση…"
 
 #: ui/qml/main.qml:976
 msgid "Update"
-msgstr ""
+msgstr "Ενημέρωση"
 
 #: ui/qml/main.qml:983
-#, fuzzy
 msgid "Download page"
-msgstr "Λήψη:"
+msgstr "Σελίδα λήψης"
 
 #: ui/qml/main.qml:990
 msgid "Check for updates once a day"
-msgstr ""
+msgstr "Έλεγχος για ενημερώσεις μία φορά την ημέρα"
 
 #: ui/qml/main.qml:996
 msgid "Licence:"

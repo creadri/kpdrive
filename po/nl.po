@@ -51,15 +51,15 @@ msgstr "Synchroniseren pauzeren"
 
 #: src/daemon.rs:293
 msgid "Updating to {version}…"
-msgstr ""
+msgstr "Bezig met bijwerken naar {version}…"
 
 #: src/daemon.rs:295
 msgid "Update to {version}…"
-msgstr ""
+msgstr "Bijwerken naar {version}…"
 
 #: src/daemon.rs:302
 msgid "Download {version}…"
-msgstr ""
+msgstr "{version} downloaden…"
 
 #: src/daemon.rs:315
 msgid "Quit"
@@ -140,21 +140,19 @@ msgstr[1] "{n} uur geleden"
 
 #: src/daemon.rs:965 ui/qml/main.qml:971
 msgid "kpdrive {version} is available"
-msgstr ""
+msgstr "kpdrive {version} is beschikbaar"
 
 #: src/daemon.rs:1015
 msgid "Updated to kpdrive {version}"
-msgstr ""
+msgstr "Bijgewerkt naar kpdrive {version}"
 
 #: src/daemon.rs:1022
-#, fuzzy
 msgid "Could not update kpdrive: {reason}"
-msgstr "Kan de map niet wijzigen: {reason}"
+msgstr "Kan kpdrive niet bijwerken: {reason}"
 
 #: src/daemon.rs:1162 ui/src/bridge.rs:610 ui/src/bridge.rs:680
-#, fuzzy
 msgid "Backup failed: {reason}"
-msgstr "Laatste synchronisatie mislukt: {reason}"
+msgstr "Back-up mislukt: {reason}"
 
 #: src/daemon.rs:1324
 msgid "Signed in again. Syncing resumed."
@@ -195,53 +193,53 @@ msgstr[1] "{n} foto's"
 #: src/main.rs:639
 msgid ""
 "Backups are off. Choose a backup folder in the Proton Drive window first."
-msgstr ""
+msgstr "Back-ups zijn uitgeschakeld. Kies eerst een back-upmap in het Proton Drive-venster."
 
 #: src/main.rs:655
 msgid "The backup holds nothing that is missing from {folder}."
-msgstr ""
+msgstr "De back-up bevat niets dat ontbreekt in {folder}."
 
 #: src/main.rs:659
 msgid "Bring back the {n} file deleted from {folder}?"
 msgid_plural "Bring back the {n} files deleted from {folder}?"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} verwijderd bestand uit {folder} terugzetten?"
+msgstr[1] "De {n} verwijderde bestanden uit {folder} terugzetten?"
 
 #: src/main.rs:676
 msgid "The backup holds no other version of {file}."
-msgstr ""
+msgstr "De back-up bevat geen andere versie van {file}."
 
 #: src/main.rs:681
 msgid "Modified {when}, {size} bytes"
-msgstr ""
+msgstr "Gewijzigd {when}, {size} bytes"
 
 #: src/main.rs:683
 msgid "Which version of {file} should be restored?"
-msgstr ""
+msgstr "Welke versie van {file} moet worden hersteld?"
 
 #: src/main.rs:696
 msgid ""
 "Replace {file} with that version? The file as it is now is kept in the "
 "backup. Otherwise the restored version is put beside it."
-msgstr ""
+msgstr "{file} vervangen door die versie? Het huidige bestand blijft bewaard in de back-up. Anders wordt de herstelde versie ernaast geplaatst."
 
 #: src/main.rs:697
 msgid "Replace"
-msgstr ""
+msgstr "Vervangen"
 
 #: src/main.rs:697
 msgid "Keep both"
-msgstr ""
+msgstr "Beide behouden"
 
 #: src/main.rs:729
 msgid "Restored {file}"
-msgstr ""
+msgstr "{file} hersteld"
 
 #: src/main.rs:730
 msgid "{n} file restored"
 msgid_plural "{n} files restored"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} bestand hersteld"
+msgstr[1] "{n} bestanden hersteld"
 
 #: src/pause.rs:20
 msgid "Paused"
@@ -325,20 +323,20 @@ msgstr "Kan het negeerbestand niet aanmaken: {reason}"
 
 #: ui/src/bridge.rs:609 ui/src/bridge.rs:666
 msgid "Backing up…"
-msgstr ""
+msgstr "Bezig met back-uppen…"
 
 #. TRANSLATORS: {ago} is "just now" or "3 minutes ago"
 #: ui/src/bridge.rs:613
 msgid "Backed up {ago}"
-msgstr ""
+msgstr "Back-up gemaakt {ago}"
 
 #: ui/src/bridge.rs:614
 msgid "Not backed up yet"
-msgstr ""
+msgstr "Nog geen back-up gemaakt"
 
 #: ui/src/bridge.rs:631
 msgid "No longer backing up. What is in {folder} stays there."
-msgstr ""
+msgstr "Er worden geen back-ups meer gemaakt. Wat in {folder} staat blijft daar."
 
 #: ui/src/bridge.rs:632 ui/src/bridge.rs:652 ui/src/bridge.rs:700
 #: ui/src/bridge.rs:771 ui/src/bridge.rs:798 ui/src/bridge.rs:812
@@ -349,21 +347,21 @@ msgstr "Kan de instelling niet opslaan: {reason}"
 
 #: ui/src/bridge.rs:636
 msgid "The sync folders will be backed up there every hour"
-msgstr ""
+msgstr "De synchronisatiemappen worden daar elk uur geback-upt"
 
 #: ui/src/bridge.rs:673
 msgid "Backup finished"
-msgstr ""
+msgstr "Back-up voltooid"
 
 #: ui/src/bridge.rs:674
 msgid "Backup finished, but {n} file could not be read"
 msgid_plural "Backup finished, but {n} files could not be read"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Back-up voltooid, maar {n} bestand kon niet worden gelezen"
+msgstr[1] "Back-up voltooid, maar {n} bestanden konden niet worden gelezen"
 
 #: ui/src/bridge.rs:677
 msgid "A backup is already running"
-msgstr ""
+msgstr "Er loopt al een back-up"
 
 #: ui/src/bridge.rs:717
 msgid "Checking the account…"
@@ -442,7 +440,7 @@ msgstr "Kies de map waaruit foto's worden geüpload"
 
 #: ui/qml/main.qml:49
 msgid "Choose where backups are kept"
-msgstr ""
+msgstr "Kies waar back-ups worden bewaard"
 
 #: ui/qml/main.qml:60
 msgid "The folder is not empty"
@@ -711,32 +709,30 @@ msgstr ""
 
 #: ui/qml/main.qml:708
 msgid "Backup"
-msgstr ""
+msgstr "Back-up"
 
 #: ui/qml/main.qml:712
 msgid "Back up:"
-msgstr ""
+msgstr "Back-uppen:"
 
 #: ui/qml/main.qml:716
 msgid "Keep a backup of the sync folders"
-msgstr ""
+msgstr "Een back-up van de synchronisatiemappen bewaren"
 
 #: ui/qml/main.qml:730
 msgid ""
 "Every hour, the files that were changed or deleted since are set aside in "
 "the backup folder, where they can be brought back from. Pick a folder "
 "outside the sync folders, on another disk if you can."
-msgstr ""
+msgstr "Elk uur worden bestanden die sindsdien zijn gewijzigd of verwijderd opzijgezet in de back-upmap, van waaruit ze kunnen worden teruggezet. Kies een map buiten de synchronisatiemappen, bij voorkeur op een andere schijf."
 
 #: ui/qml/main.qml:738
-#, fuzzy
 msgid "Backup folder:"
-msgstr "Synchronisatiemap:"
+msgstr "Back-upmap:"
 
 #: ui/qml/main.qml:755
-#, fuzzy
 msgid "Keep old versions for:"
-msgstr "Logboek bewaren gedurende:"
+msgstr "Oude versies bewaren voor:"
 
 #. TRANSLATORS: after the number in "Keep old versions for: [14] days"
 #. TRANSLATORS: after the number in "Keep logs for: [30] days"
@@ -745,21 +741,20 @@ msgid "days"
 msgstr "dagen"
 
 #: ui/qml/main.qml:769
-#, fuzzy
 msgid "This account:"
-msgstr "Account toevoegen"
+msgstr "Dit account:"
 
 #: ui/qml/main.qml:779
 msgid "Back up now"
-msgstr ""
+msgstr "Nu back-uppen"
 
 #: ui/qml/main.qml:785
 msgid "Open"
-msgstr ""
+msgstr "Openen"
 
 #: ui/qml/main.qml:787
 msgid "the backup folder"
-msgstr ""
+msgstr "de back-upmap"
 
 #: ui/qml/main.qml:797
 msgid "Keep logs for:"
@@ -832,25 +827,23 @@ msgstr "Versie:"
 
 #: ui/qml/main.qml:967
 msgid "Update:"
-msgstr ""
+msgstr "Update:"
 
 #: ui/qml/main.qml:976
-#, fuzzy
 msgid "Updating…"
-msgstr "Bezig met starten…"
+msgstr "Bezig met bijwerken…"
 
 #: ui/qml/main.qml:976
 msgid "Update"
-msgstr ""
+msgstr "Bijwerken"
 
 #: ui/qml/main.qml:983
-#, fuzzy
 msgid "Download page"
-msgstr "Downloaden:"
+msgstr "Downloadpagina"
 
 #: ui/qml/main.qml:990
 msgid "Check for updates once a day"
-msgstr ""
+msgstr "Eenmaal per dag controleren op updates"
 
 #: ui/qml/main.qml:996
 msgid "Licence:"

@@ -51,15 +51,15 @@ msgstr "सिंक रोकें"
 
 #: src/daemon.rs:293
 msgid "Updating to {version}…"
-msgstr ""
+msgstr "{version} पर अपडेट हो रहा है…"
 
 #: src/daemon.rs:295
 msgid "Update to {version}…"
-msgstr ""
+msgstr "{version} पर अपडेट करें…"
 
 #: src/daemon.rs:302
 msgid "Download {version}…"
-msgstr ""
+msgstr "{version} डाउनलोड करें…"
 
 #: src/daemon.rs:315
 msgid "Quit"
@@ -139,21 +139,19 @@ msgstr[1] "{n} घंटे पहले"
 
 #: src/daemon.rs:965 ui/qml/main.qml:971
 msgid "kpdrive {version} is available"
-msgstr ""
+msgstr "kpdrive {version} उपलब्ध है"
 
 #: src/daemon.rs:1015
 msgid "Updated to kpdrive {version}"
-msgstr ""
+msgstr "kpdrive {version} पर अपडेट किया गया"
 
 #: src/daemon.rs:1022
-#, fuzzy
 msgid "Could not update kpdrive: {reason}"
-msgstr "फ़ोल्डर नहीं बदला जा सका: {reason}"
+msgstr "kpdrive अपडेट नहीं किया जा सका: {reason}"
 
 #: src/daemon.rs:1162 ui/src/bridge.rs:610 ui/src/bridge.rs:680
-#, fuzzy
 msgid "Backup failed: {reason}"
-msgstr "पिछला सिंक विफल रहा: {reason}"
+msgstr "बैकअप विफल रहा: {reason}"
 
 #: src/daemon.rs:1324
 msgid "Signed in again. Syncing resumed."
@@ -192,53 +190,53 @@ msgstr[1] "{n} फ़ोटो"
 #: src/main.rs:639
 msgid ""
 "Backups are off. Choose a backup folder in the Proton Drive window first."
-msgstr ""
+msgstr "बैकअप बंद हैं। पहले Proton Drive विंडो में एक बैकअप फ़ोल्डर चुनें।"
 
 #: src/main.rs:655
 msgid "The backup holds nothing that is missing from {folder}."
-msgstr ""
+msgstr "बैकअप में ऐसा कुछ नहीं है जो {folder} में न हो।"
 
 #: src/main.rs:659
 msgid "Bring back the {n} file deleted from {folder}?"
 msgid_plural "Bring back the {n} files deleted from {folder}?"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{folder} से हटाई गई {n} फ़ाइल वापस लाएँ?"
+msgstr[1] "{folder} से हटाई गईं {n} फ़ाइलें वापस लाएँ?"
 
 #: src/main.rs:676
 msgid "The backup holds no other version of {file}."
-msgstr ""
+msgstr "बैकअप में {file} का कोई अन्य संस्करण नहीं है।"
 
 #: src/main.rs:681
 msgid "Modified {when}, {size} bytes"
-msgstr ""
+msgstr "{when} को संशोधित, {size} बाइट्स"
 
 #: src/main.rs:683
 msgid "Which version of {file} should be restored?"
-msgstr ""
+msgstr "{file} का कौन-सा संस्करण पुनर्स्थापित किया जाए?"
 
 #: src/main.rs:696
 msgid ""
 "Replace {file} with that version? The file as it is now is kept in the "
 "backup. Otherwise the restored version is put beside it."
-msgstr ""
+msgstr "क्या {file} को इस संस्करण से बदलें? वर्तमान फ़ाइल बैकअप में सुरक्षित रहेगी। अन्यथा पुनर्स्थापित संस्करण उसके पास रखा जाएगा।"
 
 #: src/main.rs:697
 msgid "Replace"
-msgstr ""
+msgstr "बदलें"
 
 #: src/main.rs:697
 msgid "Keep both"
-msgstr ""
+msgstr "दोनों रखें"
 
 #: src/main.rs:729
 msgid "Restored {file}"
-msgstr ""
+msgstr "{file} पुनर्स्थापित किया गया"
 
 #: src/main.rs:730
 msgid "{n} file restored"
 msgid_plural "{n} files restored"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} फ़ाइल पुनर्स्थापित हुई"
+msgstr[1] "{n} फ़ाइलें पुनर्स्थापित हुईं"
 
 #: src/pause.rs:20
 msgid "Paused"
@@ -318,20 +316,20 @@ msgstr "अनदेखी फ़ाइल नहीं बनाई जा स�
 
 #: ui/src/bridge.rs:609 ui/src/bridge.rs:666
 msgid "Backing up…"
-msgstr ""
+msgstr "बैकअप लिया जा रहा है…"
 
 #. TRANSLATORS: {ago} is "just now" or "3 minutes ago"
 #: ui/src/bridge.rs:613
 msgid "Backed up {ago}"
-msgstr ""
+msgstr "बैकअप लिया गया: {ago}"
 
 #: ui/src/bridge.rs:614
 msgid "Not backed up yet"
-msgstr ""
+msgstr "अभी तक बैकअप नहीं लिया गया"
 
 #: ui/src/bridge.rs:631
 msgid "No longer backing up. What is in {folder} stays there."
-msgstr ""
+msgstr "अब बैकअप नहीं लिया जा रहा। {folder} में जो है वह वहीं रहेगा।"
 
 #: ui/src/bridge.rs:632 ui/src/bridge.rs:652 ui/src/bridge.rs:700
 #: ui/src/bridge.rs:771 ui/src/bridge.rs:798 ui/src/bridge.rs:812
@@ -342,21 +340,21 @@ msgstr "सेटिंग सहेजी नहीं जा सकी: {reaso
 
 #: ui/src/bridge.rs:636
 msgid "The sync folders will be backed up there every hour"
-msgstr ""
+msgstr "सिंक फ़ोल्डरों का वहाँ हर घंटे बैकअप लिया जाएगा"
 
 #: ui/src/bridge.rs:673
 msgid "Backup finished"
-msgstr ""
+msgstr "बैकअप पूरा हुआ"
 
 #: ui/src/bridge.rs:674
 msgid "Backup finished, but {n} file could not be read"
 msgid_plural "Backup finished, but {n} files could not be read"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "बैकअप पूरा हुआ, लेकिन {n} फ़ाइल नहीं पढ़ी जा सकी"
+msgstr[1] "बैकअप पूरा हुआ, लेकिन {n} फ़ाइलें नहीं पढ़ी जा सकीं"
 
 #: ui/src/bridge.rs:677
 msgid "A backup is already running"
-msgstr ""
+msgstr "एक बैकअप पहले से चल रहा है"
 
 #: ui/src/bridge.rs:717
 msgid "Checking the account…"
@@ -434,7 +432,7 @@ msgstr "वह फ़ोल्डर चुनें जिससे फ़ो�
 
 #: ui/qml/main.qml:49
 msgid "Choose where backups are kept"
-msgstr ""
+msgstr "बैकअप रखने का स्थान चुनें"
 
 #: ui/qml/main.qml:60
 msgid "The folder is not empty"
@@ -698,32 +696,30 @@ msgstr ""
 
 #: ui/qml/main.qml:708
 msgid "Backup"
-msgstr ""
+msgstr "बैकअप"
 
 #: ui/qml/main.qml:712
 msgid "Back up:"
-msgstr ""
+msgstr "बैकअप:"
 
 #: ui/qml/main.qml:716
 msgid "Keep a backup of the sync folders"
-msgstr ""
+msgstr "सिंक फ़ोल्डरों का बैकअप रखें"
 
 #: ui/qml/main.qml:730
 msgid ""
 "Every hour, the files that were changed or deleted since are set aside in "
 "the backup folder, where they can be brought back from. Pick a folder "
 "outside the sync folders, on another disk if you can."
-msgstr ""
+msgstr "हर घंटे, पिछली बार के बाद बदली या हटाई गई फ़ाइलें बैकअप फ़ोल्डर में सुरक्षित रख दी जाती हैं, जहाँ से उन्हें वापस लाया जा सकता है। सिंक फ़ोल्डरों के बाहर कोई फ़ोल्डर चुनें, संभव हो तो दूसरी डिस्क पर।"
 
 #: ui/qml/main.qml:738
-#, fuzzy
 msgid "Backup folder:"
-msgstr "सिंक फ़ोल्डर:"
+msgstr "बैकअप फ़ोल्डर:"
 
 #: ui/qml/main.qml:755
-#, fuzzy
 msgid "Keep old versions for:"
-msgstr "लॉग इतने समय रखें:"
+msgstr "पुराने संस्करण रखें:"
 
 #. TRANSLATORS: after the number in "Keep old versions for: [14] days"
 #. TRANSLATORS: after the number in "Keep logs for: [30] days"
@@ -732,21 +728,20 @@ msgid "days"
 msgstr "दिन"
 
 #: ui/qml/main.qml:769
-#, fuzzy
 msgid "This account:"
-msgstr "खाता जोड़ें"
+msgstr "यह खाता:"
 
 #: ui/qml/main.qml:779
 msgid "Back up now"
-msgstr ""
+msgstr "अभी बैकअप लें"
 
 #: ui/qml/main.qml:785
 msgid "Open"
-msgstr ""
+msgstr "खोलें"
 
 #: ui/qml/main.qml:787
 msgid "the backup folder"
-msgstr ""
+msgstr "बैकअप फ़ोल्डर"
 
 #: ui/qml/main.qml:797
 msgid "Keep logs for:"
@@ -818,25 +813,23 @@ msgstr "संस्करण:"
 
 #: ui/qml/main.qml:967
 msgid "Update:"
-msgstr ""
+msgstr "अपडेट:"
 
 #: ui/qml/main.qml:976
-#, fuzzy
 msgid "Updating…"
-msgstr "आरंभ हो रहा है…"
+msgstr "अपडेट हो रहा है…"
 
 #: ui/qml/main.qml:976
 msgid "Update"
-msgstr ""
+msgstr "अपडेट करें"
 
 #: ui/qml/main.qml:983
-#, fuzzy
 msgid "Download page"
-msgstr "डाउनलोड:"
+msgstr "डाउनलोड पृष्ठ"
 
 #: ui/qml/main.qml:990
 msgid "Check for updates once a day"
-msgstr ""
+msgstr "दिन में एक बार अपडेट की जाँच करें"
 
 #: ui/qml/main.qml:996
 msgid "Licence:"

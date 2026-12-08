@@ -51,15 +51,15 @@ msgstr "Suspendre la synchronisation"
 
 #: src/daemon.rs:293
 msgid "Updating to {version}…"
-msgstr ""
+msgstr "Mise à jour vers {version}…"
 
 #: src/daemon.rs:295
 msgid "Update to {version}…"
-msgstr ""
+msgstr "Mettre à jour vers {version}…"
 
 #: src/daemon.rs:302
 msgid "Download {version}…"
-msgstr ""
+msgstr "Télécharger {version}…"
 
 #: src/daemon.rs:315
 msgid "Quit"
@@ -142,21 +142,19 @@ msgstr[1] "il y a {n} heures"
 
 #: src/daemon.rs:965 ui/qml/main.qml:971
 msgid "kpdrive {version} is available"
-msgstr ""
+msgstr "kpdrive {version} est disponible"
 
 #: src/daemon.rs:1015
 msgid "Updated to kpdrive {version}"
-msgstr ""
+msgstr "Mis à jour vers kpdrive {version}"
 
 #: src/daemon.rs:1022
-#, fuzzy
 msgid "Could not update kpdrive: {reason}"
-msgstr "Impossible de changer de dossier : {reason}"
+msgstr "Impossible de mettre à jour kpdrive : {reason}"
 
 #: src/daemon.rs:1162 ui/src/bridge.rs:610 ui/src/bridge.rs:680
-#, fuzzy
 msgid "Backup failed: {reason}"
-msgstr "Échec de la dernière synchronisation : {reason}"
+msgstr "Échec de la sauvegarde : {reason}"
 
 #: src/daemon.rs:1324
 msgid "Signed in again. Syncing resumed."
@@ -197,53 +195,53 @@ msgstr[1] "{n} photos"
 #: src/main.rs:639
 msgid ""
 "Backups are off. Choose a backup folder in the Proton Drive window first."
-msgstr ""
+msgstr "Les sauvegardes sont désactivées. Choisissez d’abord un dossier de sauvegarde dans la fenêtre Proton Drive."
 
 #: src/main.rs:655
 msgid "The backup holds nothing that is missing from {folder}."
-msgstr ""
+msgstr "La sauvegarde ne contient rien qui manque dans {folder}."
 
 #: src/main.rs:659
 msgid "Bring back the {n} file deleted from {folder}?"
 msgid_plural "Bring back the {n} files deleted from {folder}?"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Restaurer {n} fichier supprimé de {folder} ?"
+msgstr[1] "Restaurer les {n} fichiers supprimés de {folder} ?"
 
 #: src/main.rs:676
 msgid "The backup holds no other version of {file}."
-msgstr ""
+msgstr "La sauvegarde ne contient aucune autre version de {file}."
 
 #: src/main.rs:681
 msgid "Modified {when}, {size} bytes"
-msgstr ""
+msgstr "Modifié {when}, {size} octets"
 
 #: src/main.rs:683
 msgid "Which version of {file} should be restored?"
-msgstr ""
+msgstr "Quelle version de {file} restaurer ?"
 
 #: src/main.rs:696
 msgid ""
 "Replace {file} with that version? The file as it is now is kept in the "
 "backup. Otherwise the restored version is put beside it."
-msgstr ""
+msgstr "Remplacer {file} par cette version ? Le fichier actuel est conservé dans la sauvegarde. Sinon, la version restaurée est placée à côté."
 
 #: src/main.rs:697
 msgid "Replace"
-msgstr ""
+msgstr "Remplacer"
 
 #: src/main.rs:697
 msgid "Keep both"
-msgstr ""
+msgstr "Garder les deux"
 
 #: src/main.rs:729
 msgid "Restored {file}"
-msgstr ""
+msgstr "{file} restauré"
 
 #: src/main.rs:730
 msgid "{n} file restored"
 msgid_plural "{n} files restored"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} fichier restauré"
+msgstr[1] "{n} fichiers restaurés"
 
 #: src/pause.rs:20
 msgid "Paused"
@@ -328,20 +326,20 @@ msgstr "Impossible de créer le fichier d’exclusion : {reason}"
 
 #: ui/src/bridge.rs:609 ui/src/bridge.rs:666
 msgid "Backing up…"
-msgstr ""
+msgstr "Sauvegarde…"
 
 #. TRANSLATORS: {ago} is "just now" or "3 minutes ago"
 #: ui/src/bridge.rs:613
 msgid "Backed up {ago}"
-msgstr ""
+msgstr "Sauvegardé {ago}"
 
 #: ui/src/bridge.rs:614
 msgid "Not backed up yet"
-msgstr ""
+msgstr "Pas encore sauvegardé"
 
 #: ui/src/bridge.rs:631
 msgid "No longer backing up. What is in {folder} stays there."
-msgstr ""
+msgstr "Sauvegarde désactivée. Ce qui se trouve dans {folder} y reste."
 
 #: ui/src/bridge.rs:632 ui/src/bridge.rs:652 ui/src/bridge.rs:700
 #: ui/src/bridge.rs:771 ui/src/bridge.rs:798 ui/src/bridge.rs:812
@@ -352,21 +350,21 @@ msgstr "Impossible d’enregistrer le réglage : {reason}"
 
 #: ui/src/bridge.rs:636
 msgid "The sync folders will be backed up there every hour"
-msgstr ""
+msgstr "Les dossiers synchronisés y seront sauvegardés toutes les heures"
 
 #: ui/src/bridge.rs:673
 msgid "Backup finished"
-msgstr ""
+msgstr "Sauvegarde terminée"
 
 #: ui/src/bridge.rs:674
 msgid "Backup finished, but {n} file could not be read"
 msgid_plural "Backup finished, but {n} files could not be read"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Sauvegarde terminée, mais {n} fichier n’a pas pu être lu"
+msgstr[1] "Sauvegarde terminée, mais {n} fichiers n’ont pas pu être lus"
 
 #: ui/src/bridge.rs:677
 msgid "A backup is already running"
-msgstr ""
+msgstr "Une sauvegarde est déjà en cours"
 
 #: ui/src/bridge.rs:717
 msgid "Checking the account…"
@@ -444,7 +442,7 @@ msgstr "Choisir le dossier d’où envoyer les photos"
 
 #: ui/qml/main.qml:49
 msgid "Choose where backups are kept"
-msgstr ""
+msgstr "Choisir où conserver les sauvegardes"
 
 #: ui/qml/main.qml:60
 msgid "The folder is not empty"
@@ -712,32 +710,30 @@ msgstr ""
 
 #: ui/qml/main.qml:708
 msgid "Backup"
-msgstr ""
+msgstr "Sauvegarde"
 
 #: ui/qml/main.qml:712
 msgid "Back up:"
-msgstr ""
+msgstr "Sauvegarder :"
 
 #: ui/qml/main.qml:716
 msgid "Keep a backup of the sync folders"
-msgstr ""
+msgstr "Conserver une sauvegarde des dossiers synchronisés"
 
 #: ui/qml/main.qml:730
 msgid ""
 "Every hour, the files that were changed or deleted since are set aside in "
 "the backup folder, where they can be brought back from. Pick a folder "
 "outside the sync folders, on another disk if you can."
-msgstr ""
+msgstr "Chaque heure, les fichiers modifiés ou supprimés depuis sont mis de côté dans le dossier de sauvegarde, d’où ils peuvent être restaurés. Choisissez un dossier en dehors des dossiers synchronisés, sur un autre disque si possible."
 
 #: ui/qml/main.qml:738
-#, fuzzy
 msgid "Backup folder:"
-msgstr "Dossier synchronisé :"
+msgstr "Dossier de sauvegarde :"
 
 #: ui/qml/main.qml:755
-#, fuzzy
 msgid "Keep old versions for:"
-msgstr "Garder les journaux :"
+msgstr "Conserver les anciennes versions :"
 
 #. TRANSLATORS: after the number in "Keep old versions for: [14] days"
 #. TRANSLATORS: after the number in "Keep logs for: [30] days"
@@ -746,21 +742,20 @@ msgid "days"
 msgstr "jours"
 
 #: ui/qml/main.qml:769
-#, fuzzy
 msgid "This account:"
-msgstr "Ajouter un compte"
+msgstr "Ce compte :"
 
 #: ui/qml/main.qml:779
 msgid "Back up now"
-msgstr ""
+msgstr "Sauvegarder maintenant"
 
 #: ui/qml/main.qml:785
 msgid "Open"
-msgstr ""
+msgstr "Ouvrir"
 
 #: ui/qml/main.qml:787
 msgid "the backup folder"
-msgstr ""
+msgstr "le dossier de sauvegarde"
 
 #: ui/qml/main.qml:797
 msgid "Keep logs for:"
@@ -834,25 +829,23 @@ msgstr "Version :"
 
 #: ui/qml/main.qml:967
 msgid "Update:"
-msgstr ""
+msgstr "Mise à jour :"
 
 #: ui/qml/main.qml:976
-#, fuzzy
 msgid "Updating…"
-msgstr "Démarrage…"
+msgstr "Mise à jour…"
 
 #: ui/qml/main.qml:976
 msgid "Update"
-msgstr ""
+msgstr "Mettre à jour"
 
 #: ui/qml/main.qml:983
-#, fuzzy
 msgid "Download page"
-msgstr "Téléchargement :"
+msgstr "Page de téléchargement"
 
 #: ui/qml/main.qml:990
 msgid "Check for updates once a day"
-msgstr ""
+msgstr "Vérifier les mises à jour une fois par jour"
 
 #: ui/qml/main.qml:996
 msgid "Licence:"

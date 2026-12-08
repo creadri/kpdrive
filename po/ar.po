@@ -56,15 +56,15 @@ msgstr "أوقف المزامنة مؤقتًا"
 
 #: src/daemon.rs:293
 msgid "Updating to {version}…"
-msgstr ""
+msgstr "جارٍ التحديث إلى {version}…"
 
 #: src/daemon.rs:295
 msgid "Update to {version}…"
-msgstr ""
+msgstr "حدّث إلى {version}…"
 
 #: src/daemon.rs:302
 msgid "Download {version}…"
-msgstr ""
+msgstr "نزّل {version}…"
 
 #: src/daemon.rs:315
 msgid "Quit"
@@ -162,21 +162,19 @@ msgstr[5] "منذ {n} ساعة"
 
 #: src/daemon.rs:965 ui/qml/main.qml:971
 msgid "kpdrive {version} is available"
-msgstr ""
+msgstr "يتوفر الإصدار {version} من kpdrive"
 
 #: src/daemon.rs:1015
 msgid "Updated to kpdrive {version}"
-msgstr ""
+msgstr "تم التحديث إلى kpdrive {version}"
 
 #: src/daemon.rs:1022
-#, fuzzy
 msgid "Could not update kpdrive: {reason}"
-msgstr "تعذّر تغيير المجلد: {reason}"
+msgstr "تعذّر تحديث kpdrive: {reason}"
 
 #: src/daemon.rs:1162 ui/src/bridge.rs:610 ui/src/bridge.rs:680
-#, fuzzy
 msgid "Backup failed: {reason}"
-msgstr "فشلت آخر مزامنة: {reason}"
+msgstr "فشل النسخ الاحتياطي: {reason}"
 
 #: src/daemon.rs:1324
 msgid "Signed in again. Syncing resumed."
@@ -227,61 +225,61 @@ msgstr[5] "{n} صورة"
 #: src/main.rs:639
 msgid ""
 "Backups are off. Choose a backup folder in the Proton Drive window first."
-msgstr ""
+msgstr "النسخ الاحتياطي متوقف. اختر مجلدًا للنسخ الاحتياطي في نافذة Proton Drive أولًا."
 
 #: src/main.rs:655
 msgid "The backup holds nothing that is missing from {folder}."
-msgstr ""
+msgstr "لا تحتوي النسخة الاحتياطية على أي شيء مفقود من {folder}."
 
 #: src/main.rs:659
 msgid "Bring back the {n} file deleted from {folder}?"
 msgid_plural "Bring back the {n} files deleted from {folder}?"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
-msgstr[3] ""
-msgstr[4] ""
-msgstr[5] ""
+msgstr[0] "استعادة {n} ملف محذوف من {folder}؟"
+msgstr[1] "استعادة الملف المحذوف من {folder}؟"
+msgstr[2] "استعادة الملفين المحذوفين من {folder}؟"
+msgstr[3] "استعادة {n} ملفات محذوفة من {folder}؟"
+msgstr[4] "استعادة {n} ملفًا محذوفًا من {folder}؟"
+msgstr[5] "استعادة {n} ملف محذوف من {folder}؟"
 
 #: src/main.rs:676
 msgid "The backup holds no other version of {file}."
-msgstr ""
+msgstr "لا تحتوي النسخة الاحتياطية على إصدار آخر من {file}."
 
 #: src/main.rs:681
 msgid "Modified {when}, {size} bytes"
-msgstr ""
+msgstr "عُدّل في {when}، {size} بايت"
 
 #: src/main.rs:683
 msgid "Which version of {file} should be restored?"
-msgstr ""
+msgstr "أي إصدار من {file} تريد استعادته؟"
 
 #: src/main.rs:696
 msgid ""
 "Replace {file} with that version? The file as it is now is kept in the "
 "backup. Otherwise the restored version is put beside it."
-msgstr ""
+msgstr "استبدال {file} بهذا الإصدار؟ سيُحتفظ بالملف كما هو الآن في النسخة الاحتياطية، وإلا فستُوضع النسخة المستعادة بجانبه."
 
 #: src/main.rs:697
 msgid "Replace"
-msgstr ""
+msgstr "استبدل"
 
 #: src/main.rs:697
 msgid "Keep both"
-msgstr ""
+msgstr "أبقِ الاثنين"
 
 #: src/main.rs:729
 msgid "Restored {file}"
-msgstr ""
+msgstr "تمت استعادة {file}"
 
 #: src/main.rs:730
 msgid "{n} file restored"
 msgid_plural "{n} files restored"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
-msgstr[3] ""
-msgstr[4] ""
-msgstr[5] ""
+msgstr[0] "تمت استعادة {n} ملف"
+msgstr[1] "تمت استعادة ملف واحد"
+msgstr[2] "تمت استعادة ملفين"
+msgstr[3] "تمت استعادة {n} ملفات"
+msgstr[4] "تمت استعادة {n} ملفًا"
+msgstr[5] "تمت استعادة {n} ملف"
 
 #: src/pause.rs:20
 msgid "Paused"
@@ -365,20 +363,20 @@ msgstr "تعذّر إنشاء ملف التجاهل: {reason}"
 
 #: ui/src/bridge.rs:609 ui/src/bridge.rs:666
 msgid "Backing up…"
-msgstr ""
+msgstr "يجري النسخ الاحتياطي…"
 
 #. TRANSLATORS: {ago} is "just now" or "3 minutes ago"
 #: ui/src/bridge.rs:613
 msgid "Backed up {ago}"
-msgstr ""
+msgstr "نُسخ احتياطيًا {ago}"
 
 #: ui/src/bridge.rs:614
 msgid "Not backed up yet"
-msgstr ""
+msgstr "لم يُنسخ احتياطيًا بعد"
 
 #: ui/src/bridge.rs:631
 msgid "No longer backing up. What is in {folder} stays there."
-msgstr ""
+msgstr "توقّف النسخ الاحتياطي. ما في {folder} يبقى في مكانه."
 
 #: ui/src/bridge.rs:632 ui/src/bridge.rs:652 ui/src/bridge.rs:700
 #: ui/src/bridge.rs:771 ui/src/bridge.rs:798 ui/src/bridge.rs:812
@@ -389,25 +387,25 @@ msgstr "تعذّر حفظ الإعداد: {reason}"
 
 #: ui/src/bridge.rs:636
 msgid "The sync folders will be backed up there every hour"
-msgstr ""
+msgstr "ستُنسخ مجلدات المزامنة احتياطيًا هناك كل ساعة"
 
 #: ui/src/bridge.rs:673
 msgid "Backup finished"
-msgstr ""
+msgstr "اكتمل النسخ الاحتياطي"
 
 #: ui/src/bridge.rs:674
 msgid "Backup finished, but {n} file could not be read"
 msgid_plural "Backup finished, but {n} files could not be read"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
-msgstr[3] ""
-msgstr[4] ""
-msgstr[5] ""
+msgstr[0] "اكتمل النسخ الاحتياطي، لكن تعذّرت قراءة {n} ملف"
+msgstr[1] "اكتمل النسخ الاحتياطي، لكن تعذّرت قراءة ملف واحد"
+msgstr[2] "اكتمل النسخ الاحتياطي، لكن تعذّرت قراءة ملفين"
+msgstr[3] "اكتمل النسخ الاحتياطي، لكن تعذّرت قراءة {n} ملفات"
+msgstr[4] "اكتمل النسخ الاحتياطي، لكن تعذّرت قراءة {n} ملفًا"
+msgstr[5] "اكتمل النسخ الاحتياطي، لكن تعذّرت قراءة {n} ملف"
 
 #: ui/src/bridge.rs:677
 msgid "A backup is already running"
-msgstr ""
+msgstr "هناك نسخة احتياطية قيد التشغيل بالفعل"
 
 #: ui/src/bridge.rs:717
 msgid "Checking the account…"
@@ -489,7 +487,7 @@ msgstr "اختر المجلد الذي تُرفع منه الصور"
 
 #: ui/qml/main.qml:49
 msgid "Choose where backups are kept"
-msgstr ""
+msgstr "اختر مكان حفظ النسخ الاحتياطية"
 
 #: ui/qml/main.qml:60
 msgid "The folder is not empty"
@@ -752,32 +750,30 @@ msgstr ""
 
 #: ui/qml/main.qml:708
 msgid "Backup"
-msgstr ""
+msgstr "النسخ الاحتياطي"
 
 #: ui/qml/main.qml:712
 msgid "Back up:"
-msgstr ""
+msgstr "نسخ احتياطي:"
 
 #: ui/qml/main.qml:716
 msgid "Keep a backup of the sync folders"
-msgstr ""
+msgstr "احتفظ بنسخة احتياطية من مجلدات المزامنة"
 
 #: ui/qml/main.qml:730
 msgid ""
 "Every hour, the files that were changed or deleted since are set aside in "
 "the backup folder, where they can be brought back from. Pick a folder "
 "outside the sync folders, on another disk if you can."
-msgstr ""
+msgstr "كل ساعة، تُحفظ الملفات التي تغيّرت أو حُذفت منذ ذلك الحين في مجلد النسخ الاحتياطي لتتمكن من استعادتها. اختر مجلدًا خارج مجلدات المزامنة، وعلى قرص آخر إن أمكن."
 
 #: ui/qml/main.qml:738
-#, fuzzy
 msgid "Backup folder:"
-msgstr "مجلد المزامنة:"
+msgstr "مجلد النسخ الاحتياطي:"
 
 #: ui/qml/main.qml:755
-#, fuzzy
 msgid "Keep old versions for:"
-msgstr "احتفظ بالسجلات لمدة:"
+msgstr "الاحتفاظ بالإصدارات القديمة لمدة:"
 
 #. TRANSLATORS: after the number in "Keep old versions for: [14] days"
 #. TRANSLATORS: after the number in "Keep logs for: [30] days"
@@ -786,21 +782,20 @@ msgid "days"
 msgstr "يومًا"
 
 #: ui/qml/main.qml:769
-#, fuzzy
 msgid "This account:"
-msgstr "إضافة حساب"
+msgstr "هذا الحساب:"
 
 #: ui/qml/main.qml:779
 msgid "Back up now"
-msgstr ""
+msgstr "انسخ احتياطيًا الآن"
 
 #: ui/qml/main.qml:785
 msgid "Open"
-msgstr ""
+msgstr "افتح"
 
 #: ui/qml/main.qml:787
 msgid "the backup folder"
-msgstr ""
+msgstr "مجلد النسخ الاحتياطي"
 
 #: ui/qml/main.qml:797
 msgid "Keep logs for:"
@@ -876,25 +871,23 @@ msgstr "الإصدار:"
 
 #: ui/qml/main.qml:967
 msgid "Update:"
-msgstr ""
+msgstr "التحديث:"
 
 #: ui/qml/main.qml:976
-#, fuzzy
 msgid "Updating…"
-msgstr "يجري البدء…"
+msgstr "جارٍ التحديث…"
 
 #: ui/qml/main.qml:976
 msgid "Update"
-msgstr ""
+msgstr "حدّث"
 
 #: ui/qml/main.qml:983
-#, fuzzy
 msgid "Download page"
-msgstr "التنزيل:"
+msgstr "صفحة التنزيل"
 
 #: ui/qml/main.qml:990
 msgid "Check for updates once a day"
-msgstr ""
+msgstr "التحقق من التحديثات مرة في اليوم"
 
 #: ui/qml/main.qml:996
 msgid "Licence:"

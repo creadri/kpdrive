@@ -51,15 +51,15 @@ msgstr "Keskeytä synkronointi"
 
 #: src/daemon.rs:293
 msgid "Updating to {version}…"
-msgstr ""
+msgstr "Päivitetään versioon {version}…"
 
 #: src/daemon.rs:295
 msgid "Update to {version}…"
-msgstr ""
+msgstr "Päivitä versioon {version}…"
 
 #: src/daemon.rs:302
 msgid "Download {version}…"
-msgstr ""
+msgstr "Lataa {version}…"
 
 #: src/daemon.rs:315
 msgid "Quit"
@@ -141,21 +141,19 @@ msgstr[1] "{n} tuntia sitten"
 
 #: src/daemon.rs:965 ui/qml/main.qml:971
 msgid "kpdrive {version} is available"
-msgstr ""
+msgstr "kpdrive {version} on saatavilla"
 
 #: src/daemon.rs:1015
 msgid "Updated to kpdrive {version}"
-msgstr ""
+msgstr "Päivitetty kpdrive-versioon {version}"
 
 #: src/daemon.rs:1022
-#, fuzzy
 msgid "Could not update kpdrive: {reason}"
-msgstr "Kansiota ei voi vaihtaa: {reason}"
+msgstr "Ohjelmaa kpdrive ei voitu päivittää: {reason}"
 
 #: src/daemon.rs:1162 ui/src/bridge.rs:610 ui/src/bridge.rs:680
-#, fuzzy
 msgid "Backup failed: {reason}"
-msgstr "Viimeisin synkronointi epäonnistui: {reason}"
+msgstr "Varmuuskopiointi epäonnistui: {reason}"
 
 #: src/daemon.rs:1324
 msgid "Signed in again. Syncing resumed."
@@ -195,53 +193,53 @@ msgstr[1] "{n} valokuvaa"
 #: src/main.rs:639
 msgid ""
 "Backups are off. Choose a backup folder in the Proton Drive window first."
-msgstr ""
+msgstr "Varmuuskopiointi on pois käytöstä. Valitse ensin varmuuskopiokansio Proton Drive -ikkunassa."
 
 #: src/main.rs:655
 msgid "The backup holds nothing that is missing from {folder}."
-msgstr ""
+msgstr "Varmuuskopiossa ei ole mitään, mikä puuttuisi kansiosta {folder}."
 
 #: src/main.rs:659
 msgid "Bring back the {n} file deleted from {folder}?"
 msgid_plural "Bring back the {n} files deleted from {folder}?"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Palautetaanko {n} kansiosta {folder} poistettu tiedosto?"
+msgstr[1] "Palautetaanko {n} kansiosta {folder} poistettua tiedostoa?"
 
 #: src/main.rs:676
 msgid "The backup holds no other version of {file}."
-msgstr ""
+msgstr "Varmuuskopiossa ei ole muuta versiota tiedostosta {file}."
 
 #: src/main.rs:681
 msgid "Modified {when}, {size} bytes"
-msgstr ""
+msgstr "Muokattu {when}, {size} tavua"
 
 #: src/main.rs:683
 msgid "Which version of {file} should be restored?"
-msgstr ""
+msgstr "Mikä versio tiedostosta {file} palautetaan?"
 
 #: src/main.rs:696
 msgid ""
 "Replace {file} with that version? The file as it is now is kept in the "
 "backup. Otherwise the restored version is put beside it."
-msgstr ""
+msgstr "Korvataanko {file} tällä versiolla? Nykyinen tiedosto säilytetään varmuuskopiossa. Muussa tapauksessa palautettu versio tallennetaan sen viereen."
 
 #: src/main.rs:697
 msgid "Replace"
-msgstr ""
+msgstr "Korvaa"
 
 #: src/main.rs:697
 msgid "Keep both"
-msgstr ""
+msgstr "Säilytä molemmat"
 
 #: src/main.rs:729
 msgid "Restored {file}"
-msgstr ""
+msgstr "Palautettiin {file}"
 
 #: src/main.rs:730
 msgid "{n} file restored"
 msgid_plural "{n} files restored"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} tiedosto palautettu"
+msgstr[1] "{n} tiedostoa palautettu"
 
 #: src/pause.rs:20
 msgid "Paused"
@@ -325,20 +323,20 @@ msgstr "Ohitustiedostoa ei voi luoda: {reason}"
 
 #: ui/src/bridge.rs:609 ui/src/bridge.rs:666
 msgid "Backing up…"
-msgstr ""
+msgstr "Varmuuskopioidaan…"
 
 #. TRANSLATORS: {ago} is "just now" or "3 minutes ago"
 #: ui/src/bridge.rs:613
 msgid "Backed up {ago}"
-msgstr ""
+msgstr "Varmuuskopioitu {ago}"
 
 #: ui/src/bridge.rs:614
 msgid "Not backed up yet"
-msgstr ""
+msgstr "Ei vielä varmuuskopioitu"
 
 #: ui/src/bridge.rs:631
 msgid "No longer backing up. What is in {folder} stays there."
-msgstr ""
+msgstr "Varmuuskopiointi lopetettiin. Kansion {folder} sisältö pysyy tallessa."
 
 #: ui/src/bridge.rs:632 ui/src/bridge.rs:652 ui/src/bridge.rs:700
 #: ui/src/bridge.rs:771 ui/src/bridge.rs:798 ui/src/bridge.rs:812
@@ -349,21 +347,21 @@ msgstr "Asetusta ei voi tallentaa: {reason}"
 
 #: ui/src/bridge.rs:636
 msgid "The sync folders will be backed up there every hour"
-msgstr ""
+msgstr "Synkronointikansiot varmuuskopioidaan sinne joka tunti"
 
 #: ui/src/bridge.rs:673
 msgid "Backup finished"
-msgstr ""
+msgstr "Varmuuskopiointi valmis"
 
 #: ui/src/bridge.rs:674
 msgid "Backup finished, but {n} file could not be read"
 msgid_plural "Backup finished, but {n} files could not be read"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Varmuuskopiointi valmis, mutta {n} tiedostoa ei voitu lukea"
+msgstr[1] "Varmuuskopiointi valmis, mutta {n} tiedostoa ei voitu lukea"
 
 #: ui/src/bridge.rs:677
 msgid "A backup is already running"
-msgstr ""
+msgstr "Varmuuskopiointi on jo käynnissä"
 
 #: ui/src/bridge.rs:717
 msgid "Checking the account…"
@@ -442,7 +440,7 @@ msgstr "Valitse kansio, josta valokuvat lähetetään"
 
 #: ui/qml/main.qml:49
 msgid "Choose where backups are kept"
-msgstr ""
+msgstr "Valitse varmuuskopioiden sijainti"
 
 #: ui/qml/main.qml:60
 msgid "The folder is not empty"
@@ -712,32 +710,30 @@ msgstr ""
 
 #: ui/qml/main.qml:708
 msgid "Backup"
-msgstr ""
+msgstr "Varmuuskopiointi"
 
 #: ui/qml/main.qml:712
 msgid "Back up:"
-msgstr ""
+msgstr "Varmuuskopioi:"
 
 #: ui/qml/main.qml:716
 msgid "Keep a backup of the sync folders"
-msgstr ""
+msgstr "Säilytä varmuuskopio synkronointikansioista"
 
 #: ui/qml/main.qml:730
 msgid ""
 "Every hour, the files that were changed or deleted since are set aside in "
 "the backup folder, where they can be brought back from. Pick a folder "
 "outside the sync folders, on another disk if you can."
-msgstr ""
+msgstr "Joka tunti edellisen kerran jälkeen muutetut tai poistetut tiedostot tallennetaan varmuuskopiokansioon, josta ne voidaan palauttaa. Valitse kansio synkronointikansioiden ulkopuolelta, mieluiten toiselta levyltä."
 
 #: ui/qml/main.qml:738
-#, fuzzy
 msgid "Backup folder:"
-msgstr "Synkronointikansio:"
+msgstr "Varmuuskopiokansio:"
 
 #: ui/qml/main.qml:755
-#, fuzzy
 msgid "Keep old versions for:"
-msgstr "Lokin säilytys:"
+msgstr "Säilytä vanhat versiot:"
 
 #. TRANSLATORS: after the number in "Keep old versions for: [14] days"
 #. TRANSLATORS: after the number in "Keep logs for: [30] days"
@@ -746,21 +742,20 @@ msgid "days"
 msgstr "päivää"
 
 #: ui/qml/main.qml:769
-#, fuzzy
 msgid "This account:"
-msgstr "Lisää tili"
+msgstr "Tämä tili:"
 
 #: ui/qml/main.qml:779
 msgid "Back up now"
-msgstr ""
+msgstr "Varmuuskopioi nyt"
 
 #: ui/qml/main.qml:785
 msgid "Open"
-msgstr ""
+msgstr "Avaa"
 
 #: ui/qml/main.qml:787
 msgid "the backup folder"
-msgstr ""
+msgstr "varmuuskopiokansio"
 
 #: ui/qml/main.qml:797
 msgid "Keep logs for:"
@@ -835,25 +830,23 @@ msgstr "Versio:"
 
 #: ui/qml/main.qml:967
 msgid "Update:"
-msgstr ""
+msgstr "Päivitys:"
 
 #: ui/qml/main.qml:976
-#, fuzzy
 msgid "Updating…"
-msgstr "Käynnistetään…"
+msgstr "Päivitetään…"
 
 #: ui/qml/main.qml:976
 msgid "Update"
-msgstr ""
+msgstr "Päivitä"
 
 #: ui/qml/main.qml:983
-#, fuzzy
 msgid "Download page"
-msgstr "Lataus:"
+msgstr "Lataussivu"
 
 #: ui/qml/main.qml:990
 msgid "Check for updates once a day"
-msgstr ""
+msgstr "Tarkista päivitykset kerran päivässä"
 
 #: ui/qml/main.qml:996
 msgid "Licence:"

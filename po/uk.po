@@ -53,15 +53,15 @@ msgstr "Призупинити синхронізацію"
 
 #: src/daemon.rs:293
 msgid "Updating to {version}…"
-msgstr ""
+msgstr "Оновлення до {version}…"
 
 #: src/daemon.rs:295
 msgid "Update to {version}…"
-msgstr ""
+msgstr "Оновити до {version}…"
 
 #: src/daemon.rs:302
 msgid "Download {version}…"
-msgstr ""
+msgstr "Завантажити {version}…"
 
 #: src/daemon.rs:315
 msgid "Quit"
@@ -147,21 +147,19 @@ msgstr[2] "{n} годин тому"
 
 #: src/daemon.rs:965 ui/qml/main.qml:971
 msgid "kpdrive {version} is available"
-msgstr ""
+msgstr "Доступна версія kpdrive {version}"
 
 #: src/daemon.rs:1015
 msgid "Updated to kpdrive {version}"
-msgstr ""
+msgstr "Оновлено до kpdrive {version}"
 
 #: src/daemon.rs:1022
-#, fuzzy
 msgid "Could not update kpdrive: {reason}"
-msgstr "Не вдалося змінити теку: {reason}"
+msgstr "Не вдалося оновити kpdrive: {reason}"
 
 #: src/daemon.rs:1162 ui/src/bridge.rs:610 ui/src/bridge.rs:680
-#, fuzzy
 msgid "Backup failed: {reason}"
-msgstr "Не вдалося виконати останню синхронізацію: {reason}"
+msgstr "Помилка резервного копіювання: {reason}"
 
 #: src/daemon.rs:1324
 msgid "Signed in again. Syncing resumed."
@@ -205,55 +203,55 @@ msgstr[2] "{n} фотографій"
 #: src/main.rs:639
 msgid ""
 "Backups are off. Choose a backup folder in the Proton Drive window first."
-msgstr ""
+msgstr "Резервне копіювання вимкнено. Спочатку виберіть теку для резервних копій у вікні Proton Drive."
 
 #: src/main.rs:655
 msgid "The backup holds nothing that is missing from {folder}."
-msgstr ""
+msgstr "У резервній копії немає нічого, чого бракує в {folder}."
 
 #: src/main.rs:659
 msgid "Bring back the {n} file deleted from {folder}?"
 msgid_plural "Bring back the {n} files deleted from {folder}?"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "Відновити {n} файл, вилучений із {folder}?"
+msgstr[1] "Відновити {n} файли, вилучені з {folder}?"
+msgstr[2] "Відновити {n} файлів, вилучених із {folder}?"
 
 #: src/main.rs:676
 msgid "The backup holds no other version of {file}."
-msgstr ""
+msgstr "У резервній копії немає іншої версії файла {file}."
 
 #: src/main.rs:681
 msgid "Modified {when}, {size} bytes"
-msgstr ""
+msgstr "Змінено {when}, {size} байтів"
 
 #: src/main.rs:683
 msgid "Which version of {file} should be restored?"
-msgstr ""
+msgstr "Яку версію файла {file} відновити?"
 
 #: src/main.rs:696
 msgid ""
 "Replace {file} with that version? The file as it is now is kept in the "
 "backup. Otherwise the restored version is put beside it."
-msgstr ""
+msgstr "Замінити {file} цією версією? Поточний файл збережеться в резервній копії. Інакше відновлену версію буде розміщено поруч."
 
 #: src/main.rs:697
 msgid "Replace"
-msgstr ""
+msgstr "Замінити"
 
 #: src/main.rs:697
 msgid "Keep both"
-msgstr ""
+msgstr "Залишити обидва"
 
 #: src/main.rs:729
 msgid "Restored {file}"
-msgstr ""
+msgstr "Відновлено: {file}"
 
 #: src/main.rs:730
 msgid "{n} file restored"
 msgid_plural "{n} files restored"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "Відновлено {n} файл"
+msgstr[1] "Відновлено {n} файли"
+msgstr[2] "Відновлено {n} файлів"
 
 #: src/pause.rs:20
 msgid "Paused"
@@ -340,20 +338,20 @@ msgstr "Не вдалося створити файл виключень: {reaso
 
 #: ui/src/bridge.rs:609 ui/src/bridge.rs:666
 msgid "Backing up…"
-msgstr ""
+msgstr "Резервне копіювання…"
 
 #. TRANSLATORS: {ago} is "just now" or "3 minutes ago"
 #: ui/src/bridge.rs:613
 msgid "Backed up {ago}"
-msgstr ""
+msgstr "Резервну копію створено {ago}"
 
 #: ui/src/bridge.rs:614
 msgid "Not backed up yet"
-msgstr ""
+msgstr "Резервну копію ще не створено"
 
 #: ui/src/bridge.rs:631
 msgid "No longer backing up. What is in {folder} stays there."
-msgstr ""
+msgstr "Резервне копіювання вимкнено. Уміст теки {folder} залишається на місці."
 
 #: ui/src/bridge.rs:632 ui/src/bridge.rs:652 ui/src/bridge.rs:700
 #: ui/src/bridge.rs:771 ui/src/bridge.rs:798 ui/src/bridge.rs:812
@@ -364,22 +362,22 @@ msgstr "Не вдалося зберегти параметр: {reason}"
 
 #: ui/src/bridge.rs:636
 msgid "The sync folders will be backed up there every hour"
-msgstr ""
+msgstr "Резервні копії тек синхронізації створюватимуться туди щогодини"
 
 #: ui/src/bridge.rs:673
 msgid "Backup finished"
-msgstr ""
+msgstr "Резервне копіювання завершено"
 
 #: ui/src/bridge.rs:674
 msgid "Backup finished, but {n} file could not be read"
 msgid_plural "Backup finished, but {n} files could not be read"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "Резервне копіювання завершено, але не вдалося прочитати {n} файл"
+msgstr[1] "Резервне копіювання завершено, але не вдалося прочитати {n} файли"
+msgstr[2] "Резервне копіювання завершено, але не вдалося прочитати {n} файлів"
 
 #: ui/src/bridge.rs:677
 msgid "A backup is already running"
-msgstr ""
+msgstr "Резервне копіювання вже триває"
 
 #: ui/src/bridge.rs:717
 msgid "Checking the account…"
@@ -459,7 +457,7 @@ msgstr "Виберіть теку, з якої вивантажувати фот
 
 #: ui/qml/main.qml:49
 msgid "Choose where backups are kept"
-msgstr ""
+msgstr "Виберіть теку для резервних копій"
 
 #: ui/qml/main.qml:60
 msgid "The folder is not empty"
@@ -727,32 +725,30 @@ msgstr ""
 
 #: ui/qml/main.qml:708
 msgid "Backup"
-msgstr ""
+msgstr "Резервне копіювання"
 
 #: ui/qml/main.qml:712
 msgid "Back up:"
-msgstr ""
+msgstr "Резервна копія:"
 
 #: ui/qml/main.qml:716
 msgid "Keep a backup of the sync folders"
-msgstr ""
+msgstr "Зберігати резервну копію тек синхронізації"
 
 #: ui/qml/main.qml:730
 msgid ""
 "Every hour, the files that were changed or deleted since are set aside in "
 "the backup folder, where they can be brought back from. Pick a folder "
 "outside the sync folders, on another disk if you can."
-msgstr ""
+msgstr "Щогодини змінені або вилучені файли відкладаються до теки резервних копій, звідки їх можна відновити. Виберіть теку поза теками синхронізації, бажано на іншому диску."
 
 #: ui/qml/main.qml:738
-#, fuzzy
 msgid "Backup folder:"
-msgstr "Тека синхронізації:"
+msgstr "Тека резервних копій:"
 
 #: ui/qml/main.qml:755
-#, fuzzy
 msgid "Keep old versions for:"
-msgstr "Зберігати журнал:"
+msgstr "Зберігати старі версії:"
 
 #. TRANSLATORS: after the number in "Keep old versions for: [14] days"
 #. TRANSLATORS: after the number in "Keep logs for: [30] days"
@@ -761,21 +757,20 @@ msgid "days"
 msgstr "днів"
 
 #: ui/qml/main.qml:769
-#, fuzzy
 msgid "This account:"
-msgstr "Додати обліковий запис"
+msgstr "Цей обліковий запис:"
 
 #: ui/qml/main.qml:779
 msgid "Back up now"
-msgstr ""
+msgstr "Створити копію зараз"
 
 #: ui/qml/main.qml:785
 msgid "Open"
-msgstr ""
+msgstr "Відкрити"
 
 #: ui/qml/main.qml:787
 msgid "the backup folder"
-msgstr ""
+msgstr "тека резервних копій"
 
 #: ui/qml/main.qml:797
 msgid "Keep logs for:"
@@ -848,25 +843,23 @@ msgstr "Версія:"
 
 #: ui/qml/main.qml:967
 msgid "Update:"
-msgstr ""
+msgstr "Оновлення:"
 
 #: ui/qml/main.qml:976
-#, fuzzy
 msgid "Updating…"
-msgstr "Запуск…"
+msgstr "Оновлення…"
 
 #: ui/qml/main.qml:976
 msgid "Update"
-msgstr ""
+msgstr "Оновити"
 
 #: ui/qml/main.qml:983
-#, fuzzy
 msgid "Download page"
-msgstr "Завантаження:"
+msgstr "Сторінка завантаження"
 
 #: ui/qml/main.qml:990
 msgid "Check for updates once a day"
-msgstr ""
+msgstr "Перевіряти оновлення раз на день"
 
 #: ui/qml/main.qml:996
 msgid "Licence:"

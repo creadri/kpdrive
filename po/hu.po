@@ -51,15 +51,15 @@ msgstr "Szinkronizálás szüneteltetése"
 
 #: src/daemon.rs:293
 msgid "Updating to {version}…"
-msgstr ""
+msgstr "Frissítés erre: {version}…"
 
 #: src/daemon.rs:295
 msgid "Update to {version}…"
-msgstr ""
+msgstr "Frissítés erre: {version}…"
 
 #: src/daemon.rs:302
 msgid "Download {version}…"
-msgstr ""
+msgstr "{version} letöltése…"
 
 #: src/daemon.rs:315
 msgid "Quit"
@@ -141,21 +141,19 @@ msgstr[1] "{n} órája"
 
 #: src/daemon.rs:965 ui/qml/main.qml:971
 msgid "kpdrive {version} is available"
-msgstr ""
+msgstr "Elérhető a kpdrive {version}"
 
 #: src/daemon.rs:1015
 msgid "Updated to kpdrive {version}"
-msgstr ""
+msgstr "Frissítve erre: kpdrive {version}"
 
 #: src/daemon.rs:1022
-#, fuzzy
 msgid "Could not update kpdrive: {reason}"
-msgstr "A mappa nem módosítható: {reason}"
+msgstr "Nem sikerült frissíteni a kpdrive-ot: {reason}"
 
 #: src/daemon.rs:1162 ui/src/bridge.rs:610 ui/src/bridge.rs:680
-#, fuzzy
 msgid "Backup failed: {reason}"
-msgstr "A legutóbbi szinkronizálás sikertelen: {reason}"
+msgstr "A biztonsági mentés sikertelen: {reason}"
 
 #: src/daemon.rs:1324
 msgid "Signed in again. Syncing resumed."
@@ -196,53 +194,53 @@ msgstr[1] "{n} fénykép"
 #: src/main.rs:639
 msgid ""
 "Backups are off. Choose a backup folder in the Proton Drive window first."
-msgstr ""
+msgstr "A biztonsági mentés ki van kapcsolva. Először válasszon egy mentési mappát a Proton Drive ablakában."
 
 #: src/main.rs:655
 msgid "The backup holds nothing that is missing from {folder}."
-msgstr ""
+msgstr "A biztonsági mentés nem tartalmaz semmit, ami hiányozna innen: {folder}."
 
 #: src/main.rs:659
 msgid "Bring back the {n} file deleted from {folder}?"
 msgid_plural "Bring back the {n} files deleted from {folder}?"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Visszaállítja a(z) {folder} mappából törölt {n} fájlt?"
+msgstr[1] "Visszaállítja a(z) {folder} mappából törölt {n} fájlt?"
 
 #: src/main.rs:676
 msgid "The backup holds no other version of {file}."
-msgstr ""
+msgstr "A biztonsági mentés nem tartalmaz más verziót ebből: {file}."
 
 #: src/main.rs:681
 msgid "Modified {when}, {size} bytes"
-msgstr ""
+msgstr "Módosítva: {when}, {size} bájt"
 
 #: src/main.rs:683
 msgid "Which version of {file} should be restored?"
-msgstr ""
+msgstr "A(z) {file} melyik verzióját szeretné visszaállítani?"
 
 #: src/main.rs:696
 msgid ""
 "Replace {file} with that version? The file as it is now is kept in the "
 "backup. Otherwise the restored version is put beside it."
-msgstr ""
+msgstr "Felülírja a(z) {file} fájlt ezzel a verzióval? A jelenlegi fájl megmarad a biztonsági mentésben. Ellenkező esetben a visszaállított verzió mellé kerül."
 
 #: src/main.rs:697
 msgid "Replace"
-msgstr ""
+msgstr "Csere"
 
 #: src/main.rs:697
 msgid "Keep both"
-msgstr ""
+msgstr "Mindkettő megtartása"
 
 #: src/main.rs:729
 msgid "Restored {file}"
-msgstr ""
+msgstr "Visszaállítva: {file}"
 
 #: src/main.rs:730
 msgid "{n} file restored"
 msgid_plural "{n} files restored"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} fájl visszaállítva"
+msgstr[1] "{n} fájl visszaállítva"
 
 #: src/pause.rs:20
 msgid "Paused"
@@ -326,20 +324,20 @@ msgstr "A mellőzési fájl nem hozható létre: {reason}"
 
 #: ui/src/bridge.rs:609 ui/src/bridge.rs:666
 msgid "Backing up…"
-msgstr ""
+msgstr "Biztonsági mentés…"
 
 #. TRANSLATORS: {ago} is "just now" or "3 minutes ago"
 #: ui/src/bridge.rs:613
 msgid "Backed up {ago}"
-msgstr ""
+msgstr "Mentve: {ago}"
 
 #: ui/src/bridge.rs:614
 msgid "Not backed up yet"
-msgstr ""
+msgstr "Még nincs mentve"
 
 #: ui/src/bridge.rs:631
 msgid "No longer backing up. What is in {folder} stays there."
-msgstr ""
+msgstr "A biztonsági mentés kikapcsolva. A(z) {folder} tartalma ott marad."
 
 #: ui/src/bridge.rs:632 ui/src/bridge.rs:652 ui/src/bridge.rs:700
 #: ui/src/bridge.rs:771 ui/src/bridge.rs:798 ui/src/bridge.rs:812
@@ -350,21 +348,21 @@ msgstr "A beállítás nem menthető: {reason}"
 
 #: ui/src/bridge.rs:636
 msgid "The sync folders will be backed up there every hour"
-msgstr ""
+msgstr "A szinkronizált mappákról óránként oda készül biztonsági mentés"
 
 #: ui/src/bridge.rs:673
 msgid "Backup finished"
-msgstr ""
+msgstr "A biztonsági mentés kész"
 
 #: ui/src/bridge.rs:674
 msgid "Backup finished, but {n} file could not be read"
 msgid_plural "Backup finished, but {n} files could not be read"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "A biztonsági mentés kész, de {n} fájlt nem sikerült beolvasni"
+msgstr[1] "A biztonsági mentés kész, de {n} fájlt nem sikerült beolvasni"
 
 #: ui/src/bridge.rs:677
 msgid "A backup is already running"
-msgstr ""
+msgstr "Már fut egy biztonsági mentés"
 
 #: ui/src/bridge.rs:717
 msgid "Checking the account…"
@@ -443,7 +441,7 @@ msgstr "Válassza ki a mappát, ahonnan a fényképek feltöltődnek"
 
 #: ui/qml/main.qml:49
 msgid "Choose where backups are kept"
-msgstr ""
+msgstr "Válassza ki a biztonsági mentések helyét"
 
 #: ui/qml/main.qml:60
 msgid "The folder is not empty"
@@ -712,32 +710,30 @@ msgstr ""
 
 #: ui/qml/main.qml:708
 msgid "Backup"
-msgstr ""
+msgstr "Biztonsági mentés"
 
 #: ui/qml/main.qml:712
 msgid "Back up:"
-msgstr ""
+msgstr "Biztonsági mentés:"
 
 #: ui/qml/main.qml:716
 msgid "Keep a backup of the sync folders"
-msgstr ""
+msgstr "Biztonsági mentés készítése a szinkronizált mappákról"
 
 #: ui/qml/main.qml:730
 msgid ""
 "Every hour, the files that were changed or deleted since are set aside in "
 "the backup folder, where they can be brought back from. Pick a folder "
 "outside the sync folders, on another disk if you can."
-msgstr ""
+msgstr "Óránként a legutóbbi mentés óta megváltozott vagy törölt fájlok félretételre kerülnek a mentési mappába, ahonnan visszaállíthatók. Válasszon a szinkronizált mappákon kívüli mappát, lehetőleg egy másik lemezen."
 
 #: ui/qml/main.qml:738
-#, fuzzy
 msgid "Backup folder:"
-msgstr "Szinkronizált mappa:"
+msgstr "Mentési mappa:"
 
 #: ui/qml/main.qml:755
-#, fuzzy
 msgid "Keep old versions for:"
-msgstr "Naplók megőrzése:"
+msgstr "Régi verziók megőrzése:"
 
 #. TRANSLATORS: after the number in "Keep old versions for: [14] days"
 #. TRANSLATORS: after the number in "Keep logs for: [30] days"
@@ -746,21 +742,20 @@ msgid "days"
 msgstr "napig"
 
 #: ui/qml/main.qml:769
-#, fuzzy
 msgid "This account:"
-msgstr "Fiók hozzáadása"
+msgstr "Ez a fiók:"
 
 #: ui/qml/main.qml:779
 msgid "Back up now"
-msgstr ""
+msgstr "Mentés most"
 
 #: ui/qml/main.qml:785
 msgid "Open"
-msgstr ""
+msgstr "Megnyitás"
 
 #: ui/qml/main.qml:787
 msgid "the backup folder"
-msgstr ""
+msgstr "A biztonsági mentési mappa"
 
 #: ui/qml/main.qml:797
 msgid "Keep logs for:"
@@ -835,25 +830,23 @@ msgstr "Verzió:"
 
 #: ui/qml/main.qml:967
 msgid "Update:"
-msgstr ""
+msgstr "Frissítés:"
 
 #: ui/qml/main.qml:976
-#, fuzzy
 msgid "Updating…"
-msgstr "Indítás…"
+msgstr "Frissítés…"
 
 #: ui/qml/main.qml:976
 msgid "Update"
-msgstr ""
+msgstr "Frissítés"
 
 #: ui/qml/main.qml:983
-#, fuzzy
 msgid "Download page"
-msgstr "Letöltés:"
+msgstr "Letöltési oldal"
 
 #: ui/qml/main.qml:990
 msgid "Check for updates once a day"
-msgstr ""
+msgstr "Frissítések keresése naponta egyszer"
 
 #: ui/qml/main.qml:996
 msgid "Licence:"

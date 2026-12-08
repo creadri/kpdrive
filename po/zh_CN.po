@@ -50,15 +50,15 @@ msgstr "暂停同步"
 
 #: src/daemon.rs:293
 msgid "Updating to {version}…"
-msgstr ""
+msgstr "正在更新至 {version}…"
 
 #: src/daemon.rs:295
 msgid "Update to {version}…"
-msgstr ""
+msgstr "更新至 {version}…"
 
 #: src/daemon.rs:302
 msgid "Download {version}…"
-msgstr ""
+msgstr "下载 {version}…"
 
 #: src/daemon.rs:315
 msgid "Quit"
@@ -131,21 +131,19 @@ msgstr[0] "{n}小时前"
 
 #: src/daemon.rs:965 ui/qml/main.qml:971
 msgid "kpdrive {version} is available"
-msgstr ""
+msgstr "kpdrive {version} 可用"
 
 #: src/daemon.rs:1015
 msgid "Updated to kpdrive {version}"
-msgstr ""
+msgstr "已更新至 kpdrive {version}"
 
 #: src/daemon.rs:1022
-#, fuzzy
 msgid "Could not update kpdrive: {reason}"
-msgstr "无法更改文件夹：{reason}"
+msgstr "无法更新 kpdrive：{reason}"
 
 #: src/daemon.rs:1162 ui/src/bridge.rs:610 ui/src/bridge.rs:680
-#, fuzzy
 msgid "Backup failed: {reason}"
-msgstr "上次同步失败：{reason}"
+msgstr "备份失败：{reason}"
 
 #: src/daemon.rs:1324
 msgid "Signed in again. Syncing resumed."
@@ -181,51 +179,51 @@ msgstr[0] "{n}张照片"
 #: src/main.rs:639
 msgid ""
 "Backups are off. Choose a backup folder in the Proton Drive window first."
-msgstr ""
+msgstr "备份已关闭。请先在 Proton Drive 窗口中选择备份文件夹。"
 
 #: src/main.rs:655
 msgid "The backup holds nothing that is missing from {folder}."
-msgstr ""
+msgstr "备份中没有 {folder} 中缺失的文件。"
 
 #: src/main.rs:659
 msgid "Bring back the {n} file deleted from {folder}?"
 msgid_plural "Bring back the {n} files deleted from {folder}?"
-msgstr[0] ""
+msgstr[0] "是否还原从 {folder} 中删除的 {n} 个文件？"
 
 #: src/main.rs:676
 msgid "The backup holds no other version of {file}."
-msgstr ""
+msgstr "备份中没有 {file} 的其他版本。"
 
 #: src/main.rs:681
 msgid "Modified {when}, {size} bytes"
-msgstr ""
+msgstr "修改于 {when}，{size} 字节"
 
 #: src/main.rs:683
 msgid "Which version of {file} should be restored?"
-msgstr ""
+msgstr "要还原 {file} 的哪个版本？"
 
 #: src/main.rs:696
 msgid ""
 "Replace {file} with that version? The file as it is now is kept in the "
 "backup. Otherwise the restored version is put beside it."
-msgstr ""
+msgstr "是否用该版本替换 {file}？当前文件会保留在备份中。否则，还原的版本将保存在其旁边。"
 
 #: src/main.rs:697
 msgid "Replace"
-msgstr ""
+msgstr "替换"
 
 #: src/main.rs:697
 msgid "Keep both"
-msgstr ""
+msgstr "保留两者"
 
 #: src/main.rs:729
 msgid "Restored {file}"
-msgstr ""
+msgstr "已还原 {file}"
 
 #: src/main.rs:730
 msgid "{n} file restored"
 msgid_plural "{n} files restored"
-msgstr[0] ""
+msgstr[0] "已还原 {n} 个文件"
 
 #: src/pause.rs:20
 msgid "Paused"
@@ -304,20 +302,20 @@ msgstr "无法创建忽略文件：{reason}"
 
 #: ui/src/bridge.rs:609 ui/src/bridge.rs:666
 msgid "Backing up…"
-msgstr ""
+msgstr "正在备份…"
 
 #. TRANSLATORS: {ago} is "just now" or "3 minutes ago"
 #: ui/src/bridge.rs:613
 msgid "Backed up {ago}"
-msgstr ""
+msgstr "已备份（{ago}）"
 
 #: ui/src/bridge.rs:614
 msgid "Not backed up yet"
-msgstr ""
+msgstr "尚未备份"
 
 #: ui/src/bridge.rs:631
 msgid "No longer backing up. What is in {folder} stays there."
-msgstr ""
+msgstr "已停止备份。{folder} 中的内容将保留在原处。"
 
 #: ui/src/bridge.rs:632 ui/src/bridge.rs:652 ui/src/bridge.rs:700
 #: ui/src/bridge.rs:771 ui/src/bridge.rs:798 ui/src/bridge.rs:812
@@ -328,20 +326,20 @@ msgstr "无法保存设置：{reason}"
 
 #: ui/src/bridge.rs:636
 msgid "The sync folders will be backed up there every hour"
-msgstr ""
+msgstr "同步文件夹将每小时备份到此处"
 
 #: ui/src/bridge.rs:673
 msgid "Backup finished"
-msgstr ""
+msgstr "备份已完成"
 
 #: ui/src/bridge.rs:674
 msgid "Backup finished, but {n} file could not be read"
 msgid_plural "Backup finished, but {n} files could not be read"
-msgstr[0] ""
+msgstr[0] "备份已完成，但有 {n} 个文件无法读取"
 
 #: ui/src/bridge.rs:677
 msgid "A backup is already running"
-msgstr ""
+msgstr "备份已在运行中"
 
 #: ui/src/bridge.rs:717
 msgid "Checking the account…"
@@ -418,7 +416,7 @@ msgstr "选择要从中上传照片的文件夹"
 
 #: ui/qml/main.qml:49
 msgid "Choose where backups are kept"
-msgstr ""
+msgstr "选择备份保存位置"
 
 #: ui/qml/main.qml:60
 msgid "The folder is not empty"
@@ -678,32 +676,30 @@ msgstr "电量低是指系统电源管理设置中设定的电量水平。已在
 
 #: ui/qml/main.qml:708
 msgid "Backup"
-msgstr ""
+msgstr "备份"
 
 #: ui/qml/main.qml:712
 msgid "Back up:"
-msgstr ""
+msgstr "备份："
 
 #: ui/qml/main.qml:716
 msgid "Keep a backup of the sync folders"
-msgstr ""
+msgstr "保留同步文件夹的备份"
 
 #: ui/qml/main.qml:730
 msgid ""
 "Every hour, the files that were changed or deleted since are set aside in "
 "the backup folder, where they can be brought back from. Pick a folder "
 "outside the sync folders, on another disk if you can."
-msgstr ""
+msgstr "每小时都会将修改或删除的文件暂存到备份文件夹中，方便随时还原。请选择同步文件夹之外的文件夹，条件允许的话最好位于另一块磁盘上。"
 
 #: ui/qml/main.qml:738
-#, fuzzy
 msgid "Backup folder:"
-msgstr "同步文件夹："
+msgstr "备份文件夹："
 
 #: ui/qml/main.qml:755
-#, fuzzy
 msgid "Keep old versions for:"
-msgstr "日志保留："
+msgstr "保留旧版本："
 
 #. TRANSLATORS: after the number in "Keep old versions for: [14] days"
 #. TRANSLATORS: after the number in "Keep logs for: [30] days"
@@ -712,21 +708,20 @@ msgid "days"
 msgstr "天"
 
 #: ui/qml/main.qml:769
-#, fuzzy
 msgid "This account:"
-msgstr "添加账户"
+msgstr "此账户："
 
 #: ui/qml/main.qml:779
 msgid "Back up now"
-msgstr ""
+msgstr "立即备份"
 
 #: ui/qml/main.qml:785
 msgid "Open"
-msgstr ""
+msgstr "打开"
 
 #: ui/qml/main.qml:787
 msgid "the backup folder"
-msgstr ""
+msgstr "备份文件夹"
 
 #: ui/qml/main.qml:797
 msgid "Keep logs for:"
@@ -797,25 +792,23 @@ msgstr "版本："
 
 #: ui/qml/main.qml:967
 msgid "Update:"
-msgstr ""
+msgstr "更新："
 
 #: ui/qml/main.qml:976
-#, fuzzy
 msgid "Updating…"
-msgstr "正在启动…"
+msgstr "正在更新…"
 
 #: ui/qml/main.qml:976
 msgid "Update"
-msgstr ""
+msgstr "更新"
 
 #: ui/qml/main.qml:983
-#, fuzzy
 msgid "Download page"
-msgstr "下载："
+msgstr "下载页面"
 
 #: ui/qml/main.qml:990
 msgid "Check for updates once a day"
-msgstr ""
+msgstr "每天检查一次更新"
 
 #: ui/qml/main.qml:996
 msgid "Licence:"

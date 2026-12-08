@@ -51,15 +51,15 @@ msgstr "Eşitlemeyi duraklat"
 
 #: src/daemon.rs:293
 msgid "Updating to {version}…"
-msgstr ""
+msgstr "{version} sürümüne güncelleniyor…"
 
 #: src/daemon.rs:295
 msgid "Update to {version}…"
-msgstr ""
+msgstr "{version} sürümüne güncelle…"
 
 #: src/daemon.rs:302
 msgid "Download {version}…"
-msgstr ""
+msgstr "{version} sürümünü indir…"
 
 #: src/daemon.rs:315
 msgid "Quit"
@@ -139,21 +139,19 @@ msgstr[1] "{n} saat önce"
 
 #: src/daemon.rs:965 ui/qml/main.qml:971
 msgid "kpdrive {version} is available"
-msgstr ""
+msgstr "kpdrive {version} kullanılabilir"
 
 #: src/daemon.rs:1015
 msgid "Updated to kpdrive {version}"
-msgstr ""
+msgstr "kpdrive {version} sürümüne güncellendi"
 
 #: src/daemon.rs:1022
-#, fuzzy
 msgid "Could not update kpdrive: {reason}"
-msgstr "Klasör değiştirilemiyor: {reason}"
+msgstr "kpdrive güncellenemedi: {reason}"
 
 #: src/daemon.rs:1162 ui/src/bridge.rs:610 ui/src/bridge.rs:680
-#, fuzzy
 msgid "Backup failed: {reason}"
-msgstr "Son eşitleme başarısız oldu: {reason}"
+msgstr "Yedekleme başarısız oldu: {reason}"
 
 #: src/daemon.rs:1324
 msgid "Signed in again. Syncing resumed."
@@ -193,53 +191,53 @@ msgstr[1] "{n} fotoğraf"
 #: src/main.rs:639
 msgid ""
 "Backups are off. Choose a backup folder in the Proton Drive window first."
-msgstr ""
+msgstr "Yedekleme kapalı. Önce Proton Drive penceresinden bir yedekleme klasörü seçin."
 
 #: src/main.rs:655
 msgid "The backup holds nothing that is missing from {folder}."
-msgstr ""
+msgstr "Yedekte {folder} içinde eksik olan bir şey yok."
 
 #: src/main.rs:659
 msgid "Bring back the {n} file deleted from {folder}?"
 msgid_plural "Bring back the {n} files deleted from {folder}?"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{folder} konumundan silinen {n} dosya geri getirilsin mi?"
+msgstr[1] "{folder} konumundan silinen {n} dosya geri getirilsin mi?"
 
 #: src/main.rs:676
 msgid "The backup holds no other version of {file}."
-msgstr ""
+msgstr "Yedekte {file} dosyasının başka bir sürümü yok."
 
 #: src/main.rs:681
 msgid "Modified {when}, {size} bytes"
-msgstr ""
+msgstr "Değiştirilme: {when}, {size} bayt"
 
 #: src/main.rs:683
 msgid "Which version of {file} should be restored?"
-msgstr ""
+msgstr "{file} dosyasının hangi sürümü geri yüklensin?"
 
 #: src/main.rs:696
 msgid ""
 "Replace {file} with that version? The file as it is now is kept in the "
 "backup. Otherwise the restored version is put beside it."
-msgstr ""
+msgstr "{file} bu sürümle değiştirilsin mi? Dosyanın şu anki hâli yedekte saklanır. Aksi takdirde geri yüklenen sürüm yanına konulur."
 
 #: src/main.rs:697
 msgid "Replace"
-msgstr ""
+msgstr "Değiştir"
 
 #: src/main.rs:697
 msgid "Keep both"
-msgstr ""
+msgstr "İkisini de tut"
 
 #: src/main.rs:729
 msgid "Restored {file}"
-msgstr ""
+msgstr "{file} geri yüklendi"
 
 #: src/main.rs:730
 msgid "{n} file restored"
 msgid_plural "{n} files restored"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} dosya geri yüklendi"
+msgstr[1] "{n} dosya geri yüklendi"
 
 #: src/pause.rs:20
 msgid "Paused"
@@ -323,20 +321,20 @@ msgstr "Yok sayma dosyası oluşturulamıyor: {reason}"
 
 #: ui/src/bridge.rs:609 ui/src/bridge.rs:666
 msgid "Backing up…"
-msgstr ""
+msgstr "Yedekleniyor…"
 
 #. TRANSLATORS: {ago} is "just now" or "3 minutes ago"
 #: ui/src/bridge.rs:613
 msgid "Backed up {ago}"
-msgstr ""
+msgstr "Yedeklendi: {ago}"
 
 #: ui/src/bridge.rs:614
 msgid "Not backed up yet"
-msgstr ""
+msgstr "Henüz yedeklenmedi"
 
 #: ui/src/bridge.rs:631
 msgid "No longer backing up. What is in {folder} stays there."
-msgstr ""
+msgstr "Artık yedeklenmiyor. {folder} içindekiler orada kalır."
 
 #: ui/src/bridge.rs:632 ui/src/bridge.rs:652 ui/src/bridge.rs:700
 #: ui/src/bridge.rs:771 ui/src/bridge.rs:798 ui/src/bridge.rs:812
@@ -347,21 +345,21 @@ msgstr "Ayar kaydedilemiyor: {reason}"
 
 #: ui/src/bridge.rs:636
 msgid "The sync folders will be backed up there every hour"
-msgstr ""
+msgstr "Eşitleme klasörleri her saat oraya yedeklenecek"
 
 #: ui/src/bridge.rs:673
 msgid "Backup finished"
-msgstr ""
+msgstr "Yedekleme tamamlandı"
 
 #: ui/src/bridge.rs:674
 msgid "Backup finished, but {n} file could not be read"
 msgid_plural "Backup finished, but {n} files could not be read"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Yedekleme tamamlandı ancak {n} dosya okunamadı"
+msgstr[1] "Yedekleme tamamlandı ancak {n} dosya okunamadı"
 
 #: ui/src/bridge.rs:677
 msgid "A backup is already running"
-msgstr ""
+msgstr "Zaten bir yedekleme çalışıyor"
 
 #: ui/src/bridge.rs:717
 msgid "Checking the account…"
@@ -439,7 +437,7 @@ msgstr "Fotoğrafların yükleneceği klasörü seçin"
 
 #: ui/qml/main.qml:49
 msgid "Choose where backups are kept"
-msgstr ""
+msgstr "Yedeklerin tutulacağı yeri seçin"
 
 #: ui/qml/main.qml:60
 msgid "The folder is not empty"
@@ -705,32 +703,30 @@ msgstr ""
 
 #: ui/qml/main.qml:708
 msgid "Backup"
-msgstr ""
+msgstr "Yedekleme"
 
 #: ui/qml/main.qml:712
 msgid "Back up:"
-msgstr ""
+msgstr "Yedekle:"
 
 #: ui/qml/main.qml:716
 msgid "Keep a backup of the sync folders"
-msgstr ""
+msgstr "Eşitleme klasörlerinin yedeğini tut"
 
 #: ui/qml/main.qml:730
 msgid ""
 "Every hour, the files that were changed or deleted since are set aside in "
 "the backup folder, where they can be brought back from. Pick a folder "
 "outside the sync folders, on another disk if you can."
-msgstr ""
+msgstr "Her saat, o zamandan beri değiştirilen veya silinen dosyalar geri yüklenebilecekleri yedekleme klasörüne ayrılır. Eşitleme klasörlerinin dışında, mümkünse başka bir diskte bir klasör seçin."
 
 #: ui/qml/main.qml:738
-#, fuzzy
 msgid "Backup folder:"
-msgstr "Eşitleme klasörü:"
+msgstr "Yedekleme klasörü:"
 
 #: ui/qml/main.qml:755
-#, fuzzy
 msgid "Keep old versions for:"
-msgstr "Günlük saklama süresi:"
+msgstr "Eski sürümleri saklama süresi:"
 
 #. TRANSLATORS: after the number in "Keep old versions for: [14] days"
 #. TRANSLATORS: after the number in "Keep logs for: [30] days"
@@ -739,21 +735,20 @@ msgid "days"
 msgstr "gün"
 
 #: ui/qml/main.qml:769
-#, fuzzy
 msgid "This account:"
-msgstr "Hesap ekle"
+msgstr "Bu hesap:"
 
 #: ui/qml/main.qml:779
 msgid "Back up now"
-msgstr ""
+msgstr "Şimdi yedekle"
 
 #: ui/qml/main.qml:785
 msgid "Open"
-msgstr ""
+msgstr "Aç"
 
 #: ui/qml/main.qml:787
 msgid "the backup folder"
-msgstr ""
+msgstr "yedekleme klasörü"
 
 #: ui/qml/main.qml:797
 msgid "Keep logs for:"
@@ -826,25 +821,23 @@ msgstr "Sürüm:"
 
 #: ui/qml/main.qml:967
 msgid "Update:"
-msgstr ""
+msgstr "Güncelleme:"
 
 #: ui/qml/main.qml:976
-#, fuzzy
 msgid "Updating…"
-msgstr "Başlatılıyor…"
+msgstr "Güncelleniyor…"
 
 #: ui/qml/main.qml:976
 msgid "Update"
-msgstr ""
+msgstr "Güncelle"
 
 #: ui/qml/main.qml:983
-#, fuzzy
 msgid "Download page"
-msgstr "İndirme:"
+msgstr "İndirme sayfası"
 
 #: ui/qml/main.qml:990
 msgid "Check for updates once a day"
-msgstr ""
+msgstr "Günde bir kez güncellemeleri denetle"
 
 #: ui/qml/main.qml:996
 msgid "Licence:"

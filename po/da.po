@@ -51,15 +51,15 @@ msgstr "Sæt synkronisering på pause"
 
 #: src/daemon.rs:293
 msgid "Updating to {version}…"
-msgstr ""
+msgstr "Opdaterer til {version}…"
 
 #: src/daemon.rs:295
 msgid "Update to {version}…"
-msgstr ""
+msgstr "Opdater til {version}…"
 
 #: src/daemon.rs:302
 msgid "Download {version}…"
-msgstr ""
+msgstr "Hent {version}…"
 
 #: src/daemon.rs:315
 msgid "Quit"
@@ -140,21 +140,19 @@ msgstr[1] "for {n} timer siden"
 
 #: src/daemon.rs:965 ui/qml/main.qml:971
 msgid "kpdrive {version} is available"
-msgstr ""
+msgstr "kpdrive {version} er tilgængelig"
 
 #: src/daemon.rs:1015
 msgid "Updated to kpdrive {version}"
-msgstr ""
+msgstr "Opdateret til kpdrive {version}"
 
 #: src/daemon.rs:1022
-#, fuzzy
 msgid "Could not update kpdrive: {reason}"
-msgstr "Mappen kan ikke ændres: {reason}"
+msgstr "Kunne ikke opdatere kpdrive: {reason}"
 
 #: src/daemon.rs:1162 ui/src/bridge.rs:610 ui/src/bridge.rs:680
-#, fuzzy
 msgid "Backup failed: {reason}"
-msgstr "Seneste synkronisering mislykkedes: {reason}"
+msgstr "Sikkerhedskopiering mislykkedes: {reason}"
 
 #: src/daemon.rs:1324
 msgid "Signed in again. Syncing resumed."
@@ -193,53 +191,53 @@ msgstr[1] "{n} fotos"
 #: src/main.rs:639
 msgid ""
 "Backups are off. Choose a backup folder in the Proton Drive window first."
-msgstr ""
+msgstr "Sikkerhedskopiering er slået fra. Vælg først en sikkerhedskopimappe i Proton Drive-vinduet."
 
 #: src/main.rs:655
 msgid "The backup holds nothing that is missing from {folder}."
-msgstr ""
+msgstr "Sikkerhedskopien indeholder intet, som mangler i {folder}."
 
 #: src/main.rs:659
 msgid "Bring back the {n} file deleted from {folder}?"
 msgid_plural "Bring back the {n} files deleted from {folder}?"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Gendan {n} fil, der blev slettet fra {folder}?"
+msgstr[1] "Gendan de {n} filer, der blev slettet fra {folder}?"
 
 #: src/main.rs:676
 msgid "The backup holds no other version of {file}."
-msgstr ""
+msgstr "Sikkerhedskopien indeholder ingen anden version af {file}."
 
 #: src/main.rs:681
 msgid "Modified {when}, {size} bytes"
-msgstr ""
+msgstr "Ændret {when}, {size} byte"
 
 #: src/main.rs:683
 msgid "Which version of {file} should be restored?"
-msgstr ""
+msgstr "Hvilken version af {file} skal gendannes?"
 
 #: src/main.rs:696
 msgid ""
 "Replace {file} with that version? The file as it is now is kept in the "
 "backup. Otherwise the restored version is put beside it."
-msgstr ""
+msgstr "Erstat {file} med denne version? Filen i sin nuværende form gemmes i sikkerhedskopien. Ellers placeres den gendannede version ved siden af den."
 
 #: src/main.rs:697
 msgid "Replace"
-msgstr ""
+msgstr "Erstat"
 
 #: src/main.rs:697
 msgid "Keep both"
-msgstr ""
+msgstr "Behold begge"
 
 #: src/main.rs:729
 msgid "Restored {file}"
-msgstr ""
+msgstr "Gendannede {file}"
 
 #: src/main.rs:730
 msgid "{n} file restored"
 msgid_plural "{n} files restored"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} fil gendannet"
+msgstr[1] "{n} filer gendannet"
 
 #: src/pause.rs:20
 msgid "Paused"
@@ -323,20 +321,20 @@ msgstr "Ignorér-filen kan ikke oprettes: {reason}"
 
 #: ui/src/bridge.rs:609 ui/src/bridge.rs:666
 msgid "Backing up…"
-msgstr ""
+msgstr "Sikkerhedskopierer…"
 
 #. TRANSLATORS: {ago} is "just now" or "3 minutes ago"
 #: ui/src/bridge.rs:613
 msgid "Backed up {ago}"
-msgstr ""
+msgstr "Sikkerhedskopieret {ago}"
 
 #: ui/src/bridge.rs:614
 msgid "Not backed up yet"
-msgstr ""
+msgstr "Ikke sikkerhedskopieret endnu"
 
 #: ui/src/bridge.rs:631
 msgid "No longer backing up. What is in {folder} stays there."
-msgstr ""
+msgstr "Sikkerhedskopierer ikke længere. Indholdet i {folder} forbliver der."
 
 #: ui/src/bridge.rs:632 ui/src/bridge.rs:652 ui/src/bridge.rs:700
 #: ui/src/bridge.rs:771 ui/src/bridge.rs:798 ui/src/bridge.rs:812
@@ -347,21 +345,21 @@ msgstr "Indstillingen kan ikke gemmes: {reason}"
 
 #: ui/src/bridge.rs:636
 msgid "The sync folders will be backed up there every hour"
-msgstr ""
+msgstr "Synkroniseringsmapperne sikkerhedskopieres dertil hver time"
 
 #: ui/src/bridge.rs:673
 msgid "Backup finished"
-msgstr ""
+msgstr "Sikkerhedskopiering fuldført"
 
 #: ui/src/bridge.rs:674
 msgid "Backup finished, but {n} file could not be read"
 msgid_plural "Backup finished, but {n} files could not be read"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Sikkerhedskopiering fuldført, men {n} fil kunne ikke læses"
+msgstr[1] "Sikkerhedskopiering fuldført, men {n} filer kunne ikke læses"
 
 #: ui/src/bridge.rs:677
 msgid "A backup is already running"
-msgstr ""
+msgstr "En sikkerhedskopiering er allerede i gang"
 
 #: ui/src/bridge.rs:717
 msgid "Checking the account…"
@@ -439,7 +437,7 @@ msgstr "Vælg mappen, som fotos skal uploades fra"
 
 #: ui/qml/main.qml:49
 msgid "Choose where backups are kept"
-msgstr ""
+msgstr "Vælg, hvor sikkerhedskopier gemmes"
 
 #: ui/qml/main.qml:60
 msgid "The folder is not empty"
@@ -706,32 +704,30 @@ msgstr ""
 
 #: ui/qml/main.qml:708
 msgid "Backup"
-msgstr ""
+msgstr "Sikkerhedskopi"
 
 #: ui/qml/main.qml:712
 msgid "Back up:"
-msgstr ""
+msgstr "Sikkerhedskopiér:"
 
 #: ui/qml/main.qml:716
 msgid "Keep a backup of the sync folders"
-msgstr ""
+msgstr "Behold en sikkerhedskopi af synkroniseringsmapperne"
 
 #: ui/qml/main.qml:730
 msgid ""
 "Every hour, the files that were changed or deleted since are set aside in "
 "the backup folder, where they can be brought back from. Pick a folder "
 "outside the sync folders, on another disk if you can."
-msgstr ""
+msgstr "Hver time gemmes filer, der er blevet ændret eller slettet siden sidst, i sikkerhedskopimappen, hvorfra de kan gendannes. Vælg en mappe uden for synkroniseringsmapperne, gerne på en anden disk."
 
 #: ui/qml/main.qml:738
-#, fuzzy
 msgid "Backup folder:"
-msgstr "Synkroniseringsmappe:"
+msgstr "Sikkerhedskopimappe:"
 
 #: ui/qml/main.qml:755
-#, fuzzy
 msgid "Keep old versions for:"
-msgstr "Behold log i:"
+msgstr "Behold gamle versioner i:"
 
 #. TRANSLATORS: after the number in "Keep old versions for: [14] days"
 #. TRANSLATORS: after the number in "Keep logs for: [30] days"
@@ -740,21 +736,20 @@ msgid "days"
 msgstr "dage"
 
 #: ui/qml/main.qml:769
-#, fuzzy
 msgid "This account:"
-msgstr "Tilføj konto"
+msgstr "Denne konto:"
 
 #: ui/qml/main.qml:779
 msgid "Back up now"
-msgstr ""
+msgstr "Sikkerhedskopiér nu"
 
 #: ui/qml/main.qml:785
 msgid "Open"
-msgstr ""
+msgstr "Åbn"
 
 #: ui/qml/main.qml:787
 msgid "the backup folder"
-msgstr ""
+msgstr "sikkerhedskopimappen"
 
 #: ui/qml/main.qml:797
 msgid "Keep logs for:"
@@ -827,25 +822,23 @@ msgstr "Version:"
 
 #: ui/qml/main.qml:967
 msgid "Update:"
-msgstr ""
+msgstr "Opdatering:"
 
 #: ui/qml/main.qml:976
-#, fuzzy
 msgid "Updating…"
-msgstr "Starter…"
+msgstr "Opdaterer…"
 
 #: ui/qml/main.qml:976
 msgid "Update"
-msgstr ""
+msgstr "Opdater"
 
 #: ui/qml/main.qml:983
-#, fuzzy
 msgid "Download page"
-msgstr "Hent:"
+msgstr "Hentningsside"
 
 #: ui/qml/main.qml:990
 msgid "Check for updates once a day"
-msgstr ""
+msgstr "Søg efter opdateringer én gang om dagen"
 
 #: ui/qml/main.qml:996
 msgid "Licence:"
