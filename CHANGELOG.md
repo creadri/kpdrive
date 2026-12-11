@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0 - 2026-12-11
+
+- Local backup of sync folders with dated version history (14 days by default), hourly daemon backups, CLI commands (backup, versions, restore), settings UI, and Dolphin restore action
+- Symlinks in the sync folder no longer register as a local change on every sweep
+- Complete translations for backup and update strings across all 24 languages
+
 ## 0.7.0 - 2026-10-26
 
 - improving sync: - checksums instead of download - concurrent downloads in the walks

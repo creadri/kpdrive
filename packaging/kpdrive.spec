@@ -126,6 +126,11 @@ cargo test --release --workspace --offline --locked
 %{_datadir}/kio/servicemenus/kpdrive-share.desktop
 
 %changelog
+* Fri Dec 11 2026 Adrien Nelis <github.com.daybed777@passmail.net> - 0.8.0-1
+- Local backup of sync folders with dated version history (14 days by default), hourly daemon backups, CLI commands (backup, versions, restore), settings UI, and Dolphin restore action
+- Symlinks in the sync folder no longer register as a local change on every sweep
+- Complete translations for backup and update strings across all 24 languages
+
 * Mon Oct 26 2026 Adrien Nelis <github.com.daybed777@passmail.net> - 0.7.0-1
 - improving sync: - checksums instead of download - concurrent downloads in the walks
 

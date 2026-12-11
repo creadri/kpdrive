@@ -1,3 +1,15 @@
+kpdrive (0.8.0) unstable; urgency=medium
+
+  * Local backup of sync folders with dated version history (14 days by
+    default), hourly daemon backups, CLI commands (backup, versions,
+    restore), settings UI, and Dolphin restore action
+  * Symlinks in the sync folder no longer register as a local change on every
+    sweep
+  * Complete translations for backup and update strings across all 24
+    languages
+
+ -- Adrien Nelis <github.com.daybed777@passmail.net>  Fri, 11 Dec 2026 13:00:00 +0100
+
 kpdrive (0.7.0) unstable; urgency=medium
 
   * improving sync: - checksums instead of download - concurrent downloads in
