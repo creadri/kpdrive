@@ -105,11 +105,36 @@ Kirigami.ApplicationWindow {
         ]
     }
 
+    // Offered once a new account is added when autostart is not yet enabled.
+    KirigamiDialogs.PromptDialog {
+        id: autostartPrompt
+
+        title: backend.i18n("Start Proton Drive automatically?")
+        subtitle: backend.i18n("Autostart is not enabled yet. Would you like the sync daemon to start automatically when you log in?")
+        standardButtons: Controls.Dialog.NoButton
+        customFooterActions: [
+            Kirigami.Action {
+                text: backend.i18n("Enable autostart")
+                icon.name: "system-run"
+                onTriggered: {
+                    backend.changeAutostart(true);
+                    autostartPrompt.close();
+                }
+            },
+            Kirigami.Action {
+                text: backend.i18n("Not now")
+                icon.name: "dialog-cancel"
+                onTriggered: autostartPrompt.close()
+            }
+        ]
+    }
+
     Backend {
         id: backend
 
         // Sign-in needs the browser in front more than anything else does.
         onOpenUrlRequested: url => Qt.openUrlExternally(url)
+        onAutostartPromptRequested: autostartPrompt.open()
     }
 
     // The daemon has no way to push, so ask it now and then.
@@ -290,10 +315,12 @@ Kirigami.ApplicationWindow {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     currentIndex: sidebar.currentIndex
-                    // Networks and power come and go; both are read when shown.
+                    // Networks, power and autostart can change outside the window;
+                    // all three are read when shown.
                     onCurrentIndexChanged: if (currentIndex === 1) {
                         backend.reloadNetworks()
                         backend.reloadPower()
+                        backend.reloadAutostart()
                     }
 
                     // ---- Account & activity ---------------------------------
@@ -785,6 +812,29 @@ Kirigami.ApplicationWindow {
                                     text: backend.i18n("Open")
                                     icon.name: "document-open-folder"
                                     onClicked: root.open(root.folderUrl(backend.backupStore), backend.i18n("the backup folder"))
+                                }
+                            }
+
+                            Kirigami.Separator {
+                                Kirigami.FormData.isSection: true
+                                Kirigami.FormData.label: backend.i18n("Startup")
+                            }
+
+                            ColumnLayout {
+                                Kirigami.FormData.label: backend.i18n("Autostart:")
+                                spacing: 0
+
+                                Controls.CheckBox {
+                                    text: backend.i18n("Start the sync daemon automatically when you log in")
+                                    checked: backend.autostart
+                                    onToggled: backend.changeAutostart(checked)
+                                }
+                                Controls.Label {
+                                    Layout.maximumWidth: Kirigami.Units.gridUnit * 22
+                                    text: backend.i18n("Runs kpdrive in the background with a tray icon so your files stay in sync.")
+                                    wrapMode: Text.WordWrap
+                                    opacity: 0.7
+                                    font: Kirigami.Theme.smallFont
                                 }
                             }
 

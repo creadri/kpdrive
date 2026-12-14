@@ -733,6 +733,22 @@ pub fn restart() {
     send("RESTART\n");
 }
 
+/// Starts `kpdrive sync --watch` detached, unless the daemon is already
+/// running. Returns `true` when a new daemon was spawned.
+pub fn start() -> Result<bool> {
+    if ask().running {
+        return Ok(false);
+    }
+    let exe = crate::setup::daemon_binary()?;
+    let mut cmd = std::process::Command::new(&exe);
+    cmd.args(["sync", "--watch"])
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    spawn_detached(&mut cmd).with_context(|| format!("start {}", exe.display()))?;
+    Ok(true)
+}
+
 fn send(line: &str) {
     use std::io::Write;
     if let Ok(mut stream) = std::os::unix::net::UnixStream::connect(socket_path()) {

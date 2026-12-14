@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kpdrive 0.3.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-25 18:09+0100\n"
+"POT-Creation-Date: 2026-12-04 23:33+0100\n"
 "PO-Revision-Date: 2026-09-25 20:32+0200\n"
 "Last-Translator: machine translation, needs review by a speaker\n"
 "Language-Team: nl\n"
@@ -33,7 +33,7 @@ msgid_plural "{n} items in sync"
 msgstr[0] "{n} item gesynchroniseerd"
 msgstr[1] "{n} items gesynchroniseerd"
 
-#: src/daemon.rs:246 src/daemon.rs:248 ui/qml/main.qml:476
+#: src/daemon.rs:246 src/daemon.rs:248 ui/qml/main.qml:503
 msgid "Open folder"
 msgstr "Map openen"
 
@@ -41,7 +41,7 @@ msgstr "Map openen"
 msgid "Account and logs…"
 msgstr "Account en logboek…"
 
-#: src/daemon.rs:265 ui/qml/main.qml:463
+#: src/daemon.rs:265 ui/qml/main.qml:490
 msgid "Sync now"
 msgstr "Nu synchroniseren"
 
@@ -138,49 +138,49 @@ msgid_plural "{n} hours ago"
 msgstr[0] "{n} uur geleden"
 msgstr[1] "{n} uur geleden"
 
-#: src/daemon.rs:965 ui/qml/main.qml:971
+#: src/daemon.rs:981 ui/qml/main.qml:1021
 msgid "kpdrive {version} is available"
 msgstr "kpdrive {version} is beschikbaar"
 
-#: src/daemon.rs:1015
+#: src/daemon.rs:1031
 msgid "Updated to kpdrive {version}"
 msgstr "Bijgewerkt naar kpdrive {version}"
 
-#: src/daemon.rs:1022
+#: src/daemon.rs:1038
 msgid "Could not update kpdrive: {reason}"
 msgstr "Kan kpdrive niet bijwerken: {reason}"
 
-#: src/daemon.rs:1162 ui/src/bridge.rs:610 ui/src/bridge.rs:680
+#: src/daemon.rs:1178 ui/src/bridge.rs:638 ui/src/bridge.rs:708
 msgid "Backup failed: {reason}"
 msgstr "Back-up mislukt: {reason}"
 
-#: src/daemon.rs:1324
+#: src/daemon.rs:1340
 msgid "Signed in again. Syncing resumed."
 msgstr "Opnieuw aangemeld. Synchroniseren hervat."
 
-#: src/daemon.rs:1339
+#: src/daemon.rs:1355
 msgid "Signed out. Sign in from the account window to resume syncing."
 msgstr ""
 "Afgemeld. Meld u aan via het accountvenster om het synchroniseren te "
 "hervatten."
 
-#: src/daemon.rs:1451
+#: src/daemon.rs:1467
 msgid "Sync resumed"
 msgstr "Synchroniseren hervat"
 
-#: src/daemon.rs:1468
+#: src/daemon.rs:1484
 msgid "{n} photo downloaded"
 msgid_plural "{n} photos downloaded"
 msgstr[0] "{n} foto gedownload"
 msgstr[1] "{n} foto's gedownload"
 
-#: src/daemon.rs:1487
+#: src/daemon.rs:1503
 msgid "{n} photo uploaded to Proton Photos"
 msgid_plural "{n} photos uploaded to Proton Photos"
 msgstr[0] "{n} foto geüpload naar Proton Photos"
 msgstr[1] "{n} foto's geüpload naar Proton Photos"
 
-#: src/i18n.rs:155 ui/qml/main.qml:394
+#: src/i18n.rs:155 ui/qml/main.qml:421
 msgid "Sign out"
 msgstr "Afmelden"
 
@@ -193,7 +193,9 @@ msgstr[1] "{n} foto's"
 #: src/main.rs:639
 msgid ""
 "Backups are off. Choose a backup folder in the Proton Drive window first."
-msgstr "Back-ups zijn uitgeschakeld. Kies eerst een back-upmap in het Proton Drive-venster."
+msgstr ""
+"Back-ups zijn uitgeschakeld. Kies eerst een back-upmap in het Proton Drive-"
+"venster."
 
 #: src/main.rs:655
 msgid "The backup holds nothing that is missing from {folder}."
@@ -221,7 +223,9 @@ msgstr "Welke versie van {file} moet worden hersteld?"
 msgid ""
 "Replace {file} with that version? The file as it is now is kept in the "
 "backup. Otherwise the restored version is put beside it."
-msgstr "{file} vervangen door die versie? Het huidige bestand blijft bewaard in de back-up. Anders wordt de herstelde versie ernaast geplaatst."
+msgstr ""
+"{file} vervangen door die versie? Het huidige bestand blijft bewaard in de "
+"back-up. Anders wordt de herstelde versie ernaast geplaatst."
 
 #: src/main.rs:697
 msgid "Replace"
@@ -281,148 +285,166 @@ msgstr[1] ""
 "{folder} bevat al {n} items, die bij het synchroniseren met Proton Drive "
 "worden samengevoegd."
 
-#: ui/src/bridge.rs:314
+#: ui/src/bridge.rs:333
 msgid "Starting…"
 msgstr "Bezig met starten…"
 
-#: ui/src/bridge.rs:382
+#: ui/src/bridge.rs:402
 msgid "Confirm the code {code} in your browser"
 msgstr "Bevestig de code {code} in uw browser"
 
-#: ui/src/bridge.rs:396
+#: ui/src/bridge.rs:423
 msgid "Sign-in failed: {reason}"
 msgstr "Aanmelden mislukt: {reason}"
 
-#: ui/src/bridge.rs:409
+#: ui/src/bridge.rs:436
 msgid "Signed out"
 msgstr "Afgemeld"
 
-#: ui/src/bridge.rs:412
+#: ui/src/bridge.rs:439
 msgid "Sign-out failed: {reason}"
 msgstr "Afmelden mislukt: {reason}"
 
-#: ui/src/bridge.rs:420
+#: ui/src/bridge.rs:447
 msgid "Removed {account}. Its files were left where they are."
 msgstr "{account} verwijderd. De bestanden zijn gebleven waar ze staan."
 
-#: ui/src/bridge.rs:427
+#: ui/src/bridge.rs:454
 msgid "Cannot remove the account: {reason}"
 msgstr "Kan het account niet verwijderen: {reason}"
 
-#: ui/src/bridge.rs:548
+#: ui/src/bridge.rs:576
 msgid "Cannot change the folder: {reason}"
 msgstr "Kan de map niet wijzigen: {reason}"
 
-#: ui/src/bridge.rs:555
+#: ui/src/bridge.rs:583
 msgid "No sync folder yet. Run: kpdrive setup"
 msgstr "Nog geen synchronisatiemap. Voer uit: kpdrive setup"
 
-#: ui/src/bridge.rs:559
+#: ui/src/bridge.rs:587
 msgid "Cannot create the ignore file: {reason}"
 msgstr "Kan het negeerbestand niet aanmaken: {reason}"
 
-#: ui/src/bridge.rs:609 ui/src/bridge.rs:666
+#: ui/src/bridge.rs:637 ui/src/bridge.rs:694
 msgid "Backing up…"
 msgstr "Bezig met back-uppen…"
 
 #. TRANSLATORS: {ago} is "just now" or "3 minutes ago"
-#: ui/src/bridge.rs:613
+#: ui/src/bridge.rs:641
 msgid "Backed up {ago}"
 msgstr "Back-up gemaakt {ago}"
 
-#: ui/src/bridge.rs:614
+#: ui/src/bridge.rs:642
 msgid "Not backed up yet"
 msgstr "Nog geen back-up gemaakt"
 
-#: ui/src/bridge.rs:631
+#: ui/src/bridge.rs:659
 msgid "No longer backing up. What is in {folder} stays there."
-msgstr "Er worden geen back-ups meer gemaakt. Wat in {folder} staat blijft daar."
+msgstr ""
+"Er worden geen back-ups meer gemaakt. Wat in {folder} staat blijft daar."
 
-#: ui/src/bridge.rs:632 ui/src/bridge.rs:652 ui/src/bridge.rs:700
-#: ui/src/bridge.rs:771 ui/src/bridge.rs:798 ui/src/bridge.rs:812
-#: ui/src/bridge.rs:827 ui/src/bridge.rs:861 ui/src/bridge.rs:903
-#: ui/src/bridge.rs:916 ui/src/bridge.rs:934
+#: ui/src/bridge.rs:660 ui/src/bridge.rs:680 ui/src/bridge.rs:728
+#: ui/src/bridge.rs:742 ui/src/bridge.rs:756 ui/src/bridge.rs:830
+#: ui/src/bridge.rs:857 ui/src/bridge.rs:871 ui/src/bridge.rs:886
+#: ui/src/bridge.rs:920 ui/src/bridge.rs:962 ui/src/bridge.rs:975
+#: ui/src/bridge.rs:993
 msgid "Cannot save the setting: {reason}"
 msgstr "Kan de instelling niet opslaan: {reason}"
 
-#: ui/src/bridge.rs:636
+#: ui/src/bridge.rs:664
 msgid "The sync folders will be backed up there every hour"
 msgstr "De synchronisatiemappen worden daar elk uur geback-upt"
 
-#: ui/src/bridge.rs:673
+#: ui/src/bridge.rs:701
 msgid "Backup finished"
 msgstr "Back-up voltooid"
 
-#: ui/src/bridge.rs:674
+#: ui/src/bridge.rs:702
 msgid "Backup finished, but {n} file could not be read"
 msgid_plural "Backup finished, but {n} files could not be read"
 msgstr[0] "Back-up voltooid, maar {n} bestand kon niet worden gelezen"
 msgstr[1] "Back-up voltooid, maar {n} bestanden konden niet worden gelezen"
 
-#: ui/src/bridge.rs:677
+#: ui/src/bridge.rs:705
 msgid "A backup is already running"
 msgstr "Er loopt al een back-up"
 
-#: ui/src/bridge.rs:717
+#: ui/src/bridge.rs:748
+msgid "Autostart enabled and sync daemon started"
+msgstr "Automatisch starten ingeschakeld en synchronisatiedaemon gestart"
+
+#: ui/src/bridge.rs:749
+msgid "Autostart enabled"
+msgstr "Automatisch starten ingeschakeld"
+
+#: ui/src/bridge.rs:750
+msgid "Autostart enabled, but could not start the sync daemon: {reason}"
+msgstr "Automatisch starten ingeschakeld, maar kan de synchronisatiedaemon niet starten: {reason}"
+
+#: ui/src/bridge.rs:761
+msgid "Autostart disabled"
+msgstr "Automatisch starten uitgeschakeld"
+
+#: ui/src/bridge.rs:776
 msgid "Checking the account…"
 msgstr "Bezig met controleren van het account…"
 
-#: ui/src/bridge.rs:723
+#: ui/src/bridge.rs:782
 msgid "Opening the browser…"
 msgstr "Bezig met openen van de browser…"
 
-#: ui/src/bridge.rs:730
+#: ui/src/bridge.rs:789
 msgid "Signing out…"
 msgstr "Bezig met afmelden…"
 
-#: ui/src/bridge.rs:737
+#: ui/src/bridge.rs:796
 msgid "Removing the account…"
 msgstr "Bezig met verwijderen van het account…"
 
-#: ui/src/bridge.rs:763
+#: ui/src/bridge.rs:822
 msgid "Cannot read the log: {reason}"
 msgstr "Kan het logboek niet lezen: {reason}"
 
-#: ui/src/bridge.rs:779
+#: ui/src/bridge.rs:838
 msgid "Proton Photos will be downloaded with the next sync"
 msgstr "Proton Photos wordt bij de volgende synchronisatie gedownload"
 
-#: ui/src/bridge.rs:780
+#: ui/src/bridge.rs:839
 msgid "Proton Photos will be left alone"
 msgstr "Proton Photos wordt niet gedownload"
 
-#: ui/src/bridge.rs:804
+#: ui/src/bridge.rs:863
 msgid "Photos put in that folder will be uploaded to Proton Photos"
 msgstr ""
 "Foto's die in die map worden geplaatst, worden geüpload naar Proton Photos"
 
-#: ui/src/bridge.rs:805
+#: ui/src/bridge.rs:864
 msgid "No longer uploading photos"
 msgstr "Er worden geen foto's meer geüpload"
 
-#: ui/src/bridge.rs:897
+#: ui/src/bridge.rs:956
 msgid "Photos will be downloaded into that folder from the next pass"
 msgstr "Vanaf de volgende ronde worden foto's in die map gedownload"
 
-#: ui/src/bridge.rs:921
+#: ui/src/bridge.rs:980
 msgid "Storing everything from now on"
 msgstr "Vanaf nu wordt alles vastgelegd"
 
-#: ui/src/bridge.rs:922
+#: ui/src/bridge.rs:981
 msgid "Storing warnings and errors from now on"
 msgstr "Vanaf nu worden waarschuwingen en fouten vastgelegd"
 
-#: ui/src/bridge.rs:923
+#: ui/src/bridge.rs:982
 msgid "Storing errors from now on"
 msgstr "Vanaf nu worden alleen fouten vastgelegd"
 
-#: ui/src/bridge.rs:939
+#: ui/src/bridge.rs:998
 msgid "removed {n} log file older than {days} days"
 msgid_plural "removed {n} log files older than {days} days"
 msgstr[0] "{n} logbestand ouder dan {days} dagen verwijderd"
 msgstr[1] "{n} logbestanden ouder dan {days} dagen verwijderd"
 
-#: ui/src/bridge.rs:940
+#: ui/src/bridge.rs:999
 msgid "Cannot prune the log: {reason}"
 msgstr "Kan het logboek niet opschonen: {reason}"
 
@@ -470,145 +492,163 @@ msgstr "Account verwijderen"
 msgid "Cancel"
 msgstr "Annuleren"
 
-#: ui/qml/main.qml:137
+#: ui/qml/main.qml:112
+msgid "Start Proton Drive automatically?"
+msgstr "Proton Drive automatisch starten?"
+
+#: ui/qml/main.qml:113
+msgid ""
+"Autostart is not enabled yet. Would you like the sync daemon to start "
+"automatically when you log in?"
+msgstr "Automatisch starten is nog niet ingeschakeld. Wilt u dat de synchronisatiedaemon automatisch start bij het aanmelden?"
+
+#: ui/qml/main.qml:117
+msgid "Enable autostart"
+msgstr "Automatisch starten inschakelen"
+
+#: ui/qml/main.qml:125
+msgid "Not now"
+msgstr "Niet nu"
+
+#: ui/qml/main.qml:162
 msgid "Opened {what}"
 msgstr "{what} geopend"
 
-#: ui/qml/main.qml:139
+#: ui/qml/main.qml:164
 msgid "Could not open {what} ({url})"
 msgstr "Kan {what} ({url}) niet openen"
 
-#: ui/qml/main.qml:230 ui/qml/main.qml:232
+#: ui/qml/main.qml:255 ui/qml/main.qml:257
 msgid "Add account"
 msgstr "Account toevoegen"
 
-#: ui/qml/main.qml:244
+#: ui/qml/main.qml:269
 msgid "Account & activity"
 msgstr "Account en activiteit"
 
-#: ui/qml/main.qml:245
+#: ui/qml/main.qml:270
 msgid "Settings"
 msgstr "Instellingen"
 
-#: ui/qml/main.qml:246 ui/qml/main.qml:793
+#: ui/qml/main.qml:271 ui/qml/main.qml:843
 msgid "Logs"
 msgstr "Logboek"
 
-#: ui/qml/main.qml:247
+#: ui/qml/main.qml:272
 msgid "About"
 msgstr "Over"
 
-#: ui/qml/main.qml:327
+#: ui/qml/main.qml:354
 msgid "Not signed in"
 msgstr "Niet aangemeld"
 
-#: ui/qml/main.qml:334
+#: ui/qml/main.qml:361
 msgid "Signed in to Proton Drive"
 msgstr "Aangemeld bij Proton Drive"
 
-#: ui/qml/main.qml:336
+#: ui/qml/main.qml:363
 msgid "Signed out. Sign in again to resume syncing this account."
 msgstr ""
 "Afgemeld. Meld u opnieuw aan om het synchroniseren van dit account te "
 "hervatten."
 
-#: ui/qml/main.qml:337
+#: ui/qml/main.qml:364
 msgid "Sign in to sync this computer with Proton Drive."
 msgstr "Meld u aan om deze computer met Proton Drive te synchroniseren."
 
-#: ui/qml/main.qml:354
+#: ui/qml/main.qml:381
 msgid "Storage:"
 msgstr "Opslag:"
 
-#: ui/qml/main.qml:383
+#: ui/qml/main.qml:410
 msgid "{used} of {total} used"
 msgstr "{used} van {total} gebruikt"
 
-#: ui/qml/main.qml:391 ui/qml/main.qml:496
+#: ui/qml/main.qml:418 ui/qml/main.qml:523
 msgid "Account:"
 msgstr "Account:"
 
-#: ui/qml/main.qml:394
+#: ui/qml/main.qml:421
 msgid "Sign in"
 msgstr "Aanmelden"
 
 #. TRANSLATORS: button that reloads the account details from Proton
-#: ui/qml/main.qml:401
+#: ui/qml/main.qml:428
 msgid "Refresh"
 msgstr "Vernieuwen"
 
-#: ui/qml/main.qml:408
+#: ui/qml/main.qml:435
 msgid "Remove account…"
 msgstr "Account verwijderen…"
 
-#: ui/qml/main.qml:417
+#: ui/qml/main.qml:444
 msgid "On the web:"
 msgstr "Op het web:"
 
-#: ui/qml/main.qml:420
+#: ui/qml/main.qml:447
 msgid "Drive on the web"
 msgstr "Drive op het web"
 
-#: ui/qml/main.qml:425
+#: ui/qml/main.qml:452
 msgid "Proton account"
 msgstr "Proton-account"
 
-#: ui/qml/main.qml:433
+#: ui/qml/main.qml:460
 msgid "Activity"
 msgstr "Activiteit"
 
-#: ui/qml/main.qml:440
+#: ui/qml/main.qml:467
 msgid "Sync:"
 msgstr "Synchronisatie:"
 
-#: ui/qml/main.qml:471
+#: ui/qml/main.qml:498
 msgid "Resume"
 msgstr "Hervatten"
 
-#: ui/qml/main.qml:471
+#: ui/qml/main.qml:498
 msgid "Pause"
 msgstr "Pauzeren"
 
-#: ui/qml/main.qml:504
+#: ui/qml/main.qml:531
 msgid "Files"
 msgstr "Bestanden"
 
-#: ui/qml/main.qml:508
+#: ui/qml/main.qml:535
 msgid "Sync folder:"
 msgstr "Synchronisatiemap:"
 
-#: ui/qml/main.qml:512
+#: ui/qml/main.qml:539
 msgid "nowhere yet"
 msgstr "nog nergens"
 
 #. TRANSLATORS: button that opens a folder picker to sync somewhere else
-#: ui/qml/main.qml:518 ui/qml/main.qml:565 ui/qml/main.qml:608
-#: ui/qml/main.qml:748
+#: ui/qml/main.qml:545 ui/qml/main.qml:592 ui/qml/main.qml:635
+#: ui/qml/main.qml:775
 msgid "Change…"
 msgstr "Wijzigen…"
 
-#: ui/qml/main.qml:525
+#: ui/qml/main.qml:552
 msgid "Ignored paths:"
 msgstr "Genegeerde paden:"
 
 #. TRANSLATORS: button that opens .protonignore, the list of paths sync leaves alone
-#: ui/qml/main.qml:527
+#: ui/qml/main.qml:554
 msgid "Ignore file…"
 msgstr "Negeerbestand…"
 
-#: ui/qml/main.qml:534
+#: ui/qml/main.qml:561
 msgid "Photos"
 msgstr "Foto's"
 
-#: ui/qml/main.qml:538
+#: ui/qml/main.qml:565
 msgid "Download:"
 msgstr "Downloaden:"
 
-#: ui/qml/main.qml:542
+#: ui/qml/main.qml:569
 msgid "Also download Proton Photos"
 msgstr "Ook Proton Photos downloaden"
 
-#: ui/qml/main.qml:548
+#: ui/qml/main.qml:575
 msgid ""
 "Your timeline is copied here every half hour. Nothing in Proton Photos is "
 "changed or deleted by it."
@@ -616,23 +656,23 @@ msgstr ""
 "Uw tijdlijn wordt elk halfuur hierheen gekopieerd. Er wordt daarbij niets in "
 "Proton Photos gewijzigd of verwijderd."
 
-#: ui/qml/main.qml:556
+#: ui/qml/main.qml:583
 msgid "Download folder:"
 msgstr "Downloadmap:"
 
-#: ui/qml/main.qml:560
+#: ui/qml/main.qml:587
 msgid "your Pictures folder"
 msgstr "uw map Afbeeldingen"
 
-#: ui/qml/main.qml:572
+#: ui/qml/main.qml:599
 msgid "Upload:"
 msgstr "Uploaden:"
 
-#: ui/qml/main.qml:576
+#: ui/qml/main.qml:603
 msgid "Upload photos from a folder"
 msgstr "Foto's uploaden vanuit een map"
 
-#: ui/qml/main.qml:590
+#: ui/qml/main.qml:617
 msgid ""
 "Photos and videos put in this folder go up to Proton Photos within a minute, "
 "then leave the folder. Anything that cannot be uploaded stays."
@@ -641,31 +681,31 @@ msgstr ""
 "naar Proton Photos geüpload en verdwijnen daarna uit de map. Wat niet kan "
 "worden geüpload, blijft staan."
 
-#: ui/qml/main.qml:598
+#: ui/qml/main.qml:625
 msgid "Upload folder:"
 msgstr "Uploadmap:"
 
-#: ui/qml/main.qml:615
+#: ui/qml/main.qml:642
 msgid "After upload:"
 msgstr "Na uploaden:"
 
-#: ui/qml/main.qml:617
+#: ui/qml/main.qml:644
 msgid "Delete instead of moving to the trash"
 msgstr "Verwijderen in plaats van naar de prullenbak verplaatsen"
 
-#: ui/qml/main.qml:624
+#: ui/qml/main.qml:651
 msgid "Network"
 msgstr "Netwerk"
 
-#: ui/qml/main.qml:628 ui/qml/main.qml:673
+#: ui/qml/main.qml:655 ui/qml/main.qml:700
 msgid "Pause while on:"
 msgstr "Pauzeren bij:"
 
-#: ui/qml/main.qml:648
+#: ui/qml/main.qml:675
 msgid "{network} (connected)"
 msgstr "{network} (verbonden)"
 
-#: ui/qml/main.qml:659
+#: ui/qml/main.qml:686
 msgid ""
 "Syncing pauses while any ticked network is connected, such as a phone's "
 "hotspot. A sync already under way finishes first."
@@ -674,31 +714,31 @@ msgstr ""
 "is, zoals de hotspot van een telefoon. Een synchronisatie die al bezig is, "
 "wordt eerst afgerond."
 
-#: ui/qml/main.qml:660
+#: ui/qml/main.qml:687
 msgid "NetworkManager lists no networks to choose from."
 msgstr "NetworkManager toont geen netwerken om uit te kiezen."
 
-#: ui/qml/main.qml:669
+#: ui/qml/main.qml:696
 msgid "Power"
 msgstr "Voeding"
 
-#: ui/qml/main.qml:679
+#: ui/qml/main.qml:706
 msgid "AC power"
 msgstr "Netstroom"
 
-#: ui/qml/main.qml:680
+#: ui/qml/main.qml:707
 msgid "Battery"
 msgstr "Batterij"
 
-#: ui/qml/main.qml:681
+#: ui/qml/main.qml:708
 msgid "Low battery"
 msgstr "Batterij bijna leeg"
 
-#: ui/qml/main.qml:689
+#: ui/qml/main.qml:716
 msgid "{power} (now)"
 msgstr "{power} (nu)"
 
-#: ui/qml/main.qml:699
+#: ui/qml/main.qml:726
 msgid ""
 "Low battery is the level set in the system's power management settings. A "
 "sync already under way finishes first."
@@ -707,161 +747,181 @@ msgstr ""
 "energiebeheerinstellingen van het systeem. Een synchronisatie die al bezig "
 "is, wordt eerst afgerond."
 
-#: ui/qml/main.qml:708
+#: ui/qml/main.qml:735
 msgid "Backup"
 msgstr "Back-up"
 
-#: ui/qml/main.qml:712
+#: ui/qml/main.qml:739
 msgid "Back up:"
 msgstr "Back-uppen:"
 
-#: ui/qml/main.qml:716
+#: ui/qml/main.qml:743
 msgid "Keep a backup of the sync folders"
 msgstr "Een back-up van de synchronisatiemappen bewaren"
 
-#: ui/qml/main.qml:730
+#: ui/qml/main.qml:757
 msgid ""
 "Every hour, the files that were changed or deleted since are set aside in "
 "the backup folder, where they can be brought back from. Pick a folder "
 "outside the sync folders, on another disk if you can."
-msgstr "Elk uur worden bestanden die sindsdien zijn gewijzigd of verwijderd opzijgezet in de back-upmap, van waaruit ze kunnen worden teruggezet. Kies een map buiten de synchronisatiemappen, bij voorkeur op een andere schijf."
+msgstr ""
+"Elk uur worden bestanden die sindsdien zijn gewijzigd of verwijderd "
+"opzijgezet in de back-upmap, van waaruit ze kunnen worden teruggezet. Kies "
+"een map buiten de synchronisatiemappen, bij voorkeur op een andere schijf."
 
-#: ui/qml/main.qml:738
+#: ui/qml/main.qml:765
 msgid "Backup folder:"
 msgstr "Back-upmap:"
 
-#: ui/qml/main.qml:755
+#: ui/qml/main.qml:782
 msgid "Keep old versions for:"
 msgstr "Oude versies bewaren voor:"
 
 #. TRANSLATORS: after the number in "Keep old versions for: [14] days"
 #. TRANSLATORS: after the number in "Keep logs for: [30] days"
-#: ui/qml/main.qml:765 ui/qml/main.qml:806
+#: ui/qml/main.qml:792 ui/qml/main.qml:856
 msgid "days"
 msgstr "dagen"
 
-#: ui/qml/main.qml:769
+#: ui/qml/main.qml:796
 msgid "This account:"
 msgstr "Dit account:"
 
-#: ui/qml/main.qml:779
+#: ui/qml/main.qml:806
 msgid "Back up now"
 msgstr "Nu back-uppen"
 
-#: ui/qml/main.qml:785
+#: ui/qml/main.qml:812
 msgid "Open"
 msgstr "Openen"
 
-#: ui/qml/main.qml:787
+#: ui/qml/main.qml:814
 msgid "the backup folder"
 msgstr "de back-upmap"
 
-#: ui/qml/main.qml:797
+#: ui/qml/main.qml:820
+msgid "Startup"
+msgstr "Opstarten"
+
+#: ui/qml/main.qml:824
+msgid "Autostart:"
+msgstr "Automatisch starten:"
+
+#: ui/qml/main.qml:828
+msgid "Start the sync daemon automatically when you log in"
+msgstr "De synchronisatiedaemon automatisch starten bij het aanmelden"
+
+#: ui/qml/main.qml:834
+msgid ""
+"Runs kpdrive in the background with a tray icon so your files stay in sync."
+msgstr "Voert kpdrive op de achtergrond uit met een systeemvakpictogram zodat uw bestanden gesynchroniseerd blijven."
+
+#: ui/qml/main.qml:847
 msgid "Keep logs for:"
 msgstr "Logboek bewaren gedurende:"
 
 #. TRANSLATORS: label before a dropdown choosing which log levels are written to disk
-#: ui/qml/main.qml:811
+#: ui/qml/main.qml:861
 msgid "Store:"
 msgstr "Vastleggen:"
 
 #. TRANSLATORS: dropdown choice, store warnings and errors only
-#: ui/qml/main.qml:816
+#: ui/qml/main.qml:866
 msgid "Warnings and errors"
 msgstr "Waarschuwingen en fouten"
 
 #. TRANSLATORS: dropdown choice, store every log line
-#: ui/qml/main.qml:818
+#: ui/qml/main.qml:868
 msgid "Everything"
 msgstr "Alles"
 
 #. TRANSLATORS: dropdown choice, store errors only
-#: ui/qml/main.qml:820
+#: ui/qml/main.qml:870
 msgid "Errors only"
 msgstr "Alleen fouten"
 
-#: ui/qml/main.qml:841
+#: ui/qml/main.qml:891
 msgid "Search the log"
 msgstr "Zoeken in logboek"
 
-#: ui/qml/main.qml:846
+#: ui/qml/main.qml:896
 msgid "{n} line"
 msgid_plural "{n} lines"
 msgstr[0] "{n} regel"
 msgstr[1] "{n} regels"
 
 #. TRANSLATORS: right-click menu item, copies the selected log text
-#: ui/qml/main.qml:896
+#: ui/qml/main.qml:946
 msgid "Copy"
 msgstr "Kopiëren"
 
 #. TRANSLATORS: right-click menu item, selects the whole log view
-#: ui/qml/main.qml:902
+#: ui/qml/main.qml:952
 msgid "Select all"
 msgstr "Alles selecteren"
 
-#: ui/qml/main.qml:919
+#: ui/qml/main.qml:969
 msgid "No lines match"
 msgstr "Geen overeenkomende regels"
 
-#: ui/qml/main.qml:919
+#: ui/qml/main.qml:969
 msgid "Nothing logged yet"
 msgstr "Nog niets vastgelegd"
 
-#: ui/qml/main.qml:921
+#: ui/qml/main.qml:971
 msgid "No line since the sync daemon started contains “{term}”."
 msgstr ""
 "Geen enkele regel sinds de start van de synchronisatiedienst bevat “{term}”."
 
-#: ui/qml/main.qml:922
+#: ui/qml/main.qml:972
 msgid "This shows what has happened since the sync daemon started."
 msgstr "Dit toont wat er is gebeurd sinds de synchronisatiedienst is gestart."
 
-#: ui/qml/main.qml:954
+#: ui/qml/main.qml:1004
 msgid "Proton Drive sync client for KDE Plasma"
 msgstr "Proton Drive-synchronisatieprogramma voor KDE Plasma"
 
-#: ui/qml/main.qml:962
+#: ui/qml/main.qml:1012
 msgid "Version:"
 msgstr "Versie:"
 
-#: ui/qml/main.qml:967
+#: ui/qml/main.qml:1017
 msgid "Update:"
 msgstr "Update:"
 
-#: ui/qml/main.qml:976
+#: ui/qml/main.qml:1026
 msgid "Updating…"
 msgstr "Bezig met bijwerken…"
 
-#: ui/qml/main.qml:976
+#: ui/qml/main.qml:1026
 msgid "Update"
 msgstr "Bijwerken"
 
-#: ui/qml/main.qml:983
+#: ui/qml/main.qml:1033
 msgid "Download page"
 msgstr "Downloadpagina"
 
-#: ui/qml/main.qml:990
+#: ui/qml/main.qml:1040
 msgid "Check for updates once a day"
 msgstr "Eenmaal per dag controleren op updates"
 
-#: ui/qml/main.qml:996
+#: ui/qml/main.qml:1046
 msgid "Licence:"
 msgstr "Licentie:"
 
-#: ui/qml/main.qml:1000
+#: ui/qml/main.qml:1050
 msgid "Read the licence"
 msgstr "De licentie lezen"
 
-#: ui/qml/main.qml:1007
+#: ui/qml/main.qml:1057
 msgid "Project:"
 msgstr "Project:"
 
-#: ui/qml/main.qml:1010
+#: ui/qml/main.qml:1060
 msgid "Source code"
 msgstr "Broncode"
 
-#: ui/qml/main.qml:1015
+#: ui/qml/main.qml:1065
 msgid "Report a bug"
 msgstr "Een bug melden"
 

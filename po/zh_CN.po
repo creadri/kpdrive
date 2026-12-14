@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kpdrive 0.3.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-25 18:09+0100\n"
+"POT-Creation-Date: 2026-12-04 23:33+0100\n"
 "PO-Revision-Date: 2026-09-25 20:32+0200\n"
 "Last-Translator: machine translation, needs review by a speaker\n"
 "Language-Team: zh_CN\n"
@@ -32,7 +32,7 @@ msgid "{n} item in sync"
 msgid_plural "{n} items in sync"
 msgstr[0] "{n}项已同步"
 
-#: src/daemon.rs:246 src/daemon.rs:248 ui/qml/main.qml:476
+#: src/daemon.rs:246 src/daemon.rs:248 ui/qml/main.qml:503
 msgid "Open folder"
 msgstr "打开文件夹"
 
@@ -40,7 +40,7 @@ msgstr "打开文件夹"
 msgid "Account and logs…"
 msgstr "账户与日志…"
 
-#: src/daemon.rs:265 ui/qml/main.qml:463
+#: src/daemon.rs:265 ui/qml/main.qml:490
 msgid "Sync now"
 msgstr "立即同步"
 
@@ -129,45 +129,45 @@ msgid "{n} hour ago"
 msgid_plural "{n} hours ago"
 msgstr[0] "{n}小时前"
 
-#: src/daemon.rs:965 ui/qml/main.qml:971
+#: src/daemon.rs:981 ui/qml/main.qml:1021
 msgid "kpdrive {version} is available"
 msgstr "kpdrive {version} 可用"
 
-#: src/daemon.rs:1015
+#: src/daemon.rs:1031
 msgid "Updated to kpdrive {version}"
 msgstr "已更新至 kpdrive {version}"
 
-#: src/daemon.rs:1022
+#: src/daemon.rs:1038
 msgid "Could not update kpdrive: {reason}"
 msgstr "无法更新 kpdrive：{reason}"
 
-#: src/daemon.rs:1162 ui/src/bridge.rs:610 ui/src/bridge.rs:680
+#: src/daemon.rs:1178 ui/src/bridge.rs:638 ui/src/bridge.rs:708
 msgid "Backup failed: {reason}"
 msgstr "备份失败：{reason}"
 
-#: src/daemon.rs:1324
+#: src/daemon.rs:1340
 msgid "Signed in again. Syncing resumed."
 msgstr "已重新登录。同步已恢复。"
 
-#: src/daemon.rs:1339
+#: src/daemon.rs:1355
 msgid "Signed out. Sign in from the account window to resume syncing."
 msgstr "已退出登录。请在账户窗口中登录以恢复同步。"
 
-#: src/daemon.rs:1451
+#: src/daemon.rs:1467
 msgid "Sync resumed"
 msgstr "同步已恢复"
 
-#: src/daemon.rs:1468
+#: src/daemon.rs:1484
 msgid "{n} photo downloaded"
 msgid_plural "{n} photos downloaded"
 msgstr[0] "已下载{n}张照片"
 
-#: src/daemon.rs:1487
+#: src/daemon.rs:1503
 msgid "{n} photo uploaded to Proton Photos"
 msgid_plural "{n} photos uploaded to Proton Photos"
 msgstr[0] "已上传{n}张照片到 Proton Photos"
 
-#: src/i18n.rs:155 ui/qml/main.qml:394
+#: src/i18n.rs:155 ui/qml/main.qml:421
 msgid "Sign out"
 msgstr "退出登录"
 
@@ -206,7 +206,9 @@ msgstr "要还原 {file} 的哪个版本？"
 msgid ""
 "Replace {file} with that version? The file as it is now is kept in the "
 "backup. Otherwise the restored version is put beside it."
-msgstr "是否用该版本替换 {file}？当前文件会保留在备份中。否则，还原的版本将保存在其旁边。"
+msgstr ""
+"是否用该版本替换 {file}？当前文件会保留在备份中。否则，还原的版本将保存在其旁"
+"边。"
 
 #: src/main.rs:697
 msgid "Replace"
@@ -260,145 +262,162 @@ msgid_plural ""
 "{folder} already holds {n} items, which syncing will merge with Proton Drive."
 msgstr[0] "{folder} 中已有{n}项内容，同步时会将其与 Proton Drive 合并。"
 
-#: ui/src/bridge.rs:314
+#: ui/src/bridge.rs:333
 msgid "Starting…"
 msgstr "正在启动…"
 
-#: ui/src/bridge.rs:382
+#: ui/src/bridge.rs:402
 msgid "Confirm the code {code} in your browser"
 msgstr "请在浏览器中确认代码 {code}"
 
-#: ui/src/bridge.rs:396
+#: ui/src/bridge.rs:423
 msgid "Sign-in failed: {reason}"
 msgstr "登录失败：{reason}"
 
-#: ui/src/bridge.rs:409
+#: ui/src/bridge.rs:436
 msgid "Signed out"
 msgstr "已退出登录"
 
-#: ui/src/bridge.rs:412
+#: ui/src/bridge.rs:439
 msgid "Sign-out failed: {reason}"
 msgstr "退出登录失败：{reason}"
 
-#: ui/src/bridge.rs:420
+#: ui/src/bridge.rs:447
 msgid "Removed {account}. Its files were left where they are."
 msgstr "已移除 {account}。其文件保留在原处。"
 
-#: ui/src/bridge.rs:427
+#: ui/src/bridge.rs:454
 msgid "Cannot remove the account: {reason}"
 msgstr "无法移除账户：{reason}"
 
-#: ui/src/bridge.rs:548
+#: ui/src/bridge.rs:576
 msgid "Cannot change the folder: {reason}"
 msgstr "无法更改文件夹：{reason}"
 
-#: ui/src/bridge.rs:555
+#: ui/src/bridge.rs:583
 msgid "No sync folder yet. Run: kpdrive setup"
 msgstr "尚未设置同步文件夹。请运行：kpdrive setup"
 
-#: ui/src/bridge.rs:559
+#: ui/src/bridge.rs:587
 msgid "Cannot create the ignore file: {reason}"
 msgstr "无法创建忽略文件：{reason}"
 
-#: ui/src/bridge.rs:609 ui/src/bridge.rs:666
+#: ui/src/bridge.rs:637 ui/src/bridge.rs:694
 msgid "Backing up…"
 msgstr "正在备份…"
 
 #. TRANSLATORS: {ago} is "just now" or "3 minutes ago"
-#: ui/src/bridge.rs:613
+#: ui/src/bridge.rs:641
 msgid "Backed up {ago}"
 msgstr "已备份（{ago}）"
 
-#: ui/src/bridge.rs:614
+#: ui/src/bridge.rs:642
 msgid "Not backed up yet"
 msgstr "尚未备份"
 
-#: ui/src/bridge.rs:631
+#: ui/src/bridge.rs:659
 msgid "No longer backing up. What is in {folder} stays there."
 msgstr "已停止备份。{folder} 中的内容将保留在原处。"
 
-#: ui/src/bridge.rs:632 ui/src/bridge.rs:652 ui/src/bridge.rs:700
-#: ui/src/bridge.rs:771 ui/src/bridge.rs:798 ui/src/bridge.rs:812
-#: ui/src/bridge.rs:827 ui/src/bridge.rs:861 ui/src/bridge.rs:903
-#: ui/src/bridge.rs:916 ui/src/bridge.rs:934
+#: ui/src/bridge.rs:660 ui/src/bridge.rs:680 ui/src/bridge.rs:728
+#: ui/src/bridge.rs:742 ui/src/bridge.rs:756 ui/src/bridge.rs:830
+#: ui/src/bridge.rs:857 ui/src/bridge.rs:871 ui/src/bridge.rs:886
+#: ui/src/bridge.rs:920 ui/src/bridge.rs:962 ui/src/bridge.rs:975
+#: ui/src/bridge.rs:993
 msgid "Cannot save the setting: {reason}"
 msgstr "无法保存设置：{reason}"
 
-#: ui/src/bridge.rs:636
+#: ui/src/bridge.rs:664
 msgid "The sync folders will be backed up there every hour"
 msgstr "同步文件夹将每小时备份到此处"
 
-#: ui/src/bridge.rs:673
+#: ui/src/bridge.rs:701
 msgid "Backup finished"
 msgstr "备份已完成"
 
-#: ui/src/bridge.rs:674
+#: ui/src/bridge.rs:702
 msgid "Backup finished, but {n} file could not be read"
 msgid_plural "Backup finished, but {n} files could not be read"
 msgstr[0] "备份已完成，但有 {n} 个文件无法读取"
 
-#: ui/src/bridge.rs:677
+#: ui/src/bridge.rs:705
 msgid "A backup is already running"
 msgstr "备份已在运行中"
 
-#: ui/src/bridge.rs:717
+#: ui/src/bridge.rs:748
+msgid "Autostart enabled and sync daemon started"
+msgstr "已启用自动启动并启动了同步守护进程"
+
+#: ui/src/bridge.rs:749
+msgid "Autostart enabled"
+msgstr "已启用自动启动"
+
+#: ui/src/bridge.rs:750
+msgid "Autostart enabled, but could not start the sync daemon: {reason}"
+msgstr "已启用自动启动，但无法启动同步守护进程：{reason}"
+
+#: ui/src/bridge.rs:761
+msgid "Autostart disabled"
+msgstr "已禁用自动启动"
+
+#: ui/src/bridge.rs:776
 msgid "Checking the account…"
 msgstr "正在检查账户…"
 
-#: ui/src/bridge.rs:723
+#: ui/src/bridge.rs:782
 msgid "Opening the browser…"
 msgstr "正在打开浏览器…"
 
-#: ui/src/bridge.rs:730
+#: ui/src/bridge.rs:789
 msgid "Signing out…"
 msgstr "正在退出登录…"
 
-#: ui/src/bridge.rs:737
+#: ui/src/bridge.rs:796
 msgid "Removing the account…"
 msgstr "正在移除账户…"
 
-#: ui/src/bridge.rs:763
+#: ui/src/bridge.rs:822
 msgid "Cannot read the log: {reason}"
 msgstr "无法读取日志：{reason}"
 
-#: ui/src/bridge.rs:779
+#: ui/src/bridge.rs:838
 msgid "Proton Photos will be downloaded with the next sync"
 msgstr "将在下次同步时下载 Proton Photos"
 
-#: ui/src/bridge.rs:780
+#: ui/src/bridge.rs:839
 msgid "Proton Photos will be left alone"
 msgstr "将不会同步 Proton Photos"
 
-#: ui/src/bridge.rs:804
+#: ui/src/bridge.rs:863
 msgid "Photos put in that folder will be uploaded to Proton Photos"
 msgstr "放入该文件夹的照片将上传到 Proton Photos"
 
-#: ui/src/bridge.rs:805
+#: ui/src/bridge.rs:864
 msgid "No longer uploading photos"
 msgstr "不再上传照片"
 
-#: ui/src/bridge.rs:897
+#: ui/src/bridge.rs:956
 msgid "Photos will be downloaded into that folder from the next pass"
 msgstr "从下次同步开始，照片将下载到该文件夹"
 
-#: ui/src/bridge.rs:921
+#: ui/src/bridge.rs:980
 msgid "Storing everything from now on"
 msgstr "此后将记录所有内容"
 
-#: ui/src/bridge.rs:922
+#: ui/src/bridge.rs:981
 msgid "Storing warnings and errors from now on"
 msgstr "此后将记录警告和错误"
 
-#: ui/src/bridge.rs:923
+#: ui/src/bridge.rs:982
 msgid "Storing errors from now on"
 msgstr "此后将仅记录错误"
 
-#: ui/src/bridge.rs:939
+#: ui/src/bridge.rs:998
 msgid "removed {n} log file older than {days} days"
 msgid_plural "removed {n} log files older than {days} days"
 msgstr[0] "已删除{n}个超过{days}天的日志文件"
 
-#: ui/src/bridge.rs:940
+#: ui/src/bridge.rs:999
 msgid "Cannot prune the log: {reason}"
 msgstr "无法清理日志：{reason}"
 
@@ -445,143 +464,161 @@ msgstr "移除账户"
 msgid "Cancel"
 msgstr "取消"
 
-#: ui/qml/main.qml:137
+#: ui/qml/main.qml:112
+msgid "Start Proton Drive automatically?"
+msgstr "自动启动 Proton Drive？"
+
+#: ui/qml/main.qml:113
+msgid ""
+"Autostart is not enabled yet. Would you like the sync daemon to start "
+"automatically when you log in?"
+msgstr "尚未启用自动启动。是否希望登录时自动启动同步守护进程？"
+
+#: ui/qml/main.qml:117
+msgid "Enable autostart"
+msgstr "启用自动启动"
+
+#: ui/qml/main.qml:125
+msgid "Not now"
+msgstr "暂不"
+
+#: ui/qml/main.qml:162
 msgid "Opened {what}"
 msgstr "已打开{what}"
 
-#: ui/qml/main.qml:139
+#: ui/qml/main.qml:164
 msgid "Could not open {what} ({url})"
 msgstr "无法打开{what}（{url}）"
 
-#: ui/qml/main.qml:230 ui/qml/main.qml:232
+#: ui/qml/main.qml:255 ui/qml/main.qml:257
 msgid "Add account"
 msgstr "添加账户"
 
-#: ui/qml/main.qml:244
+#: ui/qml/main.qml:269
 msgid "Account & activity"
 msgstr "账户与活动"
 
-#: ui/qml/main.qml:245
+#: ui/qml/main.qml:270
 msgid "Settings"
 msgstr "设置"
 
-#: ui/qml/main.qml:246 ui/qml/main.qml:793
+#: ui/qml/main.qml:271 ui/qml/main.qml:843
 msgid "Logs"
 msgstr "日志"
 
-#: ui/qml/main.qml:247
+#: ui/qml/main.qml:272
 msgid "About"
 msgstr "关于"
 
-#: ui/qml/main.qml:327
+#: ui/qml/main.qml:354
 msgid "Not signed in"
 msgstr "未登录"
 
-#: ui/qml/main.qml:334
+#: ui/qml/main.qml:361
 msgid "Signed in to Proton Drive"
 msgstr "已登录 Proton Drive"
 
-#: ui/qml/main.qml:336
+#: ui/qml/main.qml:363
 msgid "Signed out. Sign in again to resume syncing this account."
 msgstr "已退出登录。请重新登录以恢复同步此账户。"
 
-#: ui/qml/main.qml:337
+#: ui/qml/main.qml:364
 msgid "Sign in to sync this computer with Proton Drive."
 msgstr "登录后即可将此计算机与 Proton Drive 同步。"
 
-#: ui/qml/main.qml:354
+#: ui/qml/main.qml:381
 msgid "Storage:"
 msgstr "存储空间："
 
-#: ui/qml/main.qml:383
+#: ui/qml/main.qml:410
 msgid "{used} of {total} used"
 msgstr "已使用 {used}，共 {total}"
 
-#: ui/qml/main.qml:391 ui/qml/main.qml:496
+#: ui/qml/main.qml:418 ui/qml/main.qml:523
 msgid "Account:"
 msgstr "账户："
 
-#: ui/qml/main.qml:394
+#: ui/qml/main.qml:421
 msgid "Sign in"
 msgstr "登录"
 
 #. TRANSLATORS: button that reloads the account details from Proton
-#: ui/qml/main.qml:401
+#: ui/qml/main.qml:428
 msgid "Refresh"
 msgstr "刷新"
 
-#: ui/qml/main.qml:408
+#: ui/qml/main.qml:435
 msgid "Remove account…"
 msgstr "移除账户…"
 
-#: ui/qml/main.qml:417
+#: ui/qml/main.qml:444
 msgid "On the web:"
 msgstr "网页版："
 
-#: ui/qml/main.qml:420
+#: ui/qml/main.qml:447
 msgid "Drive on the web"
 msgstr "网页版 Drive"
 
-#: ui/qml/main.qml:425
+#: ui/qml/main.qml:452
 msgid "Proton account"
 msgstr "Proton 账户"
 
-#: ui/qml/main.qml:433
+#: ui/qml/main.qml:460
 msgid "Activity"
 msgstr "活动"
 
-#: ui/qml/main.qml:440
+#: ui/qml/main.qml:467
 msgid "Sync:"
 msgstr "同步："
 
-#: ui/qml/main.qml:471
+#: ui/qml/main.qml:498
 msgid "Resume"
 msgstr "继续"
 
-#: ui/qml/main.qml:471
+#: ui/qml/main.qml:498
 msgid "Pause"
 msgstr "暂停"
 
-#: ui/qml/main.qml:504
+#: ui/qml/main.qml:531
 msgid "Files"
 msgstr "文件"
 
-#: ui/qml/main.qml:508
+#: ui/qml/main.qml:535
 msgid "Sync folder:"
 msgstr "同步文件夹："
 
-#: ui/qml/main.qml:512
+#: ui/qml/main.qml:539
 msgid "nowhere yet"
 msgstr "尚未设置"
 
 #. TRANSLATORS: button that opens a folder picker to sync somewhere else
-#: ui/qml/main.qml:518 ui/qml/main.qml:565 ui/qml/main.qml:608
-#: ui/qml/main.qml:748
+#: ui/qml/main.qml:545 ui/qml/main.qml:592 ui/qml/main.qml:635
+#: ui/qml/main.qml:775
 msgid "Change…"
 msgstr "更改…"
 
-#: ui/qml/main.qml:525
+#: ui/qml/main.qml:552
 msgid "Ignored paths:"
 msgstr "忽略的路径："
 
 #. TRANSLATORS: button that opens .protonignore, the list of paths sync leaves alone
-#: ui/qml/main.qml:527
+#: ui/qml/main.qml:554
 msgid "Ignore file…"
 msgstr "忽略文件…"
 
-#: ui/qml/main.qml:534
+#: ui/qml/main.qml:561
 msgid "Photos"
 msgstr "照片"
 
-#: ui/qml/main.qml:538
+#: ui/qml/main.qml:565
 msgid "Download:"
 msgstr "下载："
 
-#: ui/qml/main.qml:542
+#: ui/qml/main.qml:569
 msgid "Also download Proton Photos"
 msgstr "同时下载 Proton Photos"
 
-#: ui/qml/main.qml:548
+#: ui/qml/main.qml:575
 msgid ""
 "Your timeline is copied here every half hour. Nothing in Proton Photos is "
 "changed or deleted by it."
@@ -589,23 +626,23 @@ msgstr ""
 "您的时间线每半小时复制到此处一次。这不会更改或删除 Proton Photos 中的任何内"
 "容。"
 
-#: ui/qml/main.qml:556
+#: ui/qml/main.qml:583
 msgid "Download folder:"
 msgstr "下载文件夹："
 
-#: ui/qml/main.qml:560
+#: ui/qml/main.qml:587
 msgid "your Pictures folder"
 msgstr "您的图片文件夹"
 
-#: ui/qml/main.qml:572
+#: ui/qml/main.qml:599
 msgid "Upload:"
 msgstr "上传："
 
-#: ui/qml/main.qml:576
+#: ui/qml/main.qml:603
 msgid "Upload photos from a folder"
 msgstr "从文件夹上传照片"
 
-#: ui/qml/main.qml:590
+#: ui/qml/main.qml:617
 msgid ""
 "Photos and videos put in this folder go up to Proton Photos within a minute, "
 "then leave the folder. Anything that cannot be uploaded stays."
@@ -613,220 +650,239 @@ msgstr ""
 "放入此文件夹的照片和视频会在一分钟内上传到 Proton Photos，然后从该文件夹中移"
 "除。无法上传的内容会保留。"
 
-#: ui/qml/main.qml:598
+#: ui/qml/main.qml:625
 msgid "Upload folder:"
 msgstr "上传文件夹："
 
-#: ui/qml/main.qml:615
+#: ui/qml/main.qml:642
 msgid "After upload:"
 msgstr "上传后："
 
-#: ui/qml/main.qml:617
+#: ui/qml/main.qml:644
 msgid "Delete instead of moving to the trash"
 msgstr "直接删除，而不是移到回收站"
 
-#: ui/qml/main.qml:624
+#: ui/qml/main.qml:651
 msgid "Network"
 msgstr "网络"
 
-#: ui/qml/main.qml:628 ui/qml/main.qml:673
+#: ui/qml/main.qml:655 ui/qml/main.qml:700
 msgid "Pause while on:"
 msgstr "以下情况时暂停："
 
-#: ui/qml/main.qml:648
+#: ui/qml/main.qml:675
 msgid "{network} (connected)"
 msgstr "{network}（已连接）"
 
-#: ui/qml/main.qml:659
+#: ui/qml/main.qml:686
 msgid ""
 "Syncing pauses while any ticked network is connected, such as a phone's "
 "hotspot. A sync already under way finishes first."
 msgstr ""
 "连接到任一勾选的网络（例如手机热点）时，同步会暂停。已在进行的同步会先完成。"
 
-#: ui/qml/main.qml:660
+#: ui/qml/main.qml:687
 msgid "NetworkManager lists no networks to choose from."
 msgstr "NetworkManager 未列出可供选择的网络。"
 
-#: ui/qml/main.qml:669
+#: ui/qml/main.qml:696
 msgid "Power"
 msgstr "电源"
 
-#: ui/qml/main.qml:679
+#: ui/qml/main.qml:706
 msgid "AC power"
 msgstr "交流电源"
 
-#: ui/qml/main.qml:680
+#: ui/qml/main.qml:707
 msgid "Battery"
 msgstr "电池"
 
-#: ui/qml/main.qml:681
+#: ui/qml/main.qml:708
 msgid "Low battery"
 msgstr "电量低"
 
-#: ui/qml/main.qml:689
+#: ui/qml/main.qml:716
 msgid "{power} (now)"
 msgstr "{power}（当前）"
 
-#: ui/qml/main.qml:699
+#: ui/qml/main.qml:726
 msgid ""
 "Low battery is the level set in the system's power management settings. A "
 "sync already under way finishes first."
 msgstr "电量低是指系统电源管理设置中设定的电量水平。已在进行的同步会先完成。"
 
-#: ui/qml/main.qml:708
+#: ui/qml/main.qml:735
 msgid "Backup"
 msgstr "备份"
 
-#: ui/qml/main.qml:712
+#: ui/qml/main.qml:739
 msgid "Back up:"
 msgstr "备份："
 
-#: ui/qml/main.qml:716
+#: ui/qml/main.qml:743
 msgid "Keep a backup of the sync folders"
 msgstr "保留同步文件夹的备份"
 
-#: ui/qml/main.qml:730
+#: ui/qml/main.qml:757
 msgid ""
 "Every hour, the files that were changed or deleted since are set aside in "
 "the backup folder, where they can be brought back from. Pick a folder "
 "outside the sync folders, on another disk if you can."
-msgstr "每小时都会将修改或删除的文件暂存到备份文件夹中，方便随时还原。请选择同步文件夹之外的文件夹，条件允许的话最好位于另一块磁盘上。"
+msgstr ""
+"每小时都会将修改或删除的文件暂存到备份文件夹中，方便随时还原。请选择同步文件"
+"夹之外的文件夹，条件允许的话最好位于另一块磁盘上。"
 
-#: ui/qml/main.qml:738
+#: ui/qml/main.qml:765
 msgid "Backup folder:"
 msgstr "备份文件夹："
 
-#: ui/qml/main.qml:755
+#: ui/qml/main.qml:782
 msgid "Keep old versions for:"
 msgstr "保留旧版本："
 
 #. TRANSLATORS: after the number in "Keep old versions for: [14] days"
 #. TRANSLATORS: after the number in "Keep logs for: [30] days"
-#: ui/qml/main.qml:765 ui/qml/main.qml:806
+#: ui/qml/main.qml:792 ui/qml/main.qml:856
 msgid "days"
 msgstr "天"
 
-#: ui/qml/main.qml:769
+#: ui/qml/main.qml:796
 msgid "This account:"
 msgstr "此账户："
 
-#: ui/qml/main.qml:779
+#: ui/qml/main.qml:806
 msgid "Back up now"
 msgstr "立即备份"
 
-#: ui/qml/main.qml:785
+#: ui/qml/main.qml:812
 msgid "Open"
 msgstr "打开"
 
-#: ui/qml/main.qml:787
+#: ui/qml/main.qml:814
 msgid "the backup folder"
 msgstr "备份文件夹"
 
-#: ui/qml/main.qml:797
+#: ui/qml/main.qml:820
+msgid "Startup"
+msgstr "启动"
+
+#: ui/qml/main.qml:824
+msgid "Autostart:"
+msgstr "自动启动："
+
+#: ui/qml/main.qml:828
+msgid "Start the sync daemon automatically when you log in"
+msgstr "登录时自动启动同步守护进程"
+
+#: ui/qml/main.qml:834
+msgid ""
+"Runs kpdrive in the background with a tray icon so your files stay in sync."
+msgstr "在后台运行 kpdrive 并显示系统托盘图标，以保持文件同步。"
+
+#: ui/qml/main.qml:847
 msgid "Keep logs for:"
 msgstr "日志保留："
 
 #. TRANSLATORS: label before a dropdown choosing which log levels are written to disk
-#: ui/qml/main.qml:811
+#: ui/qml/main.qml:861
 msgid "Store:"
 msgstr "保存："
 
 #. TRANSLATORS: dropdown choice, store warnings and errors only
-#: ui/qml/main.qml:816
+#: ui/qml/main.qml:866
 msgid "Warnings and errors"
 msgstr "警告和错误"
 
 #. TRANSLATORS: dropdown choice, store every log line
-#: ui/qml/main.qml:818
+#: ui/qml/main.qml:868
 msgid "Everything"
 msgstr "所有内容"
 
 #. TRANSLATORS: dropdown choice, store errors only
-#: ui/qml/main.qml:820
+#: ui/qml/main.qml:870
 msgid "Errors only"
 msgstr "仅错误"
 
-#: ui/qml/main.qml:841
+#: ui/qml/main.qml:891
 msgid "Search the log"
 msgstr "搜索日志"
 
-#: ui/qml/main.qml:846
+#: ui/qml/main.qml:896
 msgid "{n} line"
 msgid_plural "{n} lines"
 msgstr[0] "{n}条"
 
 #. TRANSLATORS: right-click menu item, copies the selected log text
-#: ui/qml/main.qml:896
+#: ui/qml/main.qml:946
 msgid "Copy"
 msgstr "复制"
 
 #. TRANSLATORS: right-click menu item, selects the whole log view
-#: ui/qml/main.qml:902
+#: ui/qml/main.qml:952
 msgid "Select all"
 msgstr "全选"
 
-#: ui/qml/main.qml:919
+#: ui/qml/main.qml:969
 msgid "No lines match"
 msgstr "没有匹配的行"
 
-#: ui/qml/main.qml:919
+#: ui/qml/main.qml:969
 msgid "Nothing logged yet"
 msgstr "尚无日志记录"
 
-#: ui/qml/main.qml:921
+#: ui/qml/main.qml:971
 msgid "No line since the sync daemon started contains “{term}”."
 msgstr "自同步守护进程启动以来，没有包含“{term}”的日志行。"
 
-#: ui/qml/main.qml:922
+#: ui/qml/main.qml:972
 msgid "This shows what has happened since the sync daemon started."
 msgstr "此处显示同步守护进程启动以来发生的事件。"
 
-#: ui/qml/main.qml:954
+#: ui/qml/main.qml:1004
 msgid "Proton Drive sync client for KDE Plasma"
 msgstr "适用于 KDE Plasma 的 Proton Drive 同步客户端"
 
-#: ui/qml/main.qml:962
+#: ui/qml/main.qml:1012
 msgid "Version:"
 msgstr "版本："
 
-#: ui/qml/main.qml:967
+#: ui/qml/main.qml:1017
 msgid "Update:"
 msgstr "更新："
 
-#: ui/qml/main.qml:976
+#: ui/qml/main.qml:1026
 msgid "Updating…"
 msgstr "正在更新…"
 
-#: ui/qml/main.qml:976
+#: ui/qml/main.qml:1026
 msgid "Update"
 msgstr "更新"
 
-#: ui/qml/main.qml:983
+#: ui/qml/main.qml:1033
 msgid "Download page"
 msgstr "下载页面"
 
-#: ui/qml/main.qml:990
+#: ui/qml/main.qml:1040
 msgid "Check for updates once a day"
 msgstr "每天检查一次更新"
 
-#: ui/qml/main.qml:996
+#: ui/qml/main.qml:1046
 msgid "Licence:"
 msgstr "许可证："
 
-#: ui/qml/main.qml:1000
+#: ui/qml/main.qml:1050
 msgid "Read the licence"
 msgstr "阅读许可证"
 
-#: ui/qml/main.qml:1007
+#: ui/qml/main.qml:1057
 msgid "Project:"
 msgstr "项目："
 
-#: ui/qml/main.qml:1010
+#: ui/qml/main.qml:1060
 msgid "Source code"
 msgstr "源代码"
 
-#: ui/qml/main.qml:1015
+#: ui/qml/main.qml:1065
 msgid "Report a bug"
 msgstr "报告问题"
 

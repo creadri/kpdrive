@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kpdrive 0.3.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-25 18:09+0100\n"
+"POT-Creation-Date: 2026-12-04 23:33+0100\n"
 "PO-Revision-Date: 2026-09-25 20:32+0200\n"
 "Last-Translator: machine translation, needs review by a speaker\n"
 "Language-Team: fi\n"
@@ -33,7 +33,7 @@ msgid_plural "{n} items in sync"
 msgstr[0] "{n} kohde synkronoitu"
 msgstr[1] "{n} kohdetta synkronoitu"
 
-#: src/daemon.rs:246 src/daemon.rs:248 ui/qml/main.qml:476
+#: src/daemon.rs:246 src/daemon.rs:248 ui/qml/main.qml:503
 msgid "Open folder"
 msgstr "Avaa kansio"
 
@@ -41,7 +41,7 @@ msgstr "Avaa kansio"
 msgid "Account and logs…"
 msgstr "Tili ja loki…"
 
-#: src/daemon.rs:265 ui/qml/main.qml:463
+#: src/daemon.rs:265 ui/qml/main.qml:490
 msgid "Sync now"
 msgstr "Synkronoi nyt"
 
@@ -139,48 +139,48 @@ msgid_plural "{n} hours ago"
 msgstr[0] "{n} tunti sitten"
 msgstr[1] "{n} tuntia sitten"
 
-#: src/daemon.rs:965 ui/qml/main.qml:971
+#: src/daemon.rs:981 ui/qml/main.qml:1021
 msgid "kpdrive {version} is available"
 msgstr "kpdrive {version} on saatavilla"
 
-#: src/daemon.rs:1015
+#: src/daemon.rs:1031
 msgid "Updated to kpdrive {version}"
 msgstr "Päivitetty kpdrive-versioon {version}"
 
-#: src/daemon.rs:1022
+#: src/daemon.rs:1038
 msgid "Could not update kpdrive: {reason}"
 msgstr "Ohjelmaa kpdrive ei voitu päivittää: {reason}"
 
-#: src/daemon.rs:1162 ui/src/bridge.rs:610 ui/src/bridge.rs:680
+#: src/daemon.rs:1178 ui/src/bridge.rs:638 ui/src/bridge.rs:708
 msgid "Backup failed: {reason}"
 msgstr "Varmuuskopiointi epäonnistui: {reason}"
 
-#: src/daemon.rs:1324
+#: src/daemon.rs:1340
 msgid "Signed in again. Syncing resumed."
 msgstr "Kirjauduttu uudelleen sisään. Synkronointi jatkuu."
 
-#: src/daemon.rs:1339
+#: src/daemon.rs:1355
 msgid "Signed out. Sign in from the account window to resume syncing."
 msgstr ""
 "Kirjauduttu ulos. Kirjaudu sisään tili-ikkunasta, niin synkronointi jatkuu."
 
-#: src/daemon.rs:1451
+#: src/daemon.rs:1467
 msgid "Sync resumed"
 msgstr "Synkronointi jatkuu"
 
-#: src/daemon.rs:1468
+#: src/daemon.rs:1484
 msgid "{n} photo downloaded"
 msgid_plural "{n} photos downloaded"
 msgstr[0] "{n} valokuva ladattu"
 msgstr[1] "{n} valokuvaa ladattu"
 
-#: src/daemon.rs:1487
+#: src/daemon.rs:1503
 msgid "{n} photo uploaded to Proton Photos"
 msgid_plural "{n} photos uploaded to Proton Photos"
 msgstr[0] "{n} valokuva lähetetty Proton Photos -palveluun"
 msgstr[1] "{n} valokuvaa lähetetty Proton Photos -palveluun"
 
-#: src/i18n.rs:155 ui/qml/main.qml:394
+#: src/i18n.rs:155 ui/qml/main.qml:421
 msgid "Sign out"
 msgstr "Kirjaudu ulos"
 
@@ -193,7 +193,9 @@ msgstr[1] "{n} valokuvaa"
 #: src/main.rs:639
 msgid ""
 "Backups are off. Choose a backup folder in the Proton Drive window first."
-msgstr "Varmuuskopiointi on pois käytöstä. Valitse ensin varmuuskopiokansio Proton Drive -ikkunassa."
+msgstr ""
+"Varmuuskopiointi on pois käytöstä. Valitse ensin varmuuskopiokansio Proton "
+"Drive -ikkunassa."
 
 #: src/main.rs:655
 msgid "The backup holds nothing that is missing from {folder}."
@@ -221,7 +223,10 @@ msgstr "Mikä versio tiedostosta {file} palautetaan?"
 msgid ""
 "Replace {file} with that version? The file as it is now is kept in the "
 "backup. Otherwise the restored version is put beside it."
-msgstr "Korvataanko {file} tällä versiolla? Nykyinen tiedosto säilytetään varmuuskopiossa. Muussa tapauksessa palautettu versio tallennetaan sen viereen."
+msgstr ""
+"Korvataanko {file} tällä versiolla? Nykyinen tiedosto säilytetään "
+"varmuuskopiossa. Muussa tapauksessa palautettu versio tallennetaan sen "
+"viereen."
 
 #: src/main.rs:697
 msgid "Replace"
@@ -281,148 +286,165 @@ msgstr[1] ""
 "{folder} sisältää jo {n} kohdetta, jotka yhdistetään synkronoinnissa Proton "
 "Drive -palveluun."
 
-#: ui/src/bridge.rs:314
+#: ui/src/bridge.rs:333
 msgid "Starting…"
 msgstr "Käynnistetään…"
 
-#: ui/src/bridge.rs:382
+#: ui/src/bridge.rs:402
 msgid "Confirm the code {code} in your browser"
 msgstr "Vahvista koodi {code} selaimessa"
 
-#: ui/src/bridge.rs:396
+#: ui/src/bridge.rs:423
 msgid "Sign-in failed: {reason}"
 msgstr "Sisäänkirjautuminen epäonnistui: {reason}"
 
-#: ui/src/bridge.rs:409
+#: ui/src/bridge.rs:436
 msgid "Signed out"
 msgstr "Kirjauduttu ulos"
 
-#: ui/src/bridge.rs:412
+#: ui/src/bridge.rs:439
 msgid "Sign-out failed: {reason}"
 msgstr "Uloskirjautuminen epäonnistui: {reason}"
 
-#: ui/src/bridge.rs:420
+#: ui/src/bridge.rs:447
 msgid "Removed {account}. Its files were left where they are."
 msgstr "{account} poistettiin. Sen tiedostot jätettiin paikoilleen."
 
-#: ui/src/bridge.rs:427
+#: ui/src/bridge.rs:454
 msgid "Cannot remove the account: {reason}"
 msgstr "Tiliä ei voi poistaa: {reason}"
 
-#: ui/src/bridge.rs:548
+#: ui/src/bridge.rs:576
 msgid "Cannot change the folder: {reason}"
 msgstr "Kansiota ei voi vaihtaa: {reason}"
 
-#: ui/src/bridge.rs:555
+#: ui/src/bridge.rs:583
 msgid "No sync folder yet. Run: kpdrive setup"
 msgstr "Synkronointikansiota ei ole vielä. Suorita komento: kpdrive setup"
 
-#: ui/src/bridge.rs:559
+#: ui/src/bridge.rs:587
 msgid "Cannot create the ignore file: {reason}"
 msgstr "Ohitustiedostoa ei voi luoda: {reason}"
 
-#: ui/src/bridge.rs:609 ui/src/bridge.rs:666
+#: ui/src/bridge.rs:637 ui/src/bridge.rs:694
 msgid "Backing up…"
 msgstr "Varmuuskopioidaan…"
 
 #. TRANSLATORS: {ago} is "just now" or "3 minutes ago"
-#: ui/src/bridge.rs:613
+#: ui/src/bridge.rs:641
 msgid "Backed up {ago}"
 msgstr "Varmuuskopioitu {ago}"
 
-#: ui/src/bridge.rs:614
+#: ui/src/bridge.rs:642
 msgid "Not backed up yet"
 msgstr "Ei vielä varmuuskopioitu"
 
-#: ui/src/bridge.rs:631
+#: ui/src/bridge.rs:659
 msgid "No longer backing up. What is in {folder} stays there."
 msgstr "Varmuuskopiointi lopetettiin. Kansion {folder} sisältö pysyy tallessa."
 
-#: ui/src/bridge.rs:632 ui/src/bridge.rs:652 ui/src/bridge.rs:700
-#: ui/src/bridge.rs:771 ui/src/bridge.rs:798 ui/src/bridge.rs:812
-#: ui/src/bridge.rs:827 ui/src/bridge.rs:861 ui/src/bridge.rs:903
-#: ui/src/bridge.rs:916 ui/src/bridge.rs:934
+#: ui/src/bridge.rs:660 ui/src/bridge.rs:680 ui/src/bridge.rs:728
+#: ui/src/bridge.rs:742 ui/src/bridge.rs:756 ui/src/bridge.rs:830
+#: ui/src/bridge.rs:857 ui/src/bridge.rs:871 ui/src/bridge.rs:886
+#: ui/src/bridge.rs:920 ui/src/bridge.rs:962 ui/src/bridge.rs:975
+#: ui/src/bridge.rs:993
 msgid "Cannot save the setting: {reason}"
 msgstr "Asetusta ei voi tallentaa: {reason}"
 
-#: ui/src/bridge.rs:636
+#: ui/src/bridge.rs:664
 msgid "The sync folders will be backed up there every hour"
 msgstr "Synkronointikansiot varmuuskopioidaan sinne joka tunti"
 
-#: ui/src/bridge.rs:673
+#: ui/src/bridge.rs:701
 msgid "Backup finished"
 msgstr "Varmuuskopiointi valmis"
 
-#: ui/src/bridge.rs:674
+#: ui/src/bridge.rs:702
 msgid "Backup finished, but {n} file could not be read"
 msgid_plural "Backup finished, but {n} files could not be read"
 msgstr[0] "Varmuuskopiointi valmis, mutta {n} tiedostoa ei voitu lukea"
 msgstr[1] "Varmuuskopiointi valmis, mutta {n} tiedostoa ei voitu lukea"
 
-#: ui/src/bridge.rs:677
+#: ui/src/bridge.rs:705
 msgid "A backup is already running"
 msgstr "Varmuuskopiointi on jo käynnissä"
 
-#: ui/src/bridge.rs:717
+#: ui/src/bridge.rs:748
+msgid "Autostart enabled and sync daemon started"
+msgstr "Automaattinen käynnistys otettu käyttöön ja synkronointipalvelu käynnistetty"
+
+#: ui/src/bridge.rs:749
+msgid "Autostart enabled"
+msgstr "Automaattinen käynnistys otettu käyttöön"
+
+#: ui/src/bridge.rs:750
+msgid "Autostart enabled, but could not start the sync daemon: {reason}"
+msgstr "Automaattinen käynnistys otettu käyttöön, mutta synkronointipalvelua ei voitu käynnistää: {reason}"
+
+#: ui/src/bridge.rs:761
+msgid "Autostart disabled"
+msgstr "Automaattinen käynnistys poistettu käytöstä"
+
+#: ui/src/bridge.rs:776
 msgid "Checking the account…"
 msgstr "Tarkistetaan tiliä…"
 
-#: ui/src/bridge.rs:723
+#: ui/src/bridge.rs:782
 msgid "Opening the browser…"
 msgstr "Avataan selainta…"
 
-#: ui/src/bridge.rs:730
+#: ui/src/bridge.rs:789
 msgid "Signing out…"
 msgstr "Kirjaudutaan ulos…"
 
-#: ui/src/bridge.rs:737
+#: ui/src/bridge.rs:796
 msgid "Removing the account…"
 msgstr "Poistetaan tiliä…"
 
-#: ui/src/bridge.rs:763
+#: ui/src/bridge.rs:822
 msgid "Cannot read the log: {reason}"
 msgstr "Lokia ei voi lukea: {reason}"
 
-#: ui/src/bridge.rs:779
+#: ui/src/bridge.rs:838
 msgid "Proton Photos will be downloaded with the next sync"
 msgstr "Proton Photos ladataan seuraavan synkronoinnin yhteydessä"
 
-#: ui/src/bridge.rs:780
+#: ui/src/bridge.rs:839
 msgid "Proton Photos will be left alone"
 msgstr "Proton Photos jätetään rauhaan"
 
-#: ui/src/bridge.rs:804
+#: ui/src/bridge.rs:863
 msgid "Photos put in that folder will be uploaded to Proton Photos"
 msgstr "Kansioon laitetut valokuvat lähetetään Proton Photos -palveluun"
 
-#: ui/src/bridge.rs:805
+#: ui/src/bridge.rs:864
 msgid "No longer uploading photos"
 msgstr "Valokuvia ei enää lähetetä"
 
-#: ui/src/bridge.rs:897
+#: ui/src/bridge.rs:956
 msgid "Photos will be downloaded into that folder from the next pass"
 msgstr "Valokuvat ladataan kansioon seuraavasta kierroksesta alkaen"
 
-#: ui/src/bridge.rs:921
+#: ui/src/bridge.rs:980
 msgid "Storing everything from now on"
 msgstr "Tästä lähtien tallennetaan kaikki"
 
-#: ui/src/bridge.rs:922
+#: ui/src/bridge.rs:981
 msgid "Storing warnings and errors from now on"
 msgstr "Tästä lähtien tallennetaan varoitukset ja virheet"
 
-#: ui/src/bridge.rs:923
+#: ui/src/bridge.rs:982
 msgid "Storing errors from now on"
 msgstr "Tästä lähtien tallennetaan virheet"
 
-#: ui/src/bridge.rs:939
+#: ui/src/bridge.rs:998
 msgid "removed {n} log file older than {days} days"
 msgid_plural "removed {n} log files older than {days} days"
 msgstr[0] "poistettiin {n} lokitiedosto, joka oli yli {days} päivää vanha"
 msgstr[1] ""
 "poistettiin {n} lokitiedostoa, jotka olivat yli {days} päivää vanhoja"
 
-#: ui/src/bridge.rs:940
+#: ui/src/bridge.rs:999
 msgid "Cannot prune the log: {reason}"
 msgstr "Lokia ei voi siivota: {reason}"
 
@@ -470,147 +492,165 @@ msgstr "Poista tili"
 msgid "Cancel"
 msgstr "Peruuta"
 
-#: ui/qml/main.qml:137
+#: ui/qml/main.qml:112
+msgid "Start Proton Drive automatically?"
+msgstr "Käynnistetäänkö Proton Drive automaattisesti?"
+
+#: ui/qml/main.qml:113
+msgid ""
+"Autostart is not enabled yet. Would you like the sync daemon to start "
+"automatically when you log in?"
+msgstr "Automaattinen käynnistys ei ole vielä käytössä. Haluatko, että synkronointipalvelu käynnistyy automaattisesti kirjautuessasi sisään?"
+
+#: ui/qml/main.qml:117
+msgid "Enable autostart"
+msgstr "Ota automaattinen käynnistys käyttöön"
+
+#: ui/qml/main.qml:125
+msgid "Not now"
+msgstr "Ei nyt"
+
+#: ui/qml/main.qml:162
 msgid "Opened {what}"
 msgstr "Avattiin {what}"
 
-#: ui/qml/main.qml:139
+#: ui/qml/main.qml:164
 msgid "Could not open {what} ({url})"
 msgstr "Kohdetta {what} ei voitu avata ({url})"
 
-#: ui/qml/main.qml:230 ui/qml/main.qml:232
+#: ui/qml/main.qml:255 ui/qml/main.qml:257
 msgid "Add account"
 msgstr "Lisää tili"
 
-#: ui/qml/main.qml:244
+#: ui/qml/main.qml:269
 msgid "Account & activity"
 msgstr "Tili ja toiminta"
 
-#: ui/qml/main.qml:245
+#: ui/qml/main.qml:270
 msgid "Settings"
 msgstr "Asetukset"
 
-#: ui/qml/main.qml:246 ui/qml/main.qml:793
+#: ui/qml/main.qml:271 ui/qml/main.qml:843
 msgid "Logs"
 msgstr "Loki"
 
-#: ui/qml/main.qml:247
+#: ui/qml/main.qml:272
 msgid "About"
 msgstr "Tietoja"
 
-#: ui/qml/main.qml:327
+#: ui/qml/main.qml:354
 msgid "Not signed in"
 msgstr "Ei kirjautunut sisään"
 
-#: ui/qml/main.qml:334
+#: ui/qml/main.qml:361
 msgid "Signed in to Proton Drive"
 msgstr "Kirjauduttu sisään Proton Drive -palveluun"
 
-#: ui/qml/main.qml:336
+#: ui/qml/main.qml:363
 msgid "Signed out. Sign in again to resume syncing this account."
 msgstr ""
 "Kirjauduttu ulos. Kirjaudu uudelleen sisään, niin tämän tilin synkronointi "
 "jatkuu."
 
-#: ui/qml/main.qml:337
+#: ui/qml/main.qml:364
 msgid "Sign in to sync this computer with Proton Drive."
 msgstr ""
 "Kirjaudu sisään, niin tämä tietokone synkronoidaan Proton Drive -palvelun "
 "kanssa."
 
-#: ui/qml/main.qml:354
+#: ui/qml/main.qml:381
 msgid "Storage:"
 msgstr "Tallennustila:"
 
-#: ui/qml/main.qml:383
+#: ui/qml/main.qml:410
 msgid "{used} of {total} used"
 msgstr "Käytössä {used} / {total}"
 
-#: ui/qml/main.qml:391 ui/qml/main.qml:496
+#: ui/qml/main.qml:418 ui/qml/main.qml:523
 msgid "Account:"
 msgstr "Tili:"
 
-#: ui/qml/main.qml:394
+#: ui/qml/main.qml:421
 msgid "Sign in"
 msgstr "Kirjaudu sisään"
 
 #. TRANSLATORS: button that reloads the account details from Proton
-#: ui/qml/main.qml:401
+#: ui/qml/main.qml:428
 msgid "Refresh"
 msgstr "Päivitä"
 
-#: ui/qml/main.qml:408
+#: ui/qml/main.qml:435
 msgid "Remove account…"
 msgstr "Poista tili…"
 
-#: ui/qml/main.qml:417
+#: ui/qml/main.qml:444
 msgid "On the web:"
 msgstr "Verkossa:"
 
-#: ui/qml/main.qml:420
+#: ui/qml/main.qml:447
 msgid "Drive on the web"
 msgstr "Drive verkossa"
 
-#: ui/qml/main.qml:425
+#: ui/qml/main.qml:452
 msgid "Proton account"
 msgstr "Proton-tili"
 
-#: ui/qml/main.qml:433
+#: ui/qml/main.qml:460
 msgid "Activity"
 msgstr "Toiminta"
 
-#: ui/qml/main.qml:440
+#: ui/qml/main.qml:467
 msgid "Sync:"
 msgstr "Synkronointi:"
 
-#: ui/qml/main.qml:471
+#: ui/qml/main.qml:498
 msgid "Resume"
 msgstr "Jatka"
 
-#: ui/qml/main.qml:471
+#: ui/qml/main.qml:498
 msgid "Pause"
 msgstr "Keskeytä"
 
-#: ui/qml/main.qml:504
+#: ui/qml/main.qml:531
 msgid "Files"
 msgstr "Tiedostot"
 
-#: ui/qml/main.qml:508
+#: ui/qml/main.qml:535
 msgid "Sync folder:"
 msgstr "Synkronointikansio:"
 
-#: ui/qml/main.qml:512
+#: ui/qml/main.qml:539
 msgid "nowhere yet"
 msgstr "ei vielä valittu"
 
 #. TRANSLATORS: button that opens a folder picker to sync somewhere else
-#: ui/qml/main.qml:518 ui/qml/main.qml:565 ui/qml/main.qml:608
-#: ui/qml/main.qml:748
+#: ui/qml/main.qml:545 ui/qml/main.qml:592 ui/qml/main.qml:635
+#: ui/qml/main.qml:775
 msgid "Change…"
 msgstr "Vaihda…"
 
-#: ui/qml/main.qml:525
+#: ui/qml/main.qml:552
 msgid "Ignored paths:"
 msgstr "Ohitetut polut:"
 
 #. TRANSLATORS: button that opens .protonignore, the list of paths sync leaves alone
-#: ui/qml/main.qml:527
+#: ui/qml/main.qml:554
 msgid "Ignore file…"
 msgstr "Ohitustiedosto…"
 
-#: ui/qml/main.qml:534
+#: ui/qml/main.qml:561
 msgid "Photos"
 msgstr "Valokuvat"
 
-#: ui/qml/main.qml:538
+#: ui/qml/main.qml:565
 msgid "Download:"
 msgstr "Lataus:"
 
-#: ui/qml/main.qml:542
+#: ui/qml/main.qml:569
 msgid "Also download Proton Photos"
 msgstr "Lataa myös Proton Photos"
 
-#: ui/qml/main.qml:548
+#: ui/qml/main.qml:575
 msgid ""
 "Your timeline is copied here every half hour. Nothing in Proton Photos is "
 "changed or deleted by it."
@@ -618,23 +658,23 @@ msgstr ""
 "Aikajanasi kopioidaan tänne puolen tunnin välein. Mitään Proton Photos "
 "-palvelussa ei muuteta eikä poisteta."
 
-#: ui/qml/main.qml:556
+#: ui/qml/main.qml:583
 msgid "Download folder:"
 msgstr "Latauskansio:"
 
-#: ui/qml/main.qml:560
+#: ui/qml/main.qml:587
 msgid "your Pictures folder"
 msgstr "Kuvat-kansiosi"
 
-#: ui/qml/main.qml:572
+#: ui/qml/main.qml:599
 msgid "Upload:"
 msgstr "Lähetys:"
 
-#: ui/qml/main.qml:576
+#: ui/qml/main.qml:603
 msgid "Upload photos from a folder"
 msgstr "Lähetä valokuvia kansiosta"
 
-#: ui/qml/main.qml:590
+#: ui/qml/main.qml:617
 msgid ""
 "Photos and videos put in this folder go up to Proton Photos within a minute, "
 "then leave the folder. Anything that cannot be uploaded stays."
@@ -643,31 +683,31 @@ msgstr ""
 "-palveluun minuutin kuluessa, minkä jälkeen ne poistuvat kansiosta. Se, mitä "
 "ei voi lähettää, jää kansioon."
 
-#: ui/qml/main.qml:598
+#: ui/qml/main.qml:625
 msgid "Upload folder:"
 msgstr "Lähetyskansio:"
 
-#: ui/qml/main.qml:615
+#: ui/qml/main.qml:642
 msgid "After upload:"
 msgstr "Lähetyksen jälkeen:"
 
-#: ui/qml/main.qml:617
+#: ui/qml/main.qml:644
 msgid "Delete instead of moving to the trash"
 msgstr "Poista siirtämättä roskakoriin"
 
-#: ui/qml/main.qml:624
+#: ui/qml/main.qml:651
 msgid "Network"
 msgstr "Verkko"
 
-#: ui/qml/main.qml:628 ui/qml/main.qml:673
+#: ui/qml/main.qml:655 ui/qml/main.qml:700
 msgid "Pause while on:"
 msgstr "Keskeytä, kun käytössä:"
 
-#: ui/qml/main.qml:648
+#: ui/qml/main.qml:675
 msgid "{network} (connected)"
 msgstr "{network} (yhdistetty)"
 
-#: ui/qml/main.qml:659
+#: ui/qml/main.qml:686
 msgid ""
 "Syncing pauses while any ticked network is connected, such as a phone's "
 "hotspot. A sync already under way finishes first."
@@ -676,31 +716,31 @@ msgstr ""
 "kuten puhelimen yhteyspiste. Jo käynnissä oleva synkronointi viedään ensin "
 "loppuun."
 
-#: ui/qml/main.qml:660
+#: ui/qml/main.qml:687
 msgid "NetworkManager lists no networks to choose from."
 msgstr "NetworkManager ei luettele valittavia verkkoja."
 
-#: ui/qml/main.qml:669
+#: ui/qml/main.qml:696
 msgid "Power"
 msgstr "Virta"
 
-#: ui/qml/main.qml:679
+#: ui/qml/main.qml:706
 msgid "AC power"
 msgstr "Verkkovirta"
 
-#: ui/qml/main.qml:680
+#: ui/qml/main.qml:707
 msgid "Battery"
 msgstr "Akku"
 
-#: ui/qml/main.qml:681
+#: ui/qml/main.qml:708
 msgid "Low battery"
 msgstr "Akku vähissä"
 
-#: ui/qml/main.qml:689
+#: ui/qml/main.qml:716
 msgid "{power} (now)"
 msgstr "{power} (nyt)"
 
-#: ui/qml/main.qml:699
+#: ui/qml/main.qml:726
 msgid ""
 "Low battery is the level set in the system's power management settings. A "
 "sync already under way finishes first."
@@ -708,163 +748,183 @@ msgstr ""
 "Akku vähissä tarkoittaa järjestelmän virranhallinta-asetuksissa määritettyä "
 "tasoa. Jo käynnissä oleva synkronointi viedään ensin loppuun."
 
-#: ui/qml/main.qml:708
+#: ui/qml/main.qml:735
 msgid "Backup"
 msgstr "Varmuuskopiointi"
 
-#: ui/qml/main.qml:712
+#: ui/qml/main.qml:739
 msgid "Back up:"
 msgstr "Varmuuskopioi:"
 
-#: ui/qml/main.qml:716
+#: ui/qml/main.qml:743
 msgid "Keep a backup of the sync folders"
 msgstr "Säilytä varmuuskopio synkronointikansioista"
 
-#: ui/qml/main.qml:730
+#: ui/qml/main.qml:757
 msgid ""
 "Every hour, the files that were changed or deleted since are set aside in "
 "the backup folder, where they can be brought back from. Pick a folder "
 "outside the sync folders, on another disk if you can."
-msgstr "Joka tunti edellisen kerran jälkeen muutetut tai poistetut tiedostot tallennetaan varmuuskopiokansioon, josta ne voidaan palauttaa. Valitse kansio synkronointikansioiden ulkopuolelta, mieluiten toiselta levyltä."
+msgstr ""
+"Joka tunti edellisen kerran jälkeen muutetut tai poistetut tiedostot "
+"tallennetaan varmuuskopiokansioon, josta ne voidaan palauttaa. Valitse "
+"kansio synkronointikansioiden ulkopuolelta, mieluiten toiselta levyltä."
 
-#: ui/qml/main.qml:738
+#: ui/qml/main.qml:765
 msgid "Backup folder:"
 msgstr "Varmuuskopiokansio:"
 
-#: ui/qml/main.qml:755
+#: ui/qml/main.qml:782
 msgid "Keep old versions for:"
 msgstr "Säilytä vanhat versiot:"
 
 #. TRANSLATORS: after the number in "Keep old versions for: [14] days"
 #. TRANSLATORS: after the number in "Keep logs for: [30] days"
-#: ui/qml/main.qml:765 ui/qml/main.qml:806
+#: ui/qml/main.qml:792 ui/qml/main.qml:856
 msgid "days"
 msgstr "päivää"
 
-#: ui/qml/main.qml:769
+#: ui/qml/main.qml:796
 msgid "This account:"
 msgstr "Tämä tili:"
 
-#: ui/qml/main.qml:779
+#: ui/qml/main.qml:806
 msgid "Back up now"
 msgstr "Varmuuskopioi nyt"
 
-#: ui/qml/main.qml:785
+#: ui/qml/main.qml:812
 msgid "Open"
 msgstr "Avaa"
 
-#: ui/qml/main.qml:787
+#: ui/qml/main.qml:814
 msgid "the backup folder"
 msgstr "varmuuskopiokansio"
 
-#: ui/qml/main.qml:797
+#: ui/qml/main.qml:820
+msgid "Startup"
+msgstr "Käynnistys"
+
+#: ui/qml/main.qml:824
+msgid "Autostart:"
+msgstr "Automaattinen käynnistys:"
+
+#: ui/qml/main.qml:828
+msgid "Start the sync daemon automatically when you log in"
+msgstr "Käynnistä synkronointipalvelu automaattisesti sisäänkirjautuessa"
+
+#: ui/qml/main.qml:834
+msgid ""
+"Runs kpdrive in the background with a tray icon so your files stay in sync."
+msgstr "Suorittaa kpdrive-ohjelmaa taustalla ilmoitusalueen kuvakkeella, jotta tiedostosi pysyvät synkronoituina."
+
+#: ui/qml/main.qml:847
 msgid "Keep logs for:"
 msgstr "Lokin säilytys:"
 
 #. TRANSLATORS: label before a dropdown choosing which log levels are written to disk
-#: ui/qml/main.qml:811
+#: ui/qml/main.qml:861
 msgid "Store:"
 msgstr "Tallenna:"
 
 #. TRANSLATORS: dropdown choice, store warnings and errors only
-#: ui/qml/main.qml:816
+#: ui/qml/main.qml:866
 msgid "Warnings and errors"
 msgstr "Varoitukset ja virheet"
 
 #. TRANSLATORS: dropdown choice, store every log line
-#: ui/qml/main.qml:818
+#: ui/qml/main.qml:868
 msgid "Everything"
 msgstr "Kaikki"
 
 #. TRANSLATORS: dropdown choice, store errors only
-#: ui/qml/main.qml:820
+#: ui/qml/main.qml:870
 msgid "Errors only"
 msgstr "Vain virheet"
 
-#: ui/qml/main.qml:841
+#: ui/qml/main.qml:891
 msgid "Search the log"
 msgstr "Etsi lokista"
 
-#: ui/qml/main.qml:846
+#: ui/qml/main.qml:896
 msgid "{n} line"
 msgid_plural "{n} lines"
 msgstr[0] "{n} rivi"
 msgstr[1] "{n} riviä"
 
 #. TRANSLATORS: right-click menu item, copies the selected log text
-#: ui/qml/main.qml:896
+#: ui/qml/main.qml:946
 msgid "Copy"
 msgstr "Kopioi"
 
 #. TRANSLATORS: right-click menu item, selects the whole log view
-#: ui/qml/main.qml:902
+#: ui/qml/main.qml:952
 msgid "Select all"
 msgstr "Valitse kaikki"
 
-#: ui/qml/main.qml:919
+#: ui/qml/main.qml:969
 msgid "No lines match"
 msgstr "Ei osumia"
 
-#: ui/qml/main.qml:919
+#: ui/qml/main.qml:969
 msgid "Nothing logged yet"
 msgstr "Ei vielä lokimerkintöjä"
 
-#: ui/qml/main.qml:921
+#: ui/qml/main.qml:971
 msgid "No line since the sync daemon started contains “{term}”."
 msgstr ""
 "Yksikään rivi ei sisällä hakusanaa ”{term}” synkronointipalvelun "
 "käynnistyksen jälkeen."
 
-#: ui/qml/main.qml:922
+#: ui/qml/main.qml:972
 msgid "This shows what has happened since the sync daemon started."
 msgstr ""
 "Tässä näkyy, mitä synkronointipalvelun käynnistyksen jälkeen on tapahtunut."
 
-#: ui/qml/main.qml:954
+#: ui/qml/main.qml:1004
 msgid "Proton Drive sync client for KDE Plasma"
 msgstr "Proton Drive -synkronointiasiakas KDE Plasmalle"
 
-#: ui/qml/main.qml:962
+#: ui/qml/main.qml:1012
 msgid "Version:"
 msgstr "Versio:"
 
-#: ui/qml/main.qml:967
+#: ui/qml/main.qml:1017
 msgid "Update:"
 msgstr "Päivitys:"
 
-#: ui/qml/main.qml:976
+#: ui/qml/main.qml:1026
 msgid "Updating…"
 msgstr "Päivitetään…"
 
-#: ui/qml/main.qml:976
+#: ui/qml/main.qml:1026
 msgid "Update"
 msgstr "Päivitä"
 
-#: ui/qml/main.qml:983
+#: ui/qml/main.qml:1033
 msgid "Download page"
 msgstr "Lataussivu"
 
-#: ui/qml/main.qml:990
+#: ui/qml/main.qml:1040
 msgid "Check for updates once a day"
 msgstr "Tarkista päivitykset kerran päivässä"
 
-#: ui/qml/main.qml:996
+#: ui/qml/main.qml:1046
 msgid "Licence:"
 msgstr "Lisenssi:"
 
-#: ui/qml/main.qml:1000
+#: ui/qml/main.qml:1050
 msgid "Read the licence"
 msgstr "Lue lisenssi"
 
-#: ui/qml/main.qml:1007
+#: ui/qml/main.qml:1057
 msgid "Project:"
 msgstr "Projekti:"
 
-#: ui/qml/main.qml:1010
+#: ui/qml/main.qml:1060
 msgid "Source code"
 msgstr "Lähdekoodi"
 
-#: ui/qml/main.qml:1015
+#: ui/qml/main.qml:1065
 msgid "Report a bug"
 msgstr "Ilmoita virheestä"
 

@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kpdrive 0.3.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-25 18:09+0100\n"
+"POT-Creation-Date: 2026-12-04 23:33+0100\n"
 "PO-Revision-Date: 2026-09-25 20:32+0200\n"
 "Last-Translator: machine translation, needs review by a speaker\n"
 "Language-Team: tr\n"
@@ -33,7 +33,7 @@ msgid_plural "{n} items in sync"
 msgstr[0] "{n} öge eşitlemede"
 msgstr[1] "{n} öge eşitlemede"
 
-#: src/daemon.rs:246 src/daemon.rs:248 ui/qml/main.qml:476
+#: src/daemon.rs:246 src/daemon.rs:248 ui/qml/main.qml:503
 msgid "Open folder"
 msgstr "Klasörü aç"
 
@@ -41,7 +41,7 @@ msgstr "Klasörü aç"
 msgid "Account and logs…"
 msgstr "Hesap ve günlükler…"
 
-#: src/daemon.rs:265 ui/qml/main.qml:463
+#: src/daemon.rs:265 ui/qml/main.qml:490
 msgid "Sync now"
 msgstr "Şimdi eşitle"
 
@@ -137,48 +137,48 @@ msgid_plural "{n} hours ago"
 msgstr[0] "{n} saat önce"
 msgstr[1] "{n} saat önce"
 
-#: src/daemon.rs:965 ui/qml/main.qml:971
+#: src/daemon.rs:981 ui/qml/main.qml:1021
 msgid "kpdrive {version} is available"
 msgstr "kpdrive {version} kullanılabilir"
 
-#: src/daemon.rs:1015
+#: src/daemon.rs:1031
 msgid "Updated to kpdrive {version}"
 msgstr "kpdrive {version} sürümüne güncellendi"
 
-#: src/daemon.rs:1022
+#: src/daemon.rs:1038
 msgid "Could not update kpdrive: {reason}"
 msgstr "kpdrive güncellenemedi: {reason}"
 
-#: src/daemon.rs:1162 ui/src/bridge.rs:610 ui/src/bridge.rs:680
+#: src/daemon.rs:1178 ui/src/bridge.rs:638 ui/src/bridge.rs:708
 msgid "Backup failed: {reason}"
 msgstr "Yedekleme başarısız oldu: {reason}"
 
-#: src/daemon.rs:1324
+#: src/daemon.rs:1340
 msgid "Signed in again. Syncing resumed."
 msgstr "Yeniden oturum açıldı. Eşitleme sürdürüldü."
 
-#: src/daemon.rs:1339
+#: src/daemon.rs:1355
 msgid "Signed out. Sign in from the account window to resume syncing."
 msgstr ""
 "Oturum kapatıldı. Eşitlemeyi sürdürmek için hesap penceresinden oturum açın."
 
-#: src/daemon.rs:1451
+#: src/daemon.rs:1467
 msgid "Sync resumed"
 msgstr "Eşitleme sürdürüldü"
 
-#: src/daemon.rs:1468
+#: src/daemon.rs:1484
 msgid "{n} photo downloaded"
 msgid_plural "{n} photos downloaded"
 msgstr[0] "{n} fotoğraf indirildi"
 msgstr[1] "{n} fotoğraf indirildi"
 
-#: src/daemon.rs:1487
+#: src/daemon.rs:1503
 msgid "{n} photo uploaded to Proton Photos"
 msgid_plural "{n} photos uploaded to Proton Photos"
 msgstr[0] "{n} fotoğraf Proton Photos'a yüklendi"
 msgstr[1] "{n} fotoğraf Proton Photos'a yüklendi"
 
-#: src/i18n.rs:155 ui/qml/main.qml:394
+#: src/i18n.rs:155 ui/qml/main.qml:421
 msgid "Sign out"
 msgstr "Oturumu kapat"
 
@@ -191,7 +191,9 @@ msgstr[1] "{n} fotoğraf"
 #: src/main.rs:639
 msgid ""
 "Backups are off. Choose a backup folder in the Proton Drive window first."
-msgstr "Yedekleme kapalı. Önce Proton Drive penceresinden bir yedekleme klasörü seçin."
+msgstr ""
+"Yedekleme kapalı. Önce Proton Drive penceresinden bir yedekleme klasörü "
+"seçin."
 
 #: src/main.rs:655
 msgid "The backup holds nothing that is missing from {folder}."
@@ -219,7 +221,9 @@ msgstr "{file} dosyasının hangi sürümü geri yüklensin?"
 msgid ""
 "Replace {file} with that version? The file as it is now is kept in the "
 "backup. Otherwise the restored version is put beside it."
-msgstr "{file} bu sürümle değiştirilsin mi? Dosyanın şu anki hâli yedekte saklanır. Aksi takdirde geri yüklenen sürüm yanına konulur."
+msgstr ""
+"{file} bu sürümle değiştirilsin mi? Dosyanın şu anki hâli yedekte saklanır. "
+"Aksi takdirde geri yüklenen sürüm yanına konulur."
 
 #: src/main.rs:697
 msgid "Replace"
@@ -279,147 +283,164 @@ msgstr[1] ""
 "{folder} klasöründe halihazırda {n} öge var; eşitleme bunları Proton Drive "
 "ile birleştirecek."
 
-#: ui/src/bridge.rs:314
+#: ui/src/bridge.rs:333
 msgid "Starting…"
 msgstr "Başlatılıyor…"
 
-#: ui/src/bridge.rs:382
+#: ui/src/bridge.rs:402
 msgid "Confirm the code {code} in your browser"
 msgstr "Tarayıcınızda {code} kodunu onaylayın"
 
-#: ui/src/bridge.rs:396
+#: ui/src/bridge.rs:423
 msgid "Sign-in failed: {reason}"
 msgstr "Oturum açma başarısız oldu: {reason}"
 
-#: ui/src/bridge.rs:409
+#: ui/src/bridge.rs:436
 msgid "Signed out"
 msgstr "Oturum kapatıldı"
 
-#: ui/src/bridge.rs:412
+#: ui/src/bridge.rs:439
 msgid "Sign-out failed: {reason}"
 msgstr "Oturum kapatma başarısız oldu: {reason}"
 
-#: ui/src/bridge.rs:420
+#: ui/src/bridge.rs:447
 msgid "Removed {account}. Its files were left where they are."
 msgstr "{account} kaldırıldı. Dosyaları oldukları yerde bırakıldı."
 
-#: ui/src/bridge.rs:427
+#: ui/src/bridge.rs:454
 msgid "Cannot remove the account: {reason}"
 msgstr "Hesap kaldırılamıyor: {reason}"
 
-#: ui/src/bridge.rs:548
+#: ui/src/bridge.rs:576
 msgid "Cannot change the folder: {reason}"
 msgstr "Klasör değiştirilemiyor: {reason}"
 
-#: ui/src/bridge.rs:555
+#: ui/src/bridge.rs:583
 msgid "No sync folder yet. Run: kpdrive setup"
 msgstr "Henüz eşitleme klasörü yok. Şunu çalıştırın: kpdrive setup"
 
-#: ui/src/bridge.rs:559
+#: ui/src/bridge.rs:587
 msgid "Cannot create the ignore file: {reason}"
 msgstr "Yok sayma dosyası oluşturulamıyor: {reason}"
 
-#: ui/src/bridge.rs:609 ui/src/bridge.rs:666
+#: ui/src/bridge.rs:637 ui/src/bridge.rs:694
 msgid "Backing up…"
 msgstr "Yedekleniyor…"
 
 #. TRANSLATORS: {ago} is "just now" or "3 minutes ago"
-#: ui/src/bridge.rs:613
+#: ui/src/bridge.rs:641
 msgid "Backed up {ago}"
 msgstr "Yedeklendi: {ago}"
 
-#: ui/src/bridge.rs:614
+#: ui/src/bridge.rs:642
 msgid "Not backed up yet"
 msgstr "Henüz yedeklenmedi"
 
-#: ui/src/bridge.rs:631
+#: ui/src/bridge.rs:659
 msgid "No longer backing up. What is in {folder} stays there."
 msgstr "Artık yedeklenmiyor. {folder} içindekiler orada kalır."
 
-#: ui/src/bridge.rs:632 ui/src/bridge.rs:652 ui/src/bridge.rs:700
-#: ui/src/bridge.rs:771 ui/src/bridge.rs:798 ui/src/bridge.rs:812
-#: ui/src/bridge.rs:827 ui/src/bridge.rs:861 ui/src/bridge.rs:903
-#: ui/src/bridge.rs:916 ui/src/bridge.rs:934
+#: ui/src/bridge.rs:660 ui/src/bridge.rs:680 ui/src/bridge.rs:728
+#: ui/src/bridge.rs:742 ui/src/bridge.rs:756 ui/src/bridge.rs:830
+#: ui/src/bridge.rs:857 ui/src/bridge.rs:871 ui/src/bridge.rs:886
+#: ui/src/bridge.rs:920 ui/src/bridge.rs:962 ui/src/bridge.rs:975
+#: ui/src/bridge.rs:993
 msgid "Cannot save the setting: {reason}"
 msgstr "Ayar kaydedilemiyor: {reason}"
 
-#: ui/src/bridge.rs:636
+#: ui/src/bridge.rs:664
 msgid "The sync folders will be backed up there every hour"
 msgstr "Eşitleme klasörleri her saat oraya yedeklenecek"
 
-#: ui/src/bridge.rs:673
+#: ui/src/bridge.rs:701
 msgid "Backup finished"
 msgstr "Yedekleme tamamlandı"
 
-#: ui/src/bridge.rs:674
+#: ui/src/bridge.rs:702
 msgid "Backup finished, but {n} file could not be read"
 msgid_plural "Backup finished, but {n} files could not be read"
 msgstr[0] "Yedekleme tamamlandı ancak {n} dosya okunamadı"
 msgstr[1] "Yedekleme tamamlandı ancak {n} dosya okunamadı"
 
-#: ui/src/bridge.rs:677
+#: ui/src/bridge.rs:705
 msgid "A backup is already running"
 msgstr "Zaten bir yedekleme çalışıyor"
 
-#: ui/src/bridge.rs:717
+#: ui/src/bridge.rs:748
+msgid "Autostart enabled and sync daemon started"
+msgstr "Otomatik başlatma etkinleştirildi ve eşitleme arka plan hizmeti başlatıldı"
+
+#: ui/src/bridge.rs:749
+msgid "Autostart enabled"
+msgstr "Otomatik başlatma etkinleştirildi"
+
+#: ui/src/bridge.rs:750
+msgid "Autostart enabled, but could not start the sync daemon: {reason}"
+msgstr "Otomatik başlatma etkinleştirildi ancak eşitleme arka plan hizmeti başlatılamadı: {reason}"
+
+#: ui/src/bridge.rs:761
+msgid "Autostart disabled"
+msgstr "Otomatik başlatma devre dışı bırakıldı"
+
+#: ui/src/bridge.rs:776
 msgid "Checking the account…"
 msgstr "Hesap denetleniyor…"
 
-#: ui/src/bridge.rs:723
+#: ui/src/bridge.rs:782
 msgid "Opening the browser…"
 msgstr "Tarayıcı açılıyor…"
 
-#: ui/src/bridge.rs:730
+#: ui/src/bridge.rs:789
 msgid "Signing out…"
 msgstr "Oturum kapatılıyor…"
 
-#: ui/src/bridge.rs:737
+#: ui/src/bridge.rs:796
 msgid "Removing the account…"
 msgstr "Hesap kaldırılıyor…"
 
-#: ui/src/bridge.rs:763
+#: ui/src/bridge.rs:822
 msgid "Cannot read the log: {reason}"
 msgstr "Günlük okunamıyor: {reason}"
 
-#: ui/src/bridge.rs:779
+#: ui/src/bridge.rs:838
 msgid "Proton Photos will be downloaded with the next sync"
 msgstr "Proton Photos, sonraki eşitlemeyle indirilecek"
 
-#: ui/src/bridge.rs:780
+#: ui/src/bridge.rs:839
 msgid "Proton Photos will be left alone"
 msgstr "Proton Photos'a dokunulmayacak"
 
-#: ui/src/bridge.rs:804
+#: ui/src/bridge.rs:863
 msgid "Photos put in that folder will be uploaded to Proton Photos"
 msgstr "O klasöre konan fotoğraflar Proton Photos'a yüklenecek"
 
-#: ui/src/bridge.rs:805
+#: ui/src/bridge.rs:864
 msgid "No longer uploading photos"
 msgstr "Artık fotoğraf yüklenmiyor"
 
-#: ui/src/bridge.rs:897
+#: ui/src/bridge.rs:956
 msgid "Photos will be downloaded into that folder from the next pass"
 msgstr "Fotoğraflar, sonraki eşitlemeden itibaren o klasöre indirilecek"
 
-#: ui/src/bridge.rs:921
+#: ui/src/bridge.rs:980
 msgid "Storing everything from now on"
 msgstr "Bundan sonra her şey saklanacak"
 
-#: ui/src/bridge.rs:922
+#: ui/src/bridge.rs:981
 msgid "Storing warnings and errors from now on"
 msgstr "Bundan sonra uyarılar ve hatalar saklanacak"
 
-#: ui/src/bridge.rs:923
+#: ui/src/bridge.rs:982
 msgid "Storing errors from now on"
 msgstr "Bundan sonra yalnızca hatalar saklanacak"
 
-#: ui/src/bridge.rs:939
+#: ui/src/bridge.rs:998
 msgid "removed {n} log file older than {days} days"
 msgid_plural "removed {n} log files older than {days} days"
 msgstr[0] "{days} günden eski {n} günlük dosyası kaldırıldı"
 msgstr[1] "{days} günden eski {n} günlük dosyası kaldırıldı"
 
-#: ui/src/bridge.rs:940
+#: ui/src/bridge.rs:999
 msgid "Cannot prune the log: {reason}"
 msgstr "Günlük temizlenemiyor: {reason}"
 
@@ -467,144 +488,162 @@ msgstr "Hesabı kaldır"
 msgid "Cancel"
 msgstr "İptal"
 
-#: ui/qml/main.qml:137
+#: ui/qml/main.qml:112
+msgid "Start Proton Drive automatically?"
+msgstr "Proton Drive otomatik olarak başlatılsın mı?"
+
+#: ui/qml/main.qml:113
+msgid ""
+"Autostart is not enabled yet. Would you like the sync daemon to start "
+"automatically when you log in?"
+msgstr "Otomatik başlatma henüz etkin değil. Oturum açtığınızda eşitleme arka plan hizmetinin otomatik olarak başlamasını ister misiniz?"
+
+#: ui/qml/main.qml:117
+msgid "Enable autostart"
+msgstr "Otomatik başlatmayı etkinleştir"
+
+#: ui/qml/main.qml:125
+msgid "Not now"
+msgstr "Şimdi değil"
+
+#: ui/qml/main.qml:162
 msgid "Opened {what}"
 msgstr "{what} açıldı"
 
-#: ui/qml/main.qml:139
+#: ui/qml/main.qml:164
 msgid "Could not open {what} ({url})"
 msgstr "{what} açılamadı ({url})"
 
-#: ui/qml/main.qml:230 ui/qml/main.qml:232
+#: ui/qml/main.qml:255 ui/qml/main.qml:257
 msgid "Add account"
 msgstr "Hesap ekle"
 
-#: ui/qml/main.qml:244
+#: ui/qml/main.qml:269
 msgid "Account & activity"
 msgstr "Hesap ve etkinlik"
 
-#: ui/qml/main.qml:245
+#: ui/qml/main.qml:270
 msgid "Settings"
 msgstr "Ayarlar"
 
-#: ui/qml/main.qml:246 ui/qml/main.qml:793
+#: ui/qml/main.qml:271 ui/qml/main.qml:843
 msgid "Logs"
 msgstr "Günlükler"
 
-#: ui/qml/main.qml:247
+#: ui/qml/main.qml:272
 msgid "About"
 msgstr "Hakkında"
 
-#: ui/qml/main.qml:327
+#: ui/qml/main.qml:354
 msgid "Not signed in"
 msgstr "Oturum açılmadı"
 
-#: ui/qml/main.qml:334
+#: ui/qml/main.qml:361
 msgid "Signed in to Proton Drive"
 msgstr "Proton Drive'da oturum açıldı"
 
-#: ui/qml/main.qml:336
+#: ui/qml/main.qml:363
 msgid "Signed out. Sign in again to resume syncing this account."
 msgstr ""
 "Oturum kapatıldı. Bu hesabı eşitlemeyi sürdürmek için yeniden oturum açın."
 
-#: ui/qml/main.qml:337
+#: ui/qml/main.qml:364
 msgid "Sign in to sync this computer with Proton Drive."
 msgstr "Bu bilgisayarı Proton Drive ile eşitlemek için oturum açın."
 
-#: ui/qml/main.qml:354
+#: ui/qml/main.qml:381
 msgid "Storage:"
 msgstr "Depolama:"
 
-#: ui/qml/main.qml:383
+#: ui/qml/main.qml:410
 msgid "{used} of {total} used"
 msgstr "{used} / {total} kullanıldı"
 
-#: ui/qml/main.qml:391 ui/qml/main.qml:496
+#: ui/qml/main.qml:418 ui/qml/main.qml:523
 msgid "Account:"
 msgstr "Hesap:"
 
-#: ui/qml/main.qml:394
+#: ui/qml/main.qml:421
 msgid "Sign in"
 msgstr "Oturum aç"
 
 #. TRANSLATORS: button that reloads the account details from Proton
-#: ui/qml/main.qml:401
+#: ui/qml/main.qml:428
 msgid "Refresh"
 msgstr "Yenile"
 
-#: ui/qml/main.qml:408
+#: ui/qml/main.qml:435
 msgid "Remove account…"
 msgstr "Hesabı kaldır…"
 
-#: ui/qml/main.qml:417
+#: ui/qml/main.qml:444
 msgid "On the web:"
 msgstr "Web'de:"
 
-#: ui/qml/main.qml:420
+#: ui/qml/main.qml:447
 msgid "Drive on the web"
 msgstr "Web'de Drive"
 
-#: ui/qml/main.qml:425
+#: ui/qml/main.qml:452
 msgid "Proton account"
 msgstr "Proton hesabı"
 
-#: ui/qml/main.qml:433
+#: ui/qml/main.qml:460
 msgid "Activity"
 msgstr "Etkinlik"
 
-#: ui/qml/main.qml:440
+#: ui/qml/main.qml:467
 msgid "Sync:"
 msgstr "Eşitleme:"
 
-#: ui/qml/main.qml:471
+#: ui/qml/main.qml:498
 msgid "Resume"
 msgstr "Sürdür"
 
-#: ui/qml/main.qml:471
+#: ui/qml/main.qml:498
 msgid "Pause"
 msgstr "Duraklat"
 
-#: ui/qml/main.qml:504
+#: ui/qml/main.qml:531
 msgid "Files"
 msgstr "Dosyalar"
 
-#: ui/qml/main.qml:508
+#: ui/qml/main.qml:535
 msgid "Sync folder:"
 msgstr "Eşitleme klasörü:"
 
-#: ui/qml/main.qml:512
+#: ui/qml/main.qml:539
 msgid "nowhere yet"
 msgstr "henüz hiçbir yere"
 
 #. TRANSLATORS: button that opens a folder picker to sync somewhere else
-#: ui/qml/main.qml:518 ui/qml/main.qml:565 ui/qml/main.qml:608
-#: ui/qml/main.qml:748
+#: ui/qml/main.qml:545 ui/qml/main.qml:592 ui/qml/main.qml:635
+#: ui/qml/main.qml:775
 msgid "Change…"
 msgstr "Değiştir…"
 
-#: ui/qml/main.qml:525
+#: ui/qml/main.qml:552
 msgid "Ignored paths:"
 msgstr "Yok sayılan yollar:"
 
 #. TRANSLATORS: button that opens .protonignore, the list of paths sync leaves alone
-#: ui/qml/main.qml:527
+#: ui/qml/main.qml:554
 msgid "Ignore file…"
 msgstr "Yok sayma dosyası…"
 
-#: ui/qml/main.qml:534
+#: ui/qml/main.qml:561
 msgid "Photos"
 msgstr "Fotoğraflar"
 
-#: ui/qml/main.qml:538
+#: ui/qml/main.qml:565
 msgid "Download:"
 msgstr "İndirme:"
 
-#: ui/qml/main.qml:542
+#: ui/qml/main.qml:569
 msgid "Also download Proton Photos"
 msgstr "Proton Photos'u da indir"
 
-#: ui/qml/main.qml:548
+#: ui/qml/main.qml:575
 msgid ""
 "Your timeline is copied here every half hour. Nothing in Proton Photos is "
 "changed or deleted by it."
@@ -612,23 +651,23 @@ msgstr ""
 "Zaman tüneliniz her yarım saatte bir buraya kopyalanır. Bu işlem Proton "
 "Photos'taki hiçbir şeyi değiştirmez veya silmez."
 
-#: ui/qml/main.qml:556
+#: ui/qml/main.qml:583
 msgid "Download folder:"
 msgstr "İndirme klasörü:"
 
-#: ui/qml/main.qml:560
+#: ui/qml/main.qml:587
 msgid "your Pictures folder"
 msgstr "Resimler klasörünüz"
 
-#: ui/qml/main.qml:572
+#: ui/qml/main.qml:599
 msgid "Upload:"
 msgstr "Yükleme:"
 
-#: ui/qml/main.qml:576
+#: ui/qml/main.qml:603
 msgid "Upload photos from a folder"
 msgstr "Bir klasörden fotoğraf yükle"
 
-#: ui/qml/main.qml:590
+#: ui/qml/main.qml:617
 msgid ""
 "Photos and videos put in this folder go up to Proton Photos within a minute, "
 "then leave the folder. Anything that cannot be uploaded stays."
@@ -636,31 +675,31 @@ msgstr ""
 "Bu klasöre konan fotoğraflar ve videolar bir dakika içinde Proton Photos'a "
 "yüklenir, ardından klasörden kaldırılır. Yüklenemeyen her şey yerinde kalır."
 
-#: ui/qml/main.qml:598
+#: ui/qml/main.qml:625
 msgid "Upload folder:"
 msgstr "Yükleme klasörü:"
 
-#: ui/qml/main.qml:615
+#: ui/qml/main.qml:642
 msgid "After upload:"
 msgstr "Yüklemeden sonra:"
 
-#: ui/qml/main.qml:617
+#: ui/qml/main.qml:644
 msgid "Delete instead of moving to the trash"
 msgstr "Çöp kutusuna taşımak yerine sil"
 
-#: ui/qml/main.qml:624
+#: ui/qml/main.qml:651
 msgid "Network"
 msgstr "Ağ"
 
-#: ui/qml/main.qml:628 ui/qml/main.qml:673
+#: ui/qml/main.qml:655 ui/qml/main.qml:700
 msgid "Pause while on:"
 msgstr "Şu durumda duraklat:"
 
-#: ui/qml/main.qml:648
+#: ui/qml/main.qml:675
 msgid "{network} (connected)"
 msgstr "{network} (bağlı)"
 
-#: ui/qml/main.qml:659
+#: ui/qml/main.qml:686
 msgid ""
 "Syncing pauses while any ticked network is connected, such as a phone's "
 "hotspot. A sync already under way finishes first."
@@ -669,31 +708,31 @@ msgstr ""
 "bağlıyken eşitleme duraklar. Zaten sürmekte olan bir eşitleme önce "
 "tamamlanır."
 
-#: ui/qml/main.qml:660
+#: ui/qml/main.qml:687
 msgid "NetworkManager lists no networks to choose from."
 msgstr "NetworkManager, seçilebilecek hiçbir ağ listelemiyor."
 
-#: ui/qml/main.qml:669
+#: ui/qml/main.qml:696
 msgid "Power"
 msgstr "Güç"
 
-#: ui/qml/main.qml:679
+#: ui/qml/main.qml:706
 msgid "AC power"
 msgstr "AC güç"
 
-#: ui/qml/main.qml:680
+#: ui/qml/main.qml:707
 msgid "Battery"
 msgstr "Pil"
 
-#: ui/qml/main.qml:681
+#: ui/qml/main.qml:708
 msgid "Low battery"
 msgstr "Düşük pil"
 
-#: ui/qml/main.qml:689
+#: ui/qml/main.qml:716
 msgid "{power} (now)"
 msgstr "{power} (şu anda)"
 
-#: ui/qml/main.qml:699
+#: ui/qml/main.qml:726
 msgid ""
 "Low battery is the level set in the system's power management settings. A "
 "sync already under way finishes first."
@@ -701,161 +740,181 @@ msgstr ""
 "Düşük pil, sistemin güç yönetimi ayarlarında belirlenen düzeydir. Zaten "
 "sürmekte olan bir eşitleme önce tamamlanır."
 
-#: ui/qml/main.qml:708
+#: ui/qml/main.qml:735
 msgid "Backup"
 msgstr "Yedekleme"
 
-#: ui/qml/main.qml:712
+#: ui/qml/main.qml:739
 msgid "Back up:"
 msgstr "Yedekle:"
 
-#: ui/qml/main.qml:716
+#: ui/qml/main.qml:743
 msgid "Keep a backup of the sync folders"
 msgstr "Eşitleme klasörlerinin yedeğini tut"
 
-#: ui/qml/main.qml:730
+#: ui/qml/main.qml:757
 msgid ""
 "Every hour, the files that were changed or deleted since are set aside in "
 "the backup folder, where they can be brought back from. Pick a folder "
 "outside the sync folders, on another disk if you can."
-msgstr "Her saat, o zamandan beri değiştirilen veya silinen dosyalar geri yüklenebilecekleri yedekleme klasörüne ayrılır. Eşitleme klasörlerinin dışında, mümkünse başka bir diskte bir klasör seçin."
+msgstr ""
+"Her saat, o zamandan beri değiştirilen veya silinen dosyalar geri "
+"yüklenebilecekleri yedekleme klasörüne ayrılır. Eşitleme klasörlerinin "
+"dışında, mümkünse başka bir diskte bir klasör seçin."
 
-#: ui/qml/main.qml:738
+#: ui/qml/main.qml:765
 msgid "Backup folder:"
 msgstr "Yedekleme klasörü:"
 
-#: ui/qml/main.qml:755
+#: ui/qml/main.qml:782
 msgid "Keep old versions for:"
 msgstr "Eski sürümleri saklama süresi:"
 
 #. TRANSLATORS: after the number in "Keep old versions for: [14] days"
 #. TRANSLATORS: after the number in "Keep logs for: [30] days"
-#: ui/qml/main.qml:765 ui/qml/main.qml:806
+#: ui/qml/main.qml:792 ui/qml/main.qml:856
 msgid "days"
 msgstr "gün"
 
-#: ui/qml/main.qml:769
+#: ui/qml/main.qml:796
 msgid "This account:"
 msgstr "Bu hesap:"
 
-#: ui/qml/main.qml:779
+#: ui/qml/main.qml:806
 msgid "Back up now"
 msgstr "Şimdi yedekle"
 
-#: ui/qml/main.qml:785
+#: ui/qml/main.qml:812
 msgid "Open"
 msgstr "Aç"
 
-#: ui/qml/main.qml:787
+#: ui/qml/main.qml:814
 msgid "the backup folder"
 msgstr "yedekleme klasörü"
 
-#: ui/qml/main.qml:797
+#: ui/qml/main.qml:820
+msgid "Startup"
+msgstr "Başlangıç"
+
+#: ui/qml/main.qml:824
+msgid "Autostart:"
+msgstr "Otomatik başlatma:"
+
+#: ui/qml/main.qml:828
+msgid "Start the sync daemon automatically when you log in"
+msgstr "Oturum açıldığında eşitleme arka plan hizmetini otomatik olarak başlat"
+
+#: ui/qml/main.qml:834
+msgid ""
+"Runs kpdrive in the background with a tray icon so your files stay in sync."
+msgstr "Dosyalarınızın eşitli kalması için kpdrive’ı arka planda sistem tepsisi simgesiyle çalıştırır."
+
+#: ui/qml/main.qml:847
 msgid "Keep logs for:"
 msgstr "Günlük saklama süresi:"
 
 #. TRANSLATORS: label before a dropdown choosing which log levels are written to disk
-#: ui/qml/main.qml:811
+#: ui/qml/main.qml:861
 msgid "Store:"
 msgstr "Kaydedilecekler:"
 
 #. TRANSLATORS: dropdown choice, store warnings and errors only
-#: ui/qml/main.qml:816
+#: ui/qml/main.qml:866
 msgid "Warnings and errors"
 msgstr "Uyarılar ve hatalar"
 
 #. TRANSLATORS: dropdown choice, store every log line
-#: ui/qml/main.qml:818
+#: ui/qml/main.qml:868
 msgid "Everything"
 msgstr "Her şey"
 
 #. TRANSLATORS: dropdown choice, store errors only
-#: ui/qml/main.qml:820
+#: ui/qml/main.qml:870
 msgid "Errors only"
 msgstr "Yalnızca hatalar"
 
-#: ui/qml/main.qml:841
+#: ui/qml/main.qml:891
 msgid "Search the log"
 msgstr "Günlükte ara"
 
-#: ui/qml/main.qml:846
+#: ui/qml/main.qml:896
 msgid "{n} line"
 msgid_plural "{n} lines"
 msgstr[0] "{n} satır"
 msgstr[1] "{n} satır"
 
 #. TRANSLATORS: right-click menu item, copies the selected log text
-#: ui/qml/main.qml:896
+#: ui/qml/main.qml:946
 msgid "Copy"
 msgstr "Kopyala"
 
 #. TRANSLATORS: right-click menu item, selects the whole log view
-#: ui/qml/main.qml:902
+#: ui/qml/main.qml:952
 msgid "Select all"
 msgstr "Tümünü seç"
 
-#: ui/qml/main.qml:919
+#: ui/qml/main.qml:969
 msgid "No lines match"
 msgstr "Eşleşen satır yok"
 
-#: ui/qml/main.qml:919
+#: ui/qml/main.qml:969
 msgid "Nothing logged yet"
 msgstr "Henüz günlüğe bir şey yazılmadı"
 
-#: ui/qml/main.qml:921
+#: ui/qml/main.qml:971
 msgid "No line since the sync daemon started contains “{term}”."
 msgstr ""
 "Eşitleme hizmeti başladığından beri hiçbir satır şunu içermiyor: “{term}”."
 
-#: ui/qml/main.qml:922
+#: ui/qml/main.qml:972
 msgid "This shows what has happened since the sync daemon started."
 msgstr "Burada, eşitleme hizmeti başladığından beri neler olduğu gösterilir."
 
-#: ui/qml/main.qml:954
+#: ui/qml/main.qml:1004
 msgid "Proton Drive sync client for KDE Plasma"
 msgstr "KDE Plasma için Proton Drive eşitleme istemcisi"
 
-#: ui/qml/main.qml:962
+#: ui/qml/main.qml:1012
 msgid "Version:"
 msgstr "Sürüm:"
 
-#: ui/qml/main.qml:967
+#: ui/qml/main.qml:1017
 msgid "Update:"
 msgstr "Güncelleme:"
 
-#: ui/qml/main.qml:976
+#: ui/qml/main.qml:1026
 msgid "Updating…"
 msgstr "Güncelleniyor…"
 
-#: ui/qml/main.qml:976
+#: ui/qml/main.qml:1026
 msgid "Update"
 msgstr "Güncelle"
 
-#: ui/qml/main.qml:983
+#: ui/qml/main.qml:1033
 msgid "Download page"
 msgstr "İndirme sayfası"
 
-#: ui/qml/main.qml:990
+#: ui/qml/main.qml:1040
 msgid "Check for updates once a day"
 msgstr "Günde bir kez güncellemeleri denetle"
 
-#: ui/qml/main.qml:996
+#: ui/qml/main.qml:1046
 msgid "Licence:"
 msgstr "Lisans:"
 
-#: ui/qml/main.qml:1000
+#: ui/qml/main.qml:1050
 msgid "Read the licence"
 msgstr "Lisansı oku"
 
-#: ui/qml/main.qml:1007
+#: ui/qml/main.qml:1057
 msgid "Project:"
 msgstr "Proje:"
 
-#: ui/qml/main.qml:1010
+#: ui/qml/main.qml:1060
 msgid "Source code"
 msgstr "Kaynak kodu"
 
-#: ui/qml/main.qml:1015
+#: ui/qml/main.qml:1065
 msgid "Report a bug"
 msgstr "Hata bildir"
 

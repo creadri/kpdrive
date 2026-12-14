@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kpdrive 0.3.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-25 18:09+0100\n"
+"POT-Creation-Date: 2026-12-04 23:33+0100\n"
 "PO-Revision-Date: 2026-09-25 20:32+0200\n"
 "Last-Translator: machine translation, needs review by a speaker\n"
 "Language-Team: el\n"
@@ -33,7 +33,7 @@ msgid_plural "{n} items in sync"
 msgstr[0] "{n} αντικείμενο σε συγχρονισμό"
 msgstr[1] "{n} αντικείμενα σε συγχρονισμό"
 
-#: src/daemon.rs:246 src/daemon.rs:248 ui/qml/main.qml:476
+#: src/daemon.rs:246 src/daemon.rs:248 ui/qml/main.qml:503
 msgid "Open folder"
 msgstr "Άνοιγμα φακέλου"
 
@@ -41,7 +41,7 @@ msgstr "Άνοιγμα φακέλου"
 msgid "Account and logs…"
 msgstr "Λογαριασμός και καταγραφές…"
 
-#: src/daemon.rs:265 ui/qml/main.qml:463
+#: src/daemon.rs:265 ui/qml/main.qml:490
 msgid "Sync now"
 msgstr "Συγχρονισμός τώρα"
 
@@ -139,49 +139,49 @@ msgid_plural "{n} hours ago"
 msgstr[0] "πριν από {n} ώρα"
 msgstr[1] "πριν από {n} ώρες"
 
-#: src/daemon.rs:965 ui/qml/main.qml:971
+#: src/daemon.rs:981 ui/qml/main.qml:1021
 msgid "kpdrive {version} is available"
 msgstr "Το kpdrive {version} είναι διαθέσιμο"
 
-#: src/daemon.rs:1015
+#: src/daemon.rs:1031
 msgid "Updated to kpdrive {version}"
 msgstr "Ενημερώθηκε στο kpdrive {version}"
 
-#: src/daemon.rs:1022
+#: src/daemon.rs:1038
 msgid "Could not update kpdrive: {reason}"
 msgstr "Αδυναμία ενημέρωσης του kpdrive: {reason}"
 
-#: src/daemon.rs:1162 ui/src/bridge.rs:610 ui/src/bridge.rs:680
+#: src/daemon.rs:1178 ui/src/bridge.rs:638 ui/src/bridge.rs:708
 msgid "Backup failed: {reason}"
 msgstr "Η δημιουργία αντιγράφου ασφαλείας απέτυχε: {reason}"
 
-#: src/daemon.rs:1324
+#: src/daemon.rs:1340
 msgid "Signed in again. Syncing resumed."
 msgstr "Συνδεθήκατε ξανά. Ο συγχρονισμός συνεχίστηκε."
 
-#: src/daemon.rs:1339
+#: src/daemon.rs:1355
 msgid "Signed out. Sign in from the account window to resume syncing."
 msgstr ""
 "Αποσυνδεθήκατε. Συνδεθείτε από το παράθυρο λογαριασμού για να συνεχιστεί ο "
 "συγχρονισμός."
 
-#: src/daemon.rs:1451
+#: src/daemon.rs:1467
 msgid "Sync resumed"
 msgstr "Ο συγχρονισμός συνεχίστηκε"
 
-#: src/daemon.rs:1468
+#: src/daemon.rs:1484
 msgid "{n} photo downloaded"
 msgid_plural "{n} photos downloaded"
 msgstr[0] "Λήψη {n} φωτογραφίας"
 msgstr[1] "Λήψη {n} φωτογραφιών"
 
-#: src/daemon.rs:1487
+#: src/daemon.rs:1503
 msgid "{n} photo uploaded to Proton Photos"
 msgid_plural "{n} photos uploaded to Proton Photos"
 msgstr[0] "Αποστολή {n} φωτογραφίας στο Proton Photos"
 msgstr[1] "Αποστολή {n} φωτογραφιών στο Proton Photos"
 
-#: src/i18n.rs:155 ui/qml/main.qml:394
+#: src/i18n.rs:155 ui/qml/main.qml:421
 msgid "Sign out"
 msgstr "Αποσύνδεση"
 
@@ -194,11 +194,15 @@ msgstr[1] "{n} φωτογραφίες"
 #: src/main.rs:639
 msgid ""
 "Backups are off. Choose a backup folder in the Proton Drive window first."
-msgstr "Τα αντίγραφα ασφαλείας είναι απενεργοποιημένα. Επιλέξτε πρώτα έναν φάκελο αντιγράφων ασφαλείας στο παράθυρο του Proton Drive."
+msgstr ""
+"Τα αντίγραφα ασφαλείας είναι απενεργοποιημένα. Επιλέξτε πρώτα έναν φάκελο "
+"αντιγράφων ασφαλείας στο παράθυρο του Proton Drive."
 
 #: src/main.rs:655
 msgid "The backup holds nothing that is missing from {folder}."
-msgstr "Το αντίγραφο ασφαλείας δεν περιέχει τίποτα που να λείπει από τον φάκελο {folder}."
+msgstr ""
+"Το αντίγραφο ασφαλείας δεν περιέχει τίποτα που να λείπει από τον φάκελο "
+"{folder}."
 
 #: src/main.rs:659
 msgid "Bring back the {n} file deleted from {folder}?"
@@ -222,7 +226,10 @@ msgstr "Ποια έκδοση του {file} να επαναφερθεί;"
 msgid ""
 "Replace {file} with that version? The file as it is now is kept in the "
 "backup. Otherwise the restored version is put beside it."
-msgstr "Αντικατάσταση του {file} με αυτή την έκδοση; Το τρέχον αρχείο διατηρείται στο αντίγραφο ασφαλείας. Διαφορετικά, η επαναφερμένη έκδοση τοποθετείται δίπλα του."
+msgstr ""
+"Αντικατάσταση του {file} με αυτή την έκδοση; Το τρέχον αρχείο διατηρείται "
+"στο αντίγραφο ασφαλείας. Διαφορετικά, η επαναφερμένη έκδοση τοποθετείται "
+"δίπλα του."
 
 #: src/main.rs:697
 msgid "Replace"
@@ -282,151 +289,174 @@ msgstr[1] ""
 "Ο φάκελος {folder} περιέχει ήδη {n} αντικείμενα, τα οποία ο συγχρονισμός θα "
 "συγχωνεύσει με το Proton Drive."
 
-#: ui/src/bridge.rs:314
+#: ui/src/bridge.rs:333
 msgid "Starting…"
 msgstr "Έναρξη…"
 
-#: ui/src/bridge.rs:382
+#: ui/src/bridge.rs:402
 msgid "Confirm the code {code} in your browser"
 msgstr "Επιβεβαιώστε τον κωδικό {code} στο πρόγραμμα περιήγησης"
 
-#: ui/src/bridge.rs:396
+#: ui/src/bridge.rs:423
 msgid "Sign-in failed: {reason}"
 msgstr "Η σύνδεση απέτυχε: {reason}"
 
-#: ui/src/bridge.rs:409
+#: ui/src/bridge.rs:436
 msgid "Signed out"
 msgstr "Αποσυνδεθήκατε"
 
-#: ui/src/bridge.rs:412
+#: ui/src/bridge.rs:439
 msgid "Sign-out failed: {reason}"
 msgstr "Η αποσύνδεση απέτυχε: {reason}"
 
-#: ui/src/bridge.rs:420
+#: ui/src/bridge.rs:447
 msgid "Removed {account}. Its files were left where they are."
 msgstr ""
 "Ο λογαριασμός {account} αφαιρέθηκε. Τα αρχεία του έμειναν εκεί που είναι."
 
-#: ui/src/bridge.rs:427
+#: ui/src/bridge.rs:454
 msgid "Cannot remove the account: {reason}"
 msgstr "Αδυναμία αφαίρεσης του λογαριασμού: {reason}"
 
-#: ui/src/bridge.rs:548
+#: ui/src/bridge.rs:576
 msgid "Cannot change the folder: {reason}"
 msgstr "Αδυναμία αλλαγής του φακέλου: {reason}"
 
-#: ui/src/bridge.rs:555
+#: ui/src/bridge.rs:583
 msgid "No sync folder yet. Run: kpdrive setup"
 msgstr "Δεν έχει οριστεί ακόμη φάκελος συγχρονισμού. Εκτελέστε: kpdrive setup"
 
-#: ui/src/bridge.rs:559
+#: ui/src/bridge.rs:587
 msgid "Cannot create the ignore file: {reason}"
 msgstr "Αδυναμία δημιουργίας του αρχείου παράβλεψης: {reason}"
 
-#: ui/src/bridge.rs:609 ui/src/bridge.rs:666
+#: ui/src/bridge.rs:637 ui/src/bridge.rs:694
 msgid "Backing up…"
 msgstr "Δημιουργία αντιγράφου ασφαλείας…"
 
 #. TRANSLATORS: {ago} is "just now" or "3 minutes ago"
-#: ui/src/bridge.rs:613
+#: ui/src/bridge.rs:641
 msgid "Backed up {ago}"
 msgstr "Αντίγραφο ασφαλείας {ago}"
 
-#: ui/src/bridge.rs:614
+#: ui/src/bridge.rs:642
 msgid "Not backed up yet"
 msgstr "Δεν έχει γίνει ακόμα αντίγραφο ασφαλείας"
 
-#: ui/src/bridge.rs:631
+#: ui/src/bridge.rs:659
 msgid "No longer backing up. What is in {folder} stays there."
-msgstr "Η δημιουργία αντιγράφων ασφαλείας σταμάτησε. Ό,τι υπάρχει στον φάκελο {folder} παραμένει εκεί."
+msgstr ""
+"Η δημιουργία αντιγράφων ασφαλείας σταμάτησε. Ό,τι υπάρχει στον φάκελο "
+"{folder} παραμένει εκεί."
 
-#: ui/src/bridge.rs:632 ui/src/bridge.rs:652 ui/src/bridge.rs:700
-#: ui/src/bridge.rs:771 ui/src/bridge.rs:798 ui/src/bridge.rs:812
-#: ui/src/bridge.rs:827 ui/src/bridge.rs:861 ui/src/bridge.rs:903
-#: ui/src/bridge.rs:916 ui/src/bridge.rs:934
+#: ui/src/bridge.rs:660 ui/src/bridge.rs:680 ui/src/bridge.rs:728
+#: ui/src/bridge.rs:742 ui/src/bridge.rs:756 ui/src/bridge.rs:830
+#: ui/src/bridge.rs:857 ui/src/bridge.rs:871 ui/src/bridge.rs:886
+#: ui/src/bridge.rs:920 ui/src/bridge.rs:962 ui/src/bridge.rs:975
+#: ui/src/bridge.rs:993
 msgid "Cannot save the setting: {reason}"
 msgstr "Αδυναμία αποθήκευσης της ρύθμισης: {reason}"
 
-#: ui/src/bridge.rs:636
+#: ui/src/bridge.rs:664
 msgid "The sync folders will be backed up there every hour"
 msgstr "Οι φάκελοι συγχρονισμού θα αντιγράφονται εκεί κάθε ώρα"
 
-#: ui/src/bridge.rs:673
+#: ui/src/bridge.rs:701
 msgid "Backup finished"
 msgstr "Η δημιουργία αντιγράφου ασφαλείας ολοκληρώθηκε"
 
-#: ui/src/bridge.rs:674
+#: ui/src/bridge.rs:702
 msgid "Backup finished, but {n} file could not be read"
 msgid_plural "Backup finished, but {n} files could not be read"
-msgstr[0] "Η δημιουργία αντιγράφου ασφαλείας ολοκληρώθηκε, αλλά δεν ήταν δυνατή η ανάγνωση {n} αρχείου"
-msgstr[1] "Η δημιουργία αντιγράφου ασφαλείας ολοκληρώθηκε, αλλά δεν ήταν δυνατή η ανάγνωση {n} αρχείων"
+msgstr[0] ""
+"Η δημιουργία αντιγράφου ασφαλείας ολοκληρώθηκε, αλλά δεν ήταν δυνατή η "
+"ανάγνωση {n} αρχείου"
+msgstr[1] ""
+"Η δημιουργία αντιγράφου ασφαλείας ολοκληρώθηκε, αλλά δεν ήταν δυνατή η "
+"ανάγνωση {n} αρχείων"
 
-#: ui/src/bridge.rs:677
+#: ui/src/bridge.rs:705
 msgid "A backup is already running"
 msgstr "Εκτελείται ήδη δημιουργία αντιγράφου ασφαλείας"
 
-#: ui/src/bridge.rs:717
+#: ui/src/bridge.rs:748
+msgid "Autostart enabled and sync daemon started"
+msgstr "Η αυτόματη εκκίνηση ενεργοποιήθηκε και η υπηρεσία συγχρονισμού ξεκίνησε"
+
+#: ui/src/bridge.rs:749
+msgid "Autostart enabled"
+msgstr "Η αυτόματη εκκίνηση ενεργοποιήθηκε"
+
+#: ui/src/bridge.rs:750
+msgid "Autostart enabled, but could not start the sync daemon: {reason}"
+msgstr "Η αυτόματη εκκίνηση ενεργοποιήθηκε, αλλά δεν ήταν δυνατή η εκκίνηση της υπηρεσίας συγχρονισμού: {reason}"
+
+#: ui/src/bridge.rs:761
+msgid "Autostart disabled"
+msgstr "Η αυτόματη εκκίνηση απενεργοποιήθηκε"
+
+#: ui/src/bridge.rs:776
 msgid "Checking the account…"
 msgstr "Έλεγχος του λογαριασμού…"
 
-#: ui/src/bridge.rs:723
+#: ui/src/bridge.rs:782
 msgid "Opening the browser…"
 msgstr "Άνοιγμα του προγράμματος περιήγησης…"
 
-#: ui/src/bridge.rs:730
+#: ui/src/bridge.rs:789
 msgid "Signing out…"
 msgstr "Αποσύνδεση…"
 
-#: ui/src/bridge.rs:737
+#: ui/src/bridge.rs:796
 msgid "Removing the account…"
 msgstr "Αφαίρεση του λογαριασμού…"
 
-#: ui/src/bridge.rs:763
+#: ui/src/bridge.rs:822
 msgid "Cannot read the log: {reason}"
 msgstr "Αδυναμία ανάγνωσης της καταγραφής: {reason}"
 
-#: ui/src/bridge.rs:779
+#: ui/src/bridge.rs:838
 msgid "Proton Photos will be downloaded with the next sync"
 msgstr "Το Proton Photos θα ληφθεί με τον επόμενο συγχρονισμό"
 
-#: ui/src/bridge.rs:780
+#: ui/src/bridge.rs:839
 msgid "Proton Photos will be left alone"
 msgstr "Το Proton Photos δεν θα πειραχτεί"
 
-#: ui/src/bridge.rs:804
+#: ui/src/bridge.rs:863
 msgid "Photos put in that folder will be uploaded to Proton Photos"
 msgstr ""
 "Οι φωτογραφίες που τοποθετούνται σε αυτόν τον φάκελο θα αποστέλλονται στο "
 "Proton Photos"
 
-#: ui/src/bridge.rs:805
+#: ui/src/bridge.rs:864
 msgid "No longer uploading photos"
 msgstr "Οι φωτογραφίες δεν αποστέλλονται πλέον"
 
-#: ui/src/bridge.rs:897
+#: ui/src/bridge.rs:956
 msgid "Photos will be downloaded into that folder from the next pass"
 msgstr ""
 "Οι φωτογραφίες θα λαμβάνονται σε αυτόν τον φάκελο από τον επόμενο κύκλο"
 
-#: ui/src/bridge.rs:921
+#: ui/src/bridge.rs:980
 msgid "Storing everything from now on"
 msgstr "Από τώρα αποθηκεύονται τα πάντα"
 
-#: ui/src/bridge.rs:922
+#: ui/src/bridge.rs:981
 msgid "Storing warnings and errors from now on"
 msgstr "Από τώρα αποθηκεύονται προειδοποιήσεις και σφάλματα"
 
-#: ui/src/bridge.rs:923
+#: ui/src/bridge.rs:982
 msgid "Storing errors from now on"
 msgstr "Από τώρα αποθηκεύονται μόνο τα σφάλματα"
 
-#: ui/src/bridge.rs:939
+#: ui/src/bridge.rs:998
 msgid "removed {n} log file older than {days} days"
 msgid_plural "removed {n} log files older than {days} days"
 msgstr[0] "αφαιρέθηκε {n} αρχείο καταγραφής παλαιότερο από {days} ημέρες"
 msgstr[1] "αφαιρέθηκαν {n} αρχεία καταγραφής παλαιότερα από {days} ημέρες"
 
-#: ui/src/bridge.rs:940
+#: ui/src/bridge.rs:999
 msgid "Cannot prune the log: {reason}"
 msgstr "Αδυναμία εκκαθάρισης της καταγραφής: {reason}"
 
@@ -474,146 +504,164 @@ msgstr "Αφαίρεση λογαριασμού"
 msgid "Cancel"
 msgstr "Ακύρωση"
 
-#: ui/qml/main.qml:137
+#: ui/qml/main.qml:112
+msgid "Start Proton Drive automatically?"
+msgstr "Αυτόματη εκκίνηση του Proton Drive;"
+
+#: ui/qml/main.qml:113
+msgid ""
+"Autostart is not enabled yet. Would you like the sync daemon to start "
+"automatically when you log in?"
+msgstr "Η αυτόματη εκκίνηση δεν είναι ακόμα ενεργοποιημένη. Θέλετε η υπηρεσία συγχρονισμού να ξεκινά αυτόματα κατά τη σύνδεσή σας;"
+
+#: ui/qml/main.qml:117
+msgid "Enable autostart"
+msgstr "Ενεργοποίηση αυτόματης εκκίνησης"
+
+#: ui/qml/main.qml:125
+msgid "Not now"
+msgstr "Όχι τώρα"
+
+#: ui/qml/main.qml:162
 msgid "Opened {what}"
 msgstr "Άνοιξε: {what}"
 
-#: ui/qml/main.qml:139
+#: ui/qml/main.qml:164
 msgid "Could not open {what} ({url})"
 msgstr "Αδυναμία ανοίγματος: {what} ({url})"
 
-#: ui/qml/main.qml:230 ui/qml/main.qml:232
+#: ui/qml/main.qml:255 ui/qml/main.qml:257
 msgid "Add account"
 msgstr "Προσθήκη λογαριασμού"
 
-#: ui/qml/main.qml:244
+#: ui/qml/main.qml:269
 msgid "Account & activity"
 msgstr "Λογαριασμός και δραστηριότητα"
 
-#: ui/qml/main.qml:245
+#: ui/qml/main.qml:270
 msgid "Settings"
 msgstr "Ρυθμίσεις"
 
-#: ui/qml/main.qml:246 ui/qml/main.qml:793
+#: ui/qml/main.qml:271 ui/qml/main.qml:843
 msgid "Logs"
 msgstr "Καταγραφές"
 
-#: ui/qml/main.qml:247
+#: ui/qml/main.qml:272
 msgid "About"
 msgstr "Σχετικά"
 
-#: ui/qml/main.qml:327
+#: ui/qml/main.qml:354
 msgid "Not signed in"
 msgstr "Δεν έχετε συνδεθεί"
 
-#: ui/qml/main.qml:334
+#: ui/qml/main.qml:361
 msgid "Signed in to Proton Drive"
 msgstr "Συνδεδεμένοι στο Proton Drive"
 
-#: ui/qml/main.qml:336
+#: ui/qml/main.qml:363
 msgid "Signed out. Sign in again to resume syncing this account."
 msgstr ""
 "Αποσυνδεθήκατε. Συνδεθείτε ξανά για να συνεχιστεί ο συγχρονισμός αυτού του "
 "λογαριασμού."
 
-#: ui/qml/main.qml:337
+#: ui/qml/main.qml:364
 msgid "Sign in to sync this computer with Proton Drive."
 msgstr ""
 "Συνδεθείτε για να συγχρονίσετε αυτόν τον υπολογιστή με το Proton Drive."
 
-#: ui/qml/main.qml:354
+#: ui/qml/main.qml:381
 msgid "Storage:"
 msgstr "Χώρος αποθήκευσης:"
 
-#: ui/qml/main.qml:383
+#: ui/qml/main.qml:410
 msgid "{used} of {total} used"
 msgstr "{used} από {total} σε χρήση"
 
-#: ui/qml/main.qml:391 ui/qml/main.qml:496
+#: ui/qml/main.qml:418 ui/qml/main.qml:523
 msgid "Account:"
 msgstr "Λογαριασμός:"
 
-#: ui/qml/main.qml:394
+#: ui/qml/main.qml:421
 msgid "Sign in"
 msgstr "Σύνδεση"
 
 #. TRANSLATORS: button that reloads the account details from Proton
-#: ui/qml/main.qml:401
+#: ui/qml/main.qml:428
 msgid "Refresh"
 msgstr "Ανανέωση"
 
-#: ui/qml/main.qml:408
+#: ui/qml/main.qml:435
 msgid "Remove account…"
 msgstr "Αφαίρεση λογαριασμού…"
 
-#: ui/qml/main.qml:417
+#: ui/qml/main.qml:444
 msgid "On the web:"
 msgstr "Στο διαδίκτυο:"
 
-#: ui/qml/main.qml:420
+#: ui/qml/main.qml:447
 msgid "Drive on the web"
 msgstr "Το Drive στο διαδίκτυο"
 
-#: ui/qml/main.qml:425
+#: ui/qml/main.qml:452
 msgid "Proton account"
 msgstr "Λογαριασμός Proton"
 
-#: ui/qml/main.qml:433
+#: ui/qml/main.qml:460
 msgid "Activity"
 msgstr "Δραστηριότητα"
 
-#: ui/qml/main.qml:440
+#: ui/qml/main.qml:467
 msgid "Sync:"
 msgstr "Συγχρονισμός:"
 
-#: ui/qml/main.qml:471
+#: ui/qml/main.qml:498
 msgid "Resume"
 msgstr "Συνέχιση"
 
-#: ui/qml/main.qml:471
+#: ui/qml/main.qml:498
 msgid "Pause"
 msgstr "Παύση"
 
-#: ui/qml/main.qml:504
+#: ui/qml/main.qml:531
 msgid "Files"
 msgstr "Αρχεία"
 
-#: ui/qml/main.qml:508
+#: ui/qml/main.qml:535
 msgid "Sync folder:"
 msgstr "Φάκελος συγχρονισμού:"
 
-#: ui/qml/main.qml:512
+#: ui/qml/main.qml:539
 msgid "nowhere yet"
 msgstr "πουθενά ακόμη"
 
 #. TRANSLATORS: button that opens a folder picker to sync somewhere else
-#: ui/qml/main.qml:518 ui/qml/main.qml:565 ui/qml/main.qml:608
-#: ui/qml/main.qml:748
+#: ui/qml/main.qml:545 ui/qml/main.qml:592 ui/qml/main.qml:635
+#: ui/qml/main.qml:775
 msgid "Change…"
 msgstr "Αλλαγή…"
 
-#: ui/qml/main.qml:525
+#: ui/qml/main.qml:552
 msgid "Ignored paths:"
 msgstr "Διαδρομές που παραβλέπονται:"
 
 #. TRANSLATORS: button that opens .protonignore, the list of paths sync leaves alone
-#: ui/qml/main.qml:527
+#: ui/qml/main.qml:554
 msgid "Ignore file…"
 msgstr "Αρχείο παράβλεψης…"
 
-#: ui/qml/main.qml:534
+#: ui/qml/main.qml:561
 msgid "Photos"
 msgstr "Φωτογραφίες"
 
-#: ui/qml/main.qml:538
+#: ui/qml/main.qml:565
 msgid "Download:"
 msgstr "Λήψη:"
 
-#: ui/qml/main.qml:542
+#: ui/qml/main.qml:569
 msgid "Also download Proton Photos"
 msgstr "Λήψη και του Proton Photos"
 
-#: ui/qml/main.qml:548
+#: ui/qml/main.qml:575
 msgid ""
 "Your timeline is copied here every half hour. Nothing in Proton Photos is "
 "changed or deleted by it."
@@ -621,23 +669,23 @@ msgstr ""
 "Το χρονολόγιό σας αντιγράφεται εδώ κάθε μισή ώρα. Τίποτα στο Proton Photos "
 "δεν αλλάζει ούτε διαγράφεται από αυτό."
 
-#: ui/qml/main.qml:556
+#: ui/qml/main.qml:583
 msgid "Download folder:"
 msgstr "Φάκελος λήψης:"
 
-#: ui/qml/main.qml:560
+#: ui/qml/main.qml:587
 msgid "your Pictures folder"
 msgstr "ο φάκελος Εικόνες σας"
 
-#: ui/qml/main.qml:572
+#: ui/qml/main.qml:599
 msgid "Upload:"
 msgstr "Αποστολή:"
 
-#: ui/qml/main.qml:576
+#: ui/qml/main.qml:603
 msgid "Upload photos from a folder"
 msgstr "Αποστολή φωτογραφιών από φάκελο"
 
-#: ui/qml/main.qml:590
+#: ui/qml/main.qml:617
 msgid ""
 "Photos and videos put in this folder go up to Proton Photos within a minute, "
 "then leave the folder. Anything that cannot be uploaded stays."
@@ -646,31 +694,31 @@ msgstr ""
 "αποστέλλονται στο Proton Photos μέσα σε ένα λεπτό και μετά αφαιρούνται από "
 "τον φάκελο. Ό,τι δεν μπορεί να αποσταλεί παραμένει."
 
-#: ui/qml/main.qml:598
+#: ui/qml/main.qml:625
 msgid "Upload folder:"
 msgstr "Φάκελος αποστολής:"
 
-#: ui/qml/main.qml:615
+#: ui/qml/main.qml:642
 msgid "After upload:"
 msgstr "Μετά την αποστολή:"
 
-#: ui/qml/main.qml:617
+#: ui/qml/main.qml:644
 msgid "Delete instead of moving to the trash"
 msgstr "Διαγραφή αντί για μετακίνηση στον κάδο απορριμμάτων"
 
-#: ui/qml/main.qml:624
+#: ui/qml/main.qml:651
 msgid "Network"
 msgstr "Δίκτυο"
 
-#: ui/qml/main.qml:628 ui/qml/main.qml:673
+#: ui/qml/main.qml:655 ui/qml/main.qml:700
 msgid "Pause while on:"
 msgstr "Παύση σε:"
 
-#: ui/qml/main.qml:648
+#: ui/qml/main.qml:675
 msgid "{network} (connected)"
 msgstr "{network} (συνδεδεμένο)"
 
-#: ui/qml/main.qml:659
+#: ui/qml/main.qml:686
 msgid ""
 "Syncing pauses while any ticked network is connected, such as a phone's "
 "hotspot. A sync already under way finishes first."
@@ -679,31 +727,31 @@ msgstr ""
 "δίκτυο, όπως το σημείο πρόσβασης ενός τηλεφώνου. Ένας συγχρονισμός που "
 "βρίσκεται ήδη σε εξέλιξη ολοκληρώνεται πρώτα."
 
-#: ui/qml/main.qml:660
+#: ui/qml/main.qml:687
 msgid "NetworkManager lists no networks to choose from."
 msgstr "Το NetworkManager δεν παραθέτει κανένα δίκτυο για επιλογή."
 
-#: ui/qml/main.qml:669
+#: ui/qml/main.qml:696
 msgid "Power"
 msgstr "Τροφοδοσία"
 
-#: ui/qml/main.qml:679
+#: ui/qml/main.qml:706
 msgid "AC power"
 msgstr "Τροφοδοσία από ρεύμα"
 
-#: ui/qml/main.qml:680
+#: ui/qml/main.qml:707
 msgid "Battery"
 msgstr "Μπαταρία"
 
-#: ui/qml/main.qml:681
+#: ui/qml/main.qml:708
 msgid "Low battery"
 msgstr "Χαμηλή μπαταρία"
 
-#: ui/qml/main.qml:689
+#: ui/qml/main.qml:716
 msgid "{power} (now)"
 msgstr "{power} (τώρα)"
 
-#: ui/qml/main.qml:699
+#: ui/qml/main.qml:726
 msgid ""
 "Low battery is the level set in the system's power management settings. A "
 "sync already under way finishes first."
@@ -712,163 +760,183 @@ msgstr ""
 "ενέργειας του συστήματος. Ένας συγχρονισμός που βρίσκεται ήδη σε εξέλιξη "
 "ολοκληρώνεται πρώτα."
 
-#: ui/qml/main.qml:708
+#: ui/qml/main.qml:735
 msgid "Backup"
 msgstr "Αντίγραφο ασφαλείας"
 
-#: ui/qml/main.qml:712
+#: ui/qml/main.qml:739
 msgid "Back up:"
 msgstr "Αντίγραφο ασφαλείας:"
 
-#: ui/qml/main.qml:716
+#: ui/qml/main.qml:743
 msgid "Keep a backup of the sync folders"
 msgstr "Διατήρηση αντιγράφου ασφαλείας των φακέλων συγχρονισμού"
 
-#: ui/qml/main.qml:730
+#: ui/qml/main.qml:757
 msgid ""
 "Every hour, the files that were changed or deleted since are set aside in "
 "the backup folder, where they can be brought back from. Pick a folder "
 "outside the sync folders, on another disk if you can."
-msgstr "Κάθε ώρα, τα αρχεία που άλλαξαν ή διαγράφηκαν φυλάσσονται στον φάκελο αντιγράφων ασφαλείας, απ’ όπου μπορούν να επαναφερθούν. Επιλέξτε έναν φάκελο εκτός των φακέλων συγχρονισμού, κατά προτίμηση σε άλλον δίσκο."
+msgstr ""
+"Κάθε ώρα, τα αρχεία που άλλαξαν ή διαγράφηκαν φυλάσσονται στον φάκελο "
+"αντιγράφων ασφαλείας, απ’ όπου μπορούν να επαναφερθούν. Επιλέξτε έναν φάκελο "
+"εκτός των φακέλων συγχρονισμού, κατά προτίμηση σε άλλον δίσκο."
 
-#: ui/qml/main.qml:738
+#: ui/qml/main.qml:765
 msgid "Backup folder:"
 msgstr "Φάκελος αντιγράφων ασφαλείας:"
 
-#: ui/qml/main.qml:755
+#: ui/qml/main.qml:782
 msgid "Keep old versions for:"
 msgstr "Διατήρηση παλαιών εκδόσεων για:"
 
 #. TRANSLATORS: after the number in "Keep old versions for: [14] days"
 #. TRANSLATORS: after the number in "Keep logs for: [30] days"
-#: ui/qml/main.qml:765 ui/qml/main.qml:806
+#: ui/qml/main.qml:792 ui/qml/main.qml:856
 msgid "days"
 msgstr "ημέρες"
 
-#: ui/qml/main.qml:769
+#: ui/qml/main.qml:796
 msgid "This account:"
 msgstr "Αυτός ο λογαριασμός:"
 
-#: ui/qml/main.qml:779
+#: ui/qml/main.qml:806
 msgid "Back up now"
 msgstr "Δημιουργία αντιγράφου τώρα"
 
-#: ui/qml/main.qml:785
+#: ui/qml/main.qml:812
 msgid "Open"
 msgstr "Άνοιγμα"
 
-#: ui/qml/main.qml:787
+#: ui/qml/main.qml:814
 msgid "the backup folder"
 msgstr "ο φάκελος αντιγράφων ασφαλείας"
 
-#: ui/qml/main.qml:797
+#: ui/qml/main.qml:820
+msgid "Startup"
+msgstr "Εκκίνηση"
+
+#: ui/qml/main.qml:824
+msgid "Autostart:"
+msgstr "Αυτόματη εκκίνηση:"
+
+#: ui/qml/main.qml:828
+msgid "Start the sync daemon automatically when you log in"
+msgstr "Αυτόματη εκκίνηση της υπηρεσίας συγχρονισμού κατά τη σύνδεση"
+
+#: ui/qml/main.qml:834
+msgid ""
+"Runs kpdrive in the background with a tray icon so your files stay in sync."
+msgstr "Εκτελεί το kpdrive στο παρασκήνιο με εικονίδιο στην περιοχή ειδοποιήσεων ώστε τα αρχεία σας να παραμένουν συγχρονισμένα."
+
+#: ui/qml/main.qml:847
 msgid "Keep logs for:"
 msgstr "Διατήρηση καταγραφών για:"
 
 #. TRANSLATORS: label before a dropdown choosing which log levels are written to disk
-#: ui/qml/main.qml:811
+#: ui/qml/main.qml:861
 msgid "Store:"
 msgstr "Αποθήκευση:"
 
 #. TRANSLATORS: dropdown choice, store warnings and errors only
-#: ui/qml/main.qml:816
+#: ui/qml/main.qml:866
 msgid "Warnings and errors"
 msgstr "Προειδοποιήσεις και σφάλματα"
 
 #. TRANSLATORS: dropdown choice, store every log line
-#: ui/qml/main.qml:818
+#: ui/qml/main.qml:868
 msgid "Everything"
 msgstr "Τα πάντα"
 
 #. TRANSLATORS: dropdown choice, store errors only
-#: ui/qml/main.qml:820
+#: ui/qml/main.qml:870
 msgid "Errors only"
 msgstr "Μόνο σφάλματα"
 
-#: ui/qml/main.qml:841
+#: ui/qml/main.qml:891
 msgid "Search the log"
 msgstr "Αναζήτηση στην καταγραφή"
 
-#: ui/qml/main.qml:846
+#: ui/qml/main.qml:896
 msgid "{n} line"
 msgid_plural "{n} lines"
 msgstr[0] "{n} γραμμή"
 msgstr[1] "{n} γραμμές"
 
 #. TRANSLATORS: right-click menu item, copies the selected log text
-#: ui/qml/main.qml:896
+#: ui/qml/main.qml:946
 msgid "Copy"
 msgstr "Αντιγραφή"
 
 #. TRANSLATORS: right-click menu item, selects the whole log view
-#: ui/qml/main.qml:902
+#: ui/qml/main.qml:952
 msgid "Select all"
 msgstr "Επιλογή όλων"
 
-#: ui/qml/main.qml:919
+#: ui/qml/main.qml:969
 msgid "No lines match"
 msgstr "Καμία γραμμή δεν ταιριάζει"
 
-#: ui/qml/main.qml:919
+#: ui/qml/main.qml:969
 msgid "Nothing logged yet"
 msgstr "Δεν έχει καταγραφεί τίποτα ακόμη"
 
-#: ui/qml/main.qml:921
+#: ui/qml/main.qml:971
 msgid "No line since the sync daemon started contains “{term}”."
 msgstr ""
 "Καμία γραμμή από την εκκίνηση της υπηρεσίας συγχρονισμού δεν περιέχει "
 "«{term}»."
 
-#: ui/qml/main.qml:922
+#: ui/qml/main.qml:972
 msgid "This shows what has happened since the sync daemon started."
 msgstr ""
 "Εδώ εμφανίζεται ό,τι έχει συμβεί από την εκκίνηση της υπηρεσίας συγχρονισμού."
 
-#: ui/qml/main.qml:954
+#: ui/qml/main.qml:1004
 msgid "Proton Drive sync client for KDE Plasma"
 msgstr "Πρόγραμμα συγχρονισμού του Proton Drive για το KDE Plasma"
 
-#: ui/qml/main.qml:962
+#: ui/qml/main.qml:1012
 msgid "Version:"
 msgstr "Έκδοση:"
 
-#: ui/qml/main.qml:967
+#: ui/qml/main.qml:1017
 msgid "Update:"
 msgstr "Ενημέρωση:"
 
-#: ui/qml/main.qml:976
+#: ui/qml/main.qml:1026
 msgid "Updating…"
 msgstr "Ενημέρωση…"
 
-#: ui/qml/main.qml:976
+#: ui/qml/main.qml:1026
 msgid "Update"
 msgstr "Ενημέρωση"
 
-#: ui/qml/main.qml:983
+#: ui/qml/main.qml:1033
 msgid "Download page"
 msgstr "Σελίδα λήψης"
 
-#: ui/qml/main.qml:990
+#: ui/qml/main.qml:1040
 msgid "Check for updates once a day"
 msgstr "Έλεγχος για ενημερώσεις μία φορά την ημέρα"
 
-#: ui/qml/main.qml:996
+#: ui/qml/main.qml:1046
 msgid "Licence:"
 msgstr "Άδεια χρήσης:"
 
-#: ui/qml/main.qml:1000
+#: ui/qml/main.qml:1050
 msgid "Read the licence"
 msgstr "Ανάγνωση της άδειας χρήσης"
 
-#: ui/qml/main.qml:1007
+#: ui/qml/main.qml:1057
 msgid "Project:"
 msgstr "Έργο:"
 
-#: ui/qml/main.qml:1010
+#: ui/qml/main.qml:1060
 msgid "Source code"
 msgstr "Πηγαίος κώδικας"
 
-#: ui/qml/main.qml:1015
+#: ui/qml/main.qml:1065
 msgid "Report a bug"
 msgstr "Αναφορά σφάλματος"
 

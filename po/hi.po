@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kpdrive 0.3.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-25 18:09+0100\n"
+"POT-Creation-Date: 2026-12-04 23:33+0100\n"
 "PO-Revision-Date: 2026-09-25 20:32+0200\n"
 "Last-Translator: machine translation, needs review by a speaker\n"
 "Language-Team: hi\n"
@@ -33,7 +33,7 @@ msgid_plural "{n} items in sync"
 msgstr[0] "{n} आइटम सिंक में है"
 msgstr[1] "{n} आइटम सिंक में हैं"
 
-#: src/daemon.rs:246 src/daemon.rs:248 ui/qml/main.qml:476
+#: src/daemon.rs:246 src/daemon.rs:248 ui/qml/main.qml:503
 msgid "Open folder"
 msgstr "फ़ोल्डर खोलें"
 
@@ -41,7 +41,7 @@ msgstr "फ़ोल्डर खोलें"
 msgid "Account and logs…"
 msgstr "खाता और लॉग…"
 
-#: src/daemon.rs:265 ui/qml/main.qml:463
+#: src/daemon.rs:265 ui/qml/main.qml:490
 msgid "Sync now"
 msgstr "अभी सिंक करें"
 
@@ -137,47 +137,47 @@ msgid_plural "{n} hours ago"
 msgstr[0] "{n} घंटा पहले"
 msgstr[1] "{n} घंटे पहले"
 
-#: src/daemon.rs:965 ui/qml/main.qml:971
+#: src/daemon.rs:981 ui/qml/main.qml:1021
 msgid "kpdrive {version} is available"
 msgstr "kpdrive {version} उपलब्ध है"
 
-#: src/daemon.rs:1015
+#: src/daemon.rs:1031
 msgid "Updated to kpdrive {version}"
 msgstr "kpdrive {version} पर अपडेट किया गया"
 
-#: src/daemon.rs:1022
+#: src/daemon.rs:1038
 msgid "Could not update kpdrive: {reason}"
 msgstr "kpdrive अपडेट नहीं किया जा सका: {reason}"
 
-#: src/daemon.rs:1162 ui/src/bridge.rs:610 ui/src/bridge.rs:680
+#: src/daemon.rs:1178 ui/src/bridge.rs:638 ui/src/bridge.rs:708
 msgid "Backup failed: {reason}"
 msgstr "बैकअप विफल रहा: {reason}"
 
-#: src/daemon.rs:1324
+#: src/daemon.rs:1340
 msgid "Signed in again. Syncing resumed."
 msgstr "फिर से साइन इन हो गया। सिंक फिर से शुरू हुआ।"
 
-#: src/daemon.rs:1339
+#: src/daemon.rs:1355
 msgid "Signed out. Sign in from the account window to resume syncing."
 msgstr "साइन आउट हो गया। सिंक फिर से शुरू करने के लिए खाता विंडो से साइन इन करें।"
 
-#: src/daemon.rs:1451
+#: src/daemon.rs:1467
 msgid "Sync resumed"
 msgstr "सिंक फिर से शुरू हुआ"
 
-#: src/daemon.rs:1468
+#: src/daemon.rs:1484
 msgid "{n} photo downloaded"
 msgid_plural "{n} photos downloaded"
 msgstr[0] "{n} फ़ोटो डाउनलोड हुई"
 msgstr[1] "{n} फ़ोटो डाउनलोड हुईं"
 
-#: src/daemon.rs:1487
+#: src/daemon.rs:1503
 msgid "{n} photo uploaded to Proton Photos"
 msgid_plural "{n} photos uploaded to Proton Photos"
 msgstr[0] "{n} फ़ोटो Proton Photos पर अपलोड हुई"
 msgstr[1] "{n} फ़ोटो Proton Photos पर अपलोड हुईं"
 
-#: src/i18n.rs:155 ui/qml/main.qml:394
+#: src/i18n.rs:155 ui/qml/main.qml:421
 msgid "Sign out"
 msgstr "साइन आउट"
 
@@ -218,7 +218,9 @@ msgstr "{file} का कौन-सा संस्करण पुनर्स�
 msgid ""
 "Replace {file} with that version? The file as it is now is kept in the "
 "backup. Otherwise the restored version is put beside it."
-msgstr "क्या {file} को इस संस्करण से बदलें? वर्तमान फ़ाइल बैकअप में सुरक्षित रहेगी। अन्यथा पुनर्स्थापित संस्करण उसके पास रखा जाएगा।"
+msgstr ""
+"क्या {file} को इस संस्करण से बदलें? वर्तमान फ़ाइल बैकअप में सुरक्षित रहेगी। अन्यथा "
+"पुनर्स्थापित संस्करण उसके पास रखा जाएगा।"
 
 #: src/main.rs:697
 msgid "Replace"
@@ -274,147 +276,164 @@ msgid_plural ""
 msgstr[0] "{folder} में पहले से {n} आइटम है, जिसे सिंक Proton Drive के साथ मिला देगा।"
 msgstr[1] "{folder} में पहले से {n} आइटम हैं, जिन्हें सिंक Proton Drive के साथ मिला देगा।"
 
-#: ui/src/bridge.rs:314
+#: ui/src/bridge.rs:333
 msgid "Starting…"
 msgstr "आरंभ हो रहा है…"
 
-#: ui/src/bridge.rs:382
+#: ui/src/bridge.rs:402
 msgid "Confirm the code {code} in your browser"
 msgstr "अपने ब्राउज़र में कोड {code} की पुष्टि करें"
 
-#: ui/src/bridge.rs:396
+#: ui/src/bridge.rs:423
 msgid "Sign-in failed: {reason}"
 msgstr "साइन इन विफल रहा: {reason}"
 
-#: ui/src/bridge.rs:409
+#: ui/src/bridge.rs:436
 msgid "Signed out"
 msgstr "साइन आउट हो गया"
 
-#: ui/src/bridge.rs:412
+#: ui/src/bridge.rs:439
 msgid "Sign-out failed: {reason}"
 msgstr "साइन आउट विफल रहा: {reason}"
 
-#: ui/src/bridge.rs:420
+#: ui/src/bridge.rs:447
 msgid "Removed {account}. Its files were left where they are."
 msgstr "{account} हटा दिया गया। इसकी फ़ाइलें जहाँ थीं, वहीं छोड़ दी गईं।"
 
-#: ui/src/bridge.rs:427
+#: ui/src/bridge.rs:454
 msgid "Cannot remove the account: {reason}"
 msgstr "खाता नहीं हटाया जा सका: {reason}"
 
-#: ui/src/bridge.rs:548
+#: ui/src/bridge.rs:576
 msgid "Cannot change the folder: {reason}"
 msgstr "फ़ोल्डर नहीं बदला जा सका: {reason}"
 
-#: ui/src/bridge.rs:555
+#: ui/src/bridge.rs:583
 msgid "No sync folder yet. Run: kpdrive setup"
 msgstr "अभी कोई सिंक फ़ोल्डर नहीं है। चलाएँ: kpdrive setup"
 
-#: ui/src/bridge.rs:559
+#: ui/src/bridge.rs:587
 msgid "Cannot create the ignore file: {reason}"
 msgstr "अनदेखी फ़ाइल नहीं बनाई जा सकी: {reason}"
 
-#: ui/src/bridge.rs:609 ui/src/bridge.rs:666
+#: ui/src/bridge.rs:637 ui/src/bridge.rs:694
 msgid "Backing up…"
 msgstr "बैकअप लिया जा रहा है…"
 
 #. TRANSLATORS: {ago} is "just now" or "3 minutes ago"
-#: ui/src/bridge.rs:613
+#: ui/src/bridge.rs:641
 msgid "Backed up {ago}"
 msgstr "बैकअप लिया गया: {ago}"
 
-#: ui/src/bridge.rs:614
+#: ui/src/bridge.rs:642
 msgid "Not backed up yet"
 msgstr "अभी तक बैकअप नहीं लिया गया"
 
-#: ui/src/bridge.rs:631
+#: ui/src/bridge.rs:659
 msgid "No longer backing up. What is in {folder} stays there."
 msgstr "अब बैकअप नहीं लिया जा रहा। {folder} में जो है वह वहीं रहेगा।"
 
-#: ui/src/bridge.rs:632 ui/src/bridge.rs:652 ui/src/bridge.rs:700
-#: ui/src/bridge.rs:771 ui/src/bridge.rs:798 ui/src/bridge.rs:812
-#: ui/src/bridge.rs:827 ui/src/bridge.rs:861 ui/src/bridge.rs:903
-#: ui/src/bridge.rs:916 ui/src/bridge.rs:934
+#: ui/src/bridge.rs:660 ui/src/bridge.rs:680 ui/src/bridge.rs:728
+#: ui/src/bridge.rs:742 ui/src/bridge.rs:756 ui/src/bridge.rs:830
+#: ui/src/bridge.rs:857 ui/src/bridge.rs:871 ui/src/bridge.rs:886
+#: ui/src/bridge.rs:920 ui/src/bridge.rs:962 ui/src/bridge.rs:975
+#: ui/src/bridge.rs:993
 msgid "Cannot save the setting: {reason}"
 msgstr "सेटिंग सहेजी नहीं जा सकी: {reason}"
 
-#: ui/src/bridge.rs:636
+#: ui/src/bridge.rs:664
 msgid "The sync folders will be backed up there every hour"
 msgstr "सिंक फ़ोल्डरों का वहाँ हर घंटे बैकअप लिया जाएगा"
 
-#: ui/src/bridge.rs:673
+#: ui/src/bridge.rs:701
 msgid "Backup finished"
 msgstr "बैकअप पूरा हुआ"
 
-#: ui/src/bridge.rs:674
+#: ui/src/bridge.rs:702
 msgid "Backup finished, but {n} file could not be read"
 msgid_plural "Backup finished, but {n} files could not be read"
 msgstr[0] "बैकअप पूरा हुआ, लेकिन {n} फ़ाइल नहीं पढ़ी जा सकी"
 msgstr[1] "बैकअप पूरा हुआ, लेकिन {n} फ़ाइलें नहीं पढ़ी जा सकीं"
 
-#: ui/src/bridge.rs:677
+#: ui/src/bridge.rs:705
 msgid "A backup is already running"
 msgstr "एक बैकअप पहले से चल रहा है"
 
-#: ui/src/bridge.rs:717
+#: ui/src/bridge.rs:748
+msgid "Autostart enabled and sync daemon started"
+msgstr "ऑटोस्टार्ट सक्षम किया गया और सिंक डेमन शुरू हो गया"
+
+#: ui/src/bridge.rs:749
+msgid "Autostart enabled"
+msgstr "ऑटोस्टार्ट सक्षम किया गया"
+
+#: ui/src/bridge.rs:750
+msgid "Autostart enabled, but could not start the sync daemon: {reason}"
+msgstr "ऑटोस्टार्ट सक्षम हो गया, लेकिन सिंक डेमन शुरू नहीं किया जा सका: {reason}"
+
+#: ui/src/bridge.rs:761
+msgid "Autostart disabled"
+msgstr "ऑटोस्टार्ट अक्षम किया गया"
+
+#: ui/src/bridge.rs:776
 msgid "Checking the account…"
 msgstr "खाते की जाँच हो रही है…"
 
-#: ui/src/bridge.rs:723
+#: ui/src/bridge.rs:782
 msgid "Opening the browser…"
 msgstr "ब्राउज़र खुल रहा है…"
 
-#: ui/src/bridge.rs:730
+#: ui/src/bridge.rs:789
 msgid "Signing out…"
 msgstr "साइन आउट हो रहा है…"
 
-#: ui/src/bridge.rs:737
+#: ui/src/bridge.rs:796
 msgid "Removing the account…"
 msgstr "खाता हटाया जा रहा है…"
 
-#: ui/src/bridge.rs:763
+#: ui/src/bridge.rs:822
 msgid "Cannot read the log: {reason}"
 msgstr "लॉग नहीं पढ़ा जा सका: {reason}"
 
-#: ui/src/bridge.rs:779
+#: ui/src/bridge.rs:838
 msgid "Proton Photos will be downloaded with the next sync"
 msgstr "अगले सिंक के साथ Proton Photos डाउनलोड होगा"
 
-#: ui/src/bridge.rs:780
+#: ui/src/bridge.rs:839
 msgid "Proton Photos will be left alone"
 msgstr "Proton Photos को अछूता छोड़ा जाएगा"
 
-#: ui/src/bridge.rs:804
+#: ui/src/bridge.rs:863
 msgid "Photos put in that folder will be uploaded to Proton Photos"
 msgstr "उस फ़ोल्डर में रखी गई फ़ोटो Proton Photos पर अपलोड की जाएँगी"
 
-#: ui/src/bridge.rs:805
+#: ui/src/bridge.rs:864
 msgid "No longer uploading photos"
 msgstr "अब फ़ोटो अपलोड नहीं की जा रहीं"
 
-#: ui/src/bridge.rs:897
+#: ui/src/bridge.rs:956
 msgid "Photos will be downloaded into that folder from the next pass"
 msgstr "अगले दौर से फ़ोटो उस फ़ोल्डर में डाउनलोड होंगी"
 
-#: ui/src/bridge.rs:921
+#: ui/src/bridge.rs:980
 msgid "Storing everything from now on"
 msgstr "अब से सब कुछ संग्रहीत होगा"
 
-#: ui/src/bridge.rs:922
+#: ui/src/bridge.rs:981
 msgid "Storing warnings and errors from now on"
 msgstr "अब से चेतावनियाँ और त्रुटियाँ संग्रहीत होंगी"
 
-#: ui/src/bridge.rs:923
+#: ui/src/bridge.rs:982
 msgid "Storing errors from now on"
 msgstr "अब से त्रुटियाँ संग्रहीत होंगी"
 
-#: ui/src/bridge.rs:939
+#: ui/src/bridge.rs:998
 msgid "removed {n} log file older than {days} days"
 msgid_plural "removed {n} log files older than {days} days"
 msgstr[0] "{days} दिन से पुरानी {n} लॉग फ़ाइल हटाई गई"
 msgstr[1] "{days} दिन से पुरानी {n} लॉग फ़ाइलें हटाई गईं"
 
-#: ui/src/bridge.rs:940
+#: ui/src/bridge.rs:999
 msgid "Cannot prune the log: {reason}"
 msgstr "लॉग साफ़ नहीं किया जा सका: {reason}"
 
@@ -462,143 +481,161 @@ msgstr "खाता हटाएँ"
 msgid "Cancel"
 msgstr "रद्द करें"
 
-#: ui/qml/main.qml:137
+#: ui/qml/main.qml:112
+msgid "Start Proton Drive automatically?"
+msgstr "Proton Drive को स्वचालित रूप से शुरू करें?"
+
+#: ui/qml/main.qml:113
+msgid ""
+"Autostart is not enabled yet. Would you like the sync daemon to start "
+"automatically when you log in?"
+msgstr "ऑटोस्टार्ट अभी सक्षम नहीं है। क्या आप चाहते हैं कि लॉग इन करते समय सिंक डेमन अपने-आप शुरू हो जाए?"
+
+#: ui/qml/main.qml:117
+msgid "Enable autostart"
+msgstr "ऑटोस्टार्ट सक्षम करें"
+
+#: ui/qml/main.qml:125
+msgid "Not now"
+msgstr "अभी नहीं"
+
+#: ui/qml/main.qml:162
 msgid "Opened {what}"
 msgstr "{what} खोला गया"
 
-#: ui/qml/main.qml:139
+#: ui/qml/main.qml:164
 msgid "Could not open {what} ({url})"
 msgstr "{what} ({url}) नहीं खोला जा सका"
 
-#: ui/qml/main.qml:230 ui/qml/main.qml:232
+#: ui/qml/main.qml:255 ui/qml/main.qml:257
 msgid "Add account"
 msgstr "खाता जोड़ें"
 
-#: ui/qml/main.qml:244
+#: ui/qml/main.qml:269
 msgid "Account & activity"
 msgstr "खाता और गतिविधि"
 
-#: ui/qml/main.qml:245
+#: ui/qml/main.qml:270
 msgid "Settings"
 msgstr "सेटिंग्स"
 
-#: ui/qml/main.qml:246 ui/qml/main.qml:793
+#: ui/qml/main.qml:271 ui/qml/main.qml:843
 msgid "Logs"
 msgstr "लॉग"
 
-#: ui/qml/main.qml:247
+#: ui/qml/main.qml:272
 msgid "About"
 msgstr "परिचय"
 
-#: ui/qml/main.qml:327
+#: ui/qml/main.qml:354
 msgid "Not signed in"
 msgstr "साइन इन नहीं है"
 
-#: ui/qml/main.qml:334
+#: ui/qml/main.qml:361
 msgid "Signed in to Proton Drive"
 msgstr "Proton Drive में साइन इन है"
 
-#: ui/qml/main.qml:336
+#: ui/qml/main.qml:363
 msgid "Signed out. Sign in again to resume syncing this account."
 msgstr "साइन आउट हो गया। इस खाते का सिंक फिर से शुरू करने के लिए दोबारा साइन इन करें।"
 
-#: ui/qml/main.qml:337
+#: ui/qml/main.qml:364
 msgid "Sign in to sync this computer with Proton Drive."
 msgstr "इस कंप्यूटर को Proton Drive के साथ सिंक करने के लिए साइन इन करें।"
 
-#: ui/qml/main.qml:354
+#: ui/qml/main.qml:381
 msgid "Storage:"
 msgstr "स्टोरेज:"
 
-#: ui/qml/main.qml:383
+#: ui/qml/main.qml:410
 msgid "{used} of {total} used"
 msgstr "{total} में से {used} उपयोग में"
 
-#: ui/qml/main.qml:391 ui/qml/main.qml:496
+#: ui/qml/main.qml:418 ui/qml/main.qml:523
 msgid "Account:"
 msgstr "खाता:"
 
-#: ui/qml/main.qml:394
+#: ui/qml/main.qml:421
 msgid "Sign in"
 msgstr "साइन इन"
 
 #. TRANSLATORS: button that reloads the account details from Proton
-#: ui/qml/main.qml:401
+#: ui/qml/main.qml:428
 msgid "Refresh"
 msgstr "ताज़ा करें"
 
-#: ui/qml/main.qml:408
+#: ui/qml/main.qml:435
 msgid "Remove account…"
 msgstr "खाता हटाएँ…"
 
-#: ui/qml/main.qml:417
+#: ui/qml/main.qml:444
 msgid "On the web:"
 msgstr "वेब पर:"
 
-#: ui/qml/main.qml:420
+#: ui/qml/main.qml:447
 msgid "Drive on the web"
 msgstr "वेब पर Drive"
 
-#: ui/qml/main.qml:425
+#: ui/qml/main.qml:452
 msgid "Proton account"
 msgstr "Proton खाता"
 
-#: ui/qml/main.qml:433
+#: ui/qml/main.qml:460
 msgid "Activity"
 msgstr "गतिविधि"
 
-#: ui/qml/main.qml:440
+#: ui/qml/main.qml:467
 msgid "Sync:"
 msgstr "सिंक:"
 
-#: ui/qml/main.qml:471
+#: ui/qml/main.qml:498
 msgid "Resume"
 msgstr "फिर से शुरू करें"
 
-#: ui/qml/main.qml:471
+#: ui/qml/main.qml:498
 msgid "Pause"
 msgstr "रोकें"
 
-#: ui/qml/main.qml:504
+#: ui/qml/main.qml:531
 msgid "Files"
 msgstr "फ़ाइलें"
 
-#: ui/qml/main.qml:508
+#: ui/qml/main.qml:535
 msgid "Sync folder:"
 msgstr "सिंक फ़ोल्डर:"
 
-#: ui/qml/main.qml:512
+#: ui/qml/main.qml:539
 msgid "nowhere yet"
 msgstr "अभी कहीं नहीं"
 
 #. TRANSLATORS: button that opens a folder picker to sync somewhere else
-#: ui/qml/main.qml:518 ui/qml/main.qml:565 ui/qml/main.qml:608
-#: ui/qml/main.qml:748
+#: ui/qml/main.qml:545 ui/qml/main.qml:592 ui/qml/main.qml:635
+#: ui/qml/main.qml:775
 msgid "Change…"
 msgstr "बदलें…"
 
-#: ui/qml/main.qml:525
+#: ui/qml/main.qml:552
 msgid "Ignored paths:"
 msgstr "अनदेखे पाथ:"
 
 #. TRANSLATORS: button that opens .protonignore, the list of paths sync leaves alone
-#: ui/qml/main.qml:527
+#: ui/qml/main.qml:554
 msgid "Ignore file…"
 msgstr "अनदेखी फ़ाइल…"
 
-#: ui/qml/main.qml:534
+#: ui/qml/main.qml:561
 msgid "Photos"
 msgstr "फ़ोटो"
 
-#: ui/qml/main.qml:538
+#: ui/qml/main.qml:565
 msgid "Download:"
 msgstr "डाउनलोड:"
 
-#: ui/qml/main.qml:542
+#: ui/qml/main.qml:569
 msgid "Also download Proton Photos"
 msgstr "Proton Photos भी डाउनलोड करें"
 
-#: ui/qml/main.qml:548
+#: ui/qml/main.qml:575
 msgid ""
 "Your timeline is copied here every half hour. Nothing in Proton Photos is "
 "changed or deleted by it."
@@ -606,23 +643,23 @@ msgstr ""
 "आपकी टाइमलाइन हर आधे घंटे में यहाँ कॉपी की जाती है। इससे Proton Photos में कुछ भी बदला "
 "या हटाया नहीं जाता।"
 
-#: ui/qml/main.qml:556
+#: ui/qml/main.qml:583
 msgid "Download folder:"
 msgstr "डाउनलोड फ़ोल्डर:"
 
-#: ui/qml/main.qml:560
+#: ui/qml/main.qml:587
 msgid "your Pictures folder"
 msgstr "आपका चित्र फ़ोल्डर"
 
-#: ui/qml/main.qml:572
+#: ui/qml/main.qml:599
 msgid "Upload:"
 msgstr "अपलोड:"
 
-#: ui/qml/main.qml:576
+#: ui/qml/main.qml:603
 msgid "Upload photos from a folder"
 msgstr "किसी फ़ोल्डर से फ़ोटो अपलोड करें"
 
-#: ui/qml/main.qml:590
+#: ui/qml/main.qml:617
 msgid ""
 "Photos and videos put in this folder go up to Proton Photos within a minute, "
 "then leave the folder. Anything that cannot be uploaded stays."
@@ -630,31 +667,31 @@ msgstr ""
 "इस फ़ोल्डर में रखी गई फ़ोटो और वीडियो एक मिनट के भीतर Proton Photos पर अपलोड होकर "
 "फ़ोल्डर से हट जाते हैं। जो अपलोड नहीं हो सकता, वह यहीं रहता है।"
 
-#: ui/qml/main.qml:598
+#: ui/qml/main.qml:625
 msgid "Upload folder:"
 msgstr "अपलोड फ़ोल्डर:"
 
-#: ui/qml/main.qml:615
+#: ui/qml/main.qml:642
 msgid "After upload:"
 msgstr "अपलोड के बाद:"
 
-#: ui/qml/main.qml:617
+#: ui/qml/main.qml:644
 msgid "Delete instead of moving to the trash"
 msgstr "ट्रैश में ले जाने के बजाय हटाएँ"
 
-#: ui/qml/main.qml:624
+#: ui/qml/main.qml:651
 msgid "Network"
 msgstr "नेटवर्क"
 
-#: ui/qml/main.qml:628 ui/qml/main.qml:673
+#: ui/qml/main.qml:655 ui/qml/main.qml:700
 msgid "Pause while on:"
 msgstr "इन पर रहते हुए रोकें:"
 
-#: ui/qml/main.qml:648
+#: ui/qml/main.qml:675
 msgid "{network} (connected)"
 msgstr "{network} (जुड़ा हुआ)"
 
-#: ui/qml/main.qml:659
+#: ui/qml/main.qml:686
 msgid ""
 "Syncing pauses while any ticked network is connected, such as a phone's "
 "hotspot. A sync already under way finishes first."
@@ -662,31 +699,31 @@ msgstr ""
 "कोई भी चुना गया नेटवर्क जुड़ा रहने तक सिंक रुका रहता है, जैसे फ़ोन का हॉटस्पॉट। पहले से चल "
 "रहा सिंक पहले पूरा होता है।"
 
-#: ui/qml/main.qml:660
+#: ui/qml/main.qml:687
 msgid "NetworkManager lists no networks to choose from."
 msgstr "NetworkManager में चुनने के लिए कोई नेटवर्क नहीं है।"
 
-#: ui/qml/main.qml:669
+#: ui/qml/main.qml:696
 msgid "Power"
 msgstr "पावर"
 
-#: ui/qml/main.qml:679
+#: ui/qml/main.qml:706
 msgid "AC power"
 msgstr "AC पावर"
 
-#: ui/qml/main.qml:680
+#: ui/qml/main.qml:707
 msgid "Battery"
 msgstr "बैटरी"
 
-#: ui/qml/main.qml:681
+#: ui/qml/main.qml:708
 msgid "Low battery"
 msgstr "कम बैटरी"
 
-#: ui/qml/main.qml:689
+#: ui/qml/main.qml:716
 msgid "{power} (now)"
 msgstr "{power} (अभी)"
 
-#: ui/qml/main.qml:699
+#: ui/qml/main.qml:726
 msgid ""
 "Low battery is the level set in the system's power management settings. A "
 "sync already under way finishes first."
@@ -694,160 +731,180 @@ msgstr ""
 "कम बैटरी वह स्तर है जो सिस्टम की पावर प्रबंधन सेटिंग्स में तय है। पहले से चल रहा सिंक पहले "
 "पूरा होता है।"
 
-#: ui/qml/main.qml:708
+#: ui/qml/main.qml:735
 msgid "Backup"
 msgstr "बैकअप"
 
-#: ui/qml/main.qml:712
+#: ui/qml/main.qml:739
 msgid "Back up:"
 msgstr "बैकअप:"
 
-#: ui/qml/main.qml:716
+#: ui/qml/main.qml:743
 msgid "Keep a backup of the sync folders"
 msgstr "सिंक फ़ोल्डरों का बैकअप रखें"
 
-#: ui/qml/main.qml:730
+#: ui/qml/main.qml:757
 msgid ""
 "Every hour, the files that were changed or deleted since are set aside in "
 "the backup folder, where they can be brought back from. Pick a folder "
 "outside the sync folders, on another disk if you can."
-msgstr "हर घंटे, पिछली बार के बाद बदली या हटाई गई फ़ाइलें बैकअप फ़ोल्डर में सुरक्षित रख दी जाती हैं, जहाँ से उन्हें वापस लाया जा सकता है। सिंक फ़ोल्डरों के बाहर कोई फ़ोल्डर चुनें, संभव हो तो दूसरी डिस्क पर।"
+msgstr ""
+"हर घंटे, पिछली बार के बाद बदली या हटाई गई फ़ाइलें बैकअप फ़ोल्डर में सुरक्षित रख दी जाती "
+"हैं, जहाँ से उन्हें वापस लाया जा सकता है। सिंक फ़ोल्डरों के बाहर कोई फ़ोल्डर चुनें, संभव हो तो "
+"दूसरी डिस्क पर।"
 
-#: ui/qml/main.qml:738
+#: ui/qml/main.qml:765
 msgid "Backup folder:"
 msgstr "बैकअप फ़ोल्डर:"
 
-#: ui/qml/main.qml:755
+#: ui/qml/main.qml:782
 msgid "Keep old versions for:"
 msgstr "पुराने संस्करण रखें:"
 
 #. TRANSLATORS: after the number in "Keep old versions for: [14] days"
 #. TRANSLATORS: after the number in "Keep logs for: [30] days"
-#: ui/qml/main.qml:765 ui/qml/main.qml:806
+#: ui/qml/main.qml:792 ui/qml/main.qml:856
 msgid "days"
 msgstr "दिन"
 
-#: ui/qml/main.qml:769
+#: ui/qml/main.qml:796
 msgid "This account:"
 msgstr "यह खाता:"
 
-#: ui/qml/main.qml:779
+#: ui/qml/main.qml:806
 msgid "Back up now"
 msgstr "अभी बैकअप लें"
 
-#: ui/qml/main.qml:785
+#: ui/qml/main.qml:812
 msgid "Open"
 msgstr "खोलें"
 
-#: ui/qml/main.qml:787
+#: ui/qml/main.qml:814
 msgid "the backup folder"
 msgstr "बैकअप फ़ोल्डर"
 
-#: ui/qml/main.qml:797
+#: ui/qml/main.qml:820
+msgid "Startup"
+msgstr "स्टार्टअप"
+
+#: ui/qml/main.qml:824
+msgid "Autostart:"
+msgstr "ऑटोस्टार्ट:"
+
+#: ui/qml/main.qml:828
+msgid "Start the sync daemon automatically when you log in"
+msgstr "लॉग इन करते समय सिंक डेमन स्वचालित रूप से शुरू करें"
+
+#: ui/qml/main.qml:834
+msgid ""
+"Runs kpdrive in the background with a tray icon so your files stay in sync."
+msgstr "ट्रे आइकन के साथ बैकग्राउंड में kpdrive चलाता है ताकि आपकी फ़ाइलें सिंक रहें।"
+
+#: ui/qml/main.qml:847
 msgid "Keep logs for:"
 msgstr "लॉग इतने समय रखें:"
 
 #. TRANSLATORS: label before a dropdown choosing which log levels are written to disk
-#: ui/qml/main.qml:811
+#: ui/qml/main.qml:861
 msgid "Store:"
 msgstr "सहेजें:"
 
 #. TRANSLATORS: dropdown choice, store warnings and errors only
-#: ui/qml/main.qml:816
+#: ui/qml/main.qml:866
 msgid "Warnings and errors"
 msgstr "चेतावनियाँ और त्रुटियाँ"
 
 #. TRANSLATORS: dropdown choice, store every log line
-#: ui/qml/main.qml:818
+#: ui/qml/main.qml:868
 msgid "Everything"
 msgstr "सब कुछ"
 
 #. TRANSLATORS: dropdown choice, store errors only
-#: ui/qml/main.qml:820
+#: ui/qml/main.qml:870
 msgid "Errors only"
 msgstr "केवल त्रुटियाँ"
 
-#: ui/qml/main.qml:841
+#: ui/qml/main.qml:891
 msgid "Search the log"
 msgstr "लॉग में खोजें"
 
-#: ui/qml/main.qml:846
+#: ui/qml/main.qml:896
 msgid "{n} line"
 msgid_plural "{n} lines"
 msgstr[0] "{n} पंक्ति"
 msgstr[1] "{n} पंक्तियाँ"
 
 #. TRANSLATORS: right-click menu item, copies the selected log text
-#: ui/qml/main.qml:896
+#: ui/qml/main.qml:946
 msgid "Copy"
 msgstr "कॉपी करें"
 
 #. TRANSLATORS: right-click menu item, selects the whole log view
-#: ui/qml/main.qml:902
+#: ui/qml/main.qml:952
 msgid "Select all"
 msgstr "सभी चुनें"
 
-#: ui/qml/main.qml:919
+#: ui/qml/main.qml:969
 msgid "No lines match"
 msgstr "कोई पंक्ति मेल नहीं खाती"
 
-#: ui/qml/main.qml:919
+#: ui/qml/main.qml:969
 msgid "Nothing logged yet"
 msgstr "अभी तक कुछ भी लॉग नहीं हुआ"
 
-#: ui/qml/main.qml:921
+#: ui/qml/main.qml:971
 msgid "No line since the sync daemon started contains “{term}”."
 msgstr "सिंक सेवा शुरू होने के बाद की किसी भी पंक्ति में “{term}” नहीं है।"
 
-#: ui/qml/main.qml:922
+#: ui/qml/main.qml:972
 msgid "This shows what has happened since the sync daemon started."
 msgstr "यह दिखाता है कि सिंक सेवा शुरू होने के बाद क्या हुआ।"
 
-#: ui/qml/main.qml:954
+#: ui/qml/main.qml:1004
 msgid "Proton Drive sync client for KDE Plasma"
 msgstr "KDE Plasma के लिए Proton Drive सिंक क्लाइंट"
 
-#: ui/qml/main.qml:962
+#: ui/qml/main.qml:1012
 msgid "Version:"
 msgstr "संस्करण:"
 
-#: ui/qml/main.qml:967
+#: ui/qml/main.qml:1017
 msgid "Update:"
 msgstr "अपडेट:"
 
-#: ui/qml/main.qml:976
+#: ui/qml/main.qml:1026
 msgid "Updating…"
 msgstr "अपडेट हो रहा है…"
 
-#: ui/qml/main.qml:976
+#: ui/qml/main.qml:1026
 msgid "Update"
 msgstr "अपडेट करें"
 
-#: ui/qml/main.qml:983
+#: ui/qml/main.qml:1033
 msgid "Download page"
 msgstr "डाउनलोड पृष्ठ"
 
-#: ui/qml/main.qml:990
+#: ui/qml/main.qml:1040
 msgid "Check for updates once a day"
 msgstr "दिन में एक बार अपडेट की जाँच करें"
 
-#: ui/qml/main.qml:996
+#: ui/qml/main.qml:1046
 msgid "Licence:"
 msgstr "लाइसेंस:"
 
-#: ui/qml/main.qml:1000
+#: ui/qml/main.qml:1050
 msgid "Read the licence"
 msgstr "लाइसेंस पढ़ें"
 
-#: ui/qml/main.qml:1007
+#: ui/qml/main.qml:1057
 msgid "Project:"
 msgstr "प्रोजेक्ट:"
 
-#: ui/qml/main.qml:1010
+#: ui/qml/main.qml:1060
 msgid "Source code"
 msgstr "सोर्स कोड"
 
-#: ui/qml/main.qml:1015
+#: ui/qml/main.qml:1065
 msgid "Report a bug"
 msgstr "बग रिपोर्ट करें"
 

@@ -74,6 +74,8 @@ pub mod qobject {
         #[qproperty(QString, backup_status, cxx_name = "backupStatus")]
         #[qproperty(bool, backup_failed, cxx_name = "backupFailed")]
         #[qproperty(bool, backing_up, cxx_name = "backingUp")]
+        /// Whether the sync daemon is set to start with the desktop session.
+        #[qproperty(bool, autostart)]
         type Backend = super::BackendRust;
 
         /// Asks the window to open a URL. Routed through QML so Qt can obtain
@@ -81,6 +83,11 @@ pub mod qobject {
         #[qsignal]
         #[cxx_name = "openUrlRequested"]
         fn open_url_requested(self: Pin<&mut Self>, url: QString);
+
+        /// Asks the window to offer enabling autostart after a new account is added.
+        #[qsignal]
+        #[cxx_name = "autostartPromptRequested"]
+        fn autostart_prompt_requested(self: Pin<&mut Self>);
 
         /// Sync somewhere else. Moves what is already synced when it can.
         /// `choice` answers [`folderQuestion`]: "merge" or "rename".
@@ -233,6 +240,17 @@ pub mod qobject {
         #[cxx_name = "backupNow"]
         fn backup_now(self: Pin<&mut Self>);
 
+        /// Re-read whether the sync daemon is set to autostart with the session.
+        #[qinvokable]
+        #[cxx_name = "reloadAutostart"]
+        fn reload_autostart(self: Pin<&mut Self>);
+
+        /// Enable or disable autostart for the sync daemon. Enabling also starts
+        /// the daemon right away if it is not running yet.
+        #[qinvokable]
+        #[cxx_name = "changeAutostart"]
+        fn change_autostart(self: Pin<&mut Self>, on: bool);
+
     }
 }
 
@@ -298,6 +316,7 @@ pub struct BackendRust {
     backup_status: QString,
     backup_failed: bool,
     backing_up: bool,
+    autostart: bool,
     tasks: Option<Sender<Task>>,
 }
 
@@ -346,6 +365,7 @@ impl Default for BackendRust {
             backup_status: QString::default(),
             backup_failed: false,
             backing_up: false,
+            autostart: false,
             tasks: None,
         }
     }
@@ -387,11 +407,18 @@ impl cxx_qt::Initialize for qobject::Backend {
                             });
                         }));
                         match result {
-                            Ok((account, _)) => {
+                            Ok((account, is_new)) => {
                                 // The daemon starts on a new account, or takes
                                 // up the session this sign-in replaced.
                                 kpdrive::daemon::poke();
-                                let _ = qt.queue(move |b| b.reload_accounts(Some(account.username)));
+                                let ask_autostart = is_new && !kpdrive::setup::autostart_enabled();
+                                let _ = qt.queue(move |mut b| {
+                                    b.as_mut().reload_accounts(Some(account.username));
+                                    b.as_mut().reload_autostart();
+                                    if ask_autostart {
+                                        b.as_mut().autostart_prompt_requested();
+                                    }
+                                });
                             }
                             Err(e) => report(&qt, kpdrive::i18n::fill(kpdrive::i18n::t("Sign-in failed: {reason}"), &[("reason", &format!("{e:#}"))])),
                         }
@@ -439,6 +466,7 @@ impl cxx_qt::Initialize for qobject::Backend {
         self.as_mut().set_backup_days(kpdrive::backup::retention() as i32);
         self.as_mut().reload_networks();
         self.as_mut().reload_power();
+        self.as_mut().reload_autostart();
         self.as_mut().reload_logs("");
         // The accounts are shown once the migration has had its turn.
         self.as_mut().set_busy(true);
@@ -701,6 +729,37 @@ impl qobject::Backend {
             return;
         }
         self.as_mut().set_check_updates(on);
+    }
+
+    pub fn reload_autostart(mut self: Pin<&mut Self>) {
+        self.as_mut().set_autostart(kpdrive::setup::autostart_enabled());
+    }
+
+    pub fn change_autostart(mut self: Pin<&mut Self>, on: bool) {
+        use kpdrive::i18n::{fill, t};
+        if on {
+            if let Err(e) = kpdrive::setup::autostart() {
+                self.as_mut().set_status(QString::from(&fill(t("Cannot save the setting: {reason}"), &[("reason", &format!("{e:#}"))])));
+                self.as_mut().reload_autostart();
+                return;
+            }
+            self.as_mut().set_autostart(true);
+            let told = match kpdrive::daemon::start() {
+                Ok(true) => t("Autostart enabled and sync daemon started").into(),
+                Ok(false) => t("Autostart enabled").into(),
+                Err(e) => fill(t("Autostart enabled, but could not start the sync daemon: {reason}"), &[("reason", &format!("{e:#}"))]),
+            };
+            self.as_mut().set_status(QString::from(&told));
+            self.refresh_sync_status();
+        } else {
+            if let Err(e) = kpdrive::setup::disable_autostart() {
+                self.as_mut().set_status(QString::from(&fill(t("Cannot save the setting: {reason}"), &[("reason", &format!("{e:#}"))])));
+                self.as_mut().reload_autostart();
+                return;
+            }
+            self.as_mut().set_autostart(false);
+            self.as_mut().set_status(QString::from(t("Autostart disabled")));
+        }
     }
 
     pub fn sync_now(self: Pin<&mut Self>) {

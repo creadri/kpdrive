@@ -58,20 +58,62 @@ pub fn places_entry(root: &Path, title: &str) -> Result<bool> {
     Ok(true)
 }
 
-/// Starts `kpdrive sync --watch` with the Plasma session.
-pub fn autostart() -> Result<PathBuf> {
-    let dir = xdg("XDG_CONFIG_HOME", ".config")?.join("autostart");
-    std::fs::create_dir_all(&dir)?;
-    let exe = std::env::current_exe()?;
-    let file = dir.join("kpdrive.desktop");
+/// Path of the user's autostart desktop entry for the sync daemon.
+pub fn autostart_file() -> Result<PathBuf> {
+    Ok(xdg("XDG_CONFIG_HOME", ".config")?.join("autostart").join("kpdrive.desktop"))
+}
+
+fn autostart_enabled_at(file: &Path) -> bool {
+    let Ok(contents) = std::fs::read_to_string(file) else {
+        return false;
+    };
+    !contents.lines().any(|l| l.trim().eq_ignore_ascii_case("Hidden=true"))
+}
+
+/// Whether the sync daemon is set to start with the desktop session.
+pub fn autostart_enabled() -> bool {
+    autostart_file().is_ok_and(|f| autostart_enabled_at(&f))
+}
+
+fn write_autostart(file: &Path, exe: &Path) -> Result<()> {
+    if let Some(parent) = file.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    let exe_str = exe.display().to_string();
+    let exec = if exe_str.contains(char::is_whitespace) {
+        format!("\"{exe_str}\"")
+    } else {
+        exe_str
+    };
     std::fs::write(
-        &file,
+        file,
         format!(
-            "[Desktop Entry]\nType=Application\nName=Proton Drive (kpdrive)\nComment=Sync Proton Drive with ~/ProtonDrive\nComment[fr]=Synchroniser Proton Drive avec ~/ProtonDrive\nExec={} sync --watch\nIcon=folder-cloud\nTerminal=false\nX-KDE-autostart-after=panel\n",
-            exe.display()
+            "[Desktop Entry]\nType=Application\nName=Proton Drive (kpdrive)\nComment=Sync Proton Drive with ~/ProtonDrive\nComment[fr]=Synchroniser Proton Drive avec ~/ProtonDrive\nExec={exec} sync --watch\nIcon=folder-cloud\nTerminal=false\nX-KDE-autostart-after=panel\n"
         ),
     )?;
+    Ok(())
+}
+
+fn remove_autostart(file: &Path) -> Result<bool> {
+    match std::fs::remove_file(file) {
+        Ok(()) => Ok(true),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(e) => Err(anyhow::Error::from(e).context(format!("remove {}", file.display()))),
+    }
+}
+
+/// Starts `kpdrive sync --watch` with the Plasma session.
+pub fn autostart() -> Result<PathBuf> {
+    let file = autostart_file()?;
+    let exe = daemon_binary()?;
+    write_autostart(&file, &exe)?;
     Ok(file)
+}
+
+/// Stops starting `kpdrive sync --watch` with the session. Returns whether an
+/// autostart entry was removed.
+pub fn disable_autostart() -> Result<bool> {
+    remove_autostart(&autostart_file()?)
 }
 
 /// Drops a commented `.protonignore` into the sync folder when there is none,
@@ -143,6 +185,14 @@ pub fn launcher() -> Result<PathBuf> {
     Ok(file)
 }
 
+/// Where the CLI/daemon binary is: next to this one when run from a build tree,
+/// otherwise whatever is on PATH. Needed when `kpdrive-ui` writes autostart or
+/// starts the daemon, where `current_exe()` is `kpdrive-ui` rather than `kpdrive`.
+pub fn daemon_binary() -> Result<PathBuf> {
+    let sibling = std::env::current_exe()?.with_file_name("kpdrive");
+    Ok(if sibling.is_file() { sibling } else { PathBuf::from("kpdrive") })
+}
+
 /// Where the window binary is: next to this one when run from a build tree,
 /// otherwise whatever is on PATH.
 pub fn ui_binary() -> Result<PathBuf> {
@@ -181,5 +231,28 @@ mod tests {
     #[test]
     fn href_encodes() {
         assert_eq!(href(Path::new("/home/me/Proton Drive")), "file:///home/me/Proton%20Drive");
+    }
+
+    #[test]
+    fn autostart_toggles_and_honours_hidden() {
+        let dir = std::env::temp_dir().join(format!("kpdrive-autostart-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let file = dir.join("kpdrive.desktop");
+
+        assert!(!autostart_enabled_at(&file));
+        assert!(!remove_autostart(&file).unwrap());
+
+        write_autostart(&file, Path::new("/usr/bin/kpdrive")).unwrap();
+        assert!(autostart_enabled_at(&file));
+        let body = std::fs::read_to_string(&file).unwrap();
+        assert!(body.contains("Exec=/usr/bin/kpdrive sync --watch\n"));
+
+        // KDE System Settings disables entries by writing Hidden=true.
+        std::fs::write(&file, format!("{body}Hidden=true\n")).unwrap();
+        assert!(!autostart_enabled_at(&file));
+
+        assert!(remove_autostart(&file).unwrap());
+        assert!(!autostart_enabled_at(&file));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
