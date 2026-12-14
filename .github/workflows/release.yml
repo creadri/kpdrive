@@ -52,7 +52,7 @@ jobs:
       matrix:
         # The current Fedora release and the one before it. Bump both when
         # Fedora moves on; the dist tag in each filename says which is which.
-        fedora: ['44', '43']
+        fedora: ['45', '44']
     container: fedora:${{ matrix.fedora }}
 
     steps:

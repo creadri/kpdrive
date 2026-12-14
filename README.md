@@ -264,7 +264,7 @@ terminal output is not translated yet.
 
 ### RPM
 
-1. Download rpm files from release that matches your distribution, ex: fc43 or fc44 for Fedora 43 & 44
+1. Download rpm files from release that matches your distribution, ex: fc44 or fc45 for Fedora 44 & 45
 1. ``sudo rpm -i kpdrive<xxx>.rpm`` installs base daemon/cli
 1. ``sudo rpm -i kpdrive-dolphin<xxx>.rpm`` installs dolphin integration (icon overlay and right click menu)
 1. ``sudo rpm -i kpdrive-ui<xxx>.rpm`` installs KDE ui
@@ -336,7 +336,7 @@ A tag containing a hyphen (`v0.x.0-rc1`) is published as a pre-release, and
 
 | Target | Built in | Packages |
 | --- | --- | --- |
-| Fedora, current and previous release | `fedora:44`, `fedora:43` | `kpdrive`, `kpdrive-ui`, `kpdrive-dolphin` (plus the source RPM) |
+| Fedora, current and previous release | `fedora:45`, `fedora:44` | `kpdrive`, `kpdrive-ui`, `kpdrive-dolphin` (plus the source RPM) |
 | Debian stable | `debian:trixie` | the same three as `.deb` |
 
 The release also carries `SHA256SUMS`, which the updater refuses to install

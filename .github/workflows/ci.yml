@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         # Matches the releases the RPM workflow builds for.
-        fedora: ['44', '43']
+        fedora: ['45', '44']
     # Fedora rather than Ubuntu: the window needs Qt 6 and KDE Frameworks 6,
     # and this is what the RPMs target.
     container: fedora:${{ matrix.fedora }}
