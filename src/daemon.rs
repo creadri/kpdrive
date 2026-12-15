@@ -208,6 +208,17 @@ impl ksni::Tray for Tray {
             String::new()
         }
     }
+    fn overlay_icon_pixmap(&self) -> Vec<ksni::Icon> {
+        let b = self.board.read().expect("board lock");
+        let has_higher_priority = b.accounts.is_empty()
+            || b.accounts.iter().any(|(_, s)| s.last_error.is_some() || s.signed_out)
+            || b.paused.is_some();
+        if !has_higher_priority && b.update.is_some() {
+            update_dot_icons()
+        } else {
+            Vec::new()
+        }
+    }
     fn tool_tip(&self) -> ksni::ToolTip {
         let b = self.board.read().expect("board lock");
         let description = match (&b.paused, b.accounts.as_slice()) {
@@ -323,6 +334,42 @@ impl ksni::Tray for Tray {
         );
         items
     }
+}
+
+/// Notification dot overlay for the tray icon when a newer release is available.
+/// Rendered in ARGB32 (network byte order) at several sizes for crisp scaling on
+/// both standard and HiDPI Plasma panels.
+fn update_dot_icons() -> Vec<ksni::Icon> {
+    [16, 22, 32, 48].into_iter().map(update_dot_icon).collect()
+}
+
+fn update_dot_icon(size: i32) -> ksni::Icon {
+    // Plasma highlight blue (#1d99f3): clearly visible on both light and dark
+    // panels without looking like an error badge.
+    const R: u8 = 0x1d;
+    const G: u8 = 0x99;
+    const B: u8 = 0xf3;
+
+    let mut data = vec![0u8; (size * size * 4) as usize];
+    let center = (size as f32 - 1.0) / 2.0;
+    let radius = size as f32 * 0.38;
+    for y in 0..size {
+        for x in 0..size {
+            let dx = x as f32 - center;
+            let dy = y as f32 - center;
+            let dist = (dx * dx + dy * dy).sqrt();
+            let coverage = (radius + 0.5 - dist).clamp(0.0, 1.0);
+            if coverage > 0.0 {
+                let alpha = (coverage * 255.0).round() as u8;
+                let idx = ((y * size + x) * 4) as usize;
+                data[idx] = alpha;
+                data[idx + 1] = R;
+                data[idx + 2] = G;
+                data[idx + 3] = B;
+            }
+        }
+    }
+    ksni::Icon { width: size, height: size, data }
 }
 
 /// Starts the account window, unless one is already open. Clicking the icon
@@ -1556,6 +1603,20 @@ mod tests {
         assert!(!zombie("188755 (kpdrive-ui) S 188605 188755"));
         assert!(!zombie("42 (odd) Z name) R 1 42"));
         assert!(zombie("42 (odd) S name) Z 1 42"));
+    }
+
+    #[test]
+    fn update_dot_pixmap_is_a_centered_circle() {
+        let icon = update_dot_icon(22);
+        assert_eq!(icon.width, 22);
+        assert_eq!(icon.height, 22);
+        assert_eq!(icon.data.len(), 22 * 22 * 4);
+        // Corners are transparent.
+        assert_eq!(icon.data[0], 0);
+        // Center pixel is opaque blue.
+        let center = (11 * 22 + 11) * 4;
+        assert_eq!(icon.data[center], 255);
+        assert_eq!(&icon.data[center + 1..center + 4], &[0x1d, 0x99, 0xf3]);
     }
 
     #[test]

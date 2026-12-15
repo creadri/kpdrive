@@ -279,6 +279,19 @@ Kirigami.ApplicationWindow {
                             icon.name: modelData.icon
                             highlighted: ListView.isCurrentItem
                             onClicked: sidebar.currentIndex = index
+
+                            Rectangle {
+                                visible: index === 3 && backend.updateVersion.length > 0
+                                anchors.right: parent.right
+                                anchors.rightMargin: Kirigami.Units.largeSpacing
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: Kirigami.Units.smallSpacing * 2
+                                height: width
+                                radius: width / 2
+                                color: ListView.isCurrentItem
+                                       ? Kirigami.Theme.highlightedTextColor
+                                       : Kirigami.Theme.highlightColor
+                            }
                         }
                     }
                 }
@@ -1017,6 +1030,13 @@ Kirigami.ApplicationWindow {
                                     Kirigami.FormData.label: backend.i18n("Update:")
                                     visible: backend.updateVersion.length > 0
 
+                                    Rectangle {
+                                        width: Kirigami.Units.smallSpacing * 2
+                                        height: width
+                                        radius: width / 2
+                                        color: Kirigami.Theme.highlightColor
+                                        Layout.alignment: Qt.AlignVCenter
+                                    }
                                     Controls.Label {
                                         text: backend.i18n("kpdrive {version} is available").replace("{version}", backend.updateVersion)
                                     }
