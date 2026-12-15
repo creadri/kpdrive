@@ -126,6 +126,11 @@ cargo test --release --workspace --offline --locked
 %{_datadir}/kio/servicemenus/kpdrive-share.desktop
 
 %changelog
+* Tue Dec 15 2026 Adrien Nelis <github.com.daybed777@passmail.net> - 0.8.1-1
+- Show a notification dot on the tray icon and on the About panel when an update is available
+- Add a daemon autostart toggle in Settings (starting the daemon immediately when enabled) and prompt to enable autostart after adding a new account
+- Build Fedora RPM packages for Fedora 44 and 45
+
 * Fri Dec 11 2026 Adrien Nelis <github.com.daybed777@passmail.net> - 0.8.0-1
 - Local backup of sync folders with dated version history (14 days by default), hourly daemon backups, CLI commands (backup, versions, restore), settings UI, and Dolphin restore action
 - Symlinks in the sync folder no longer register as a local change on every sweep

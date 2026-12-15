@@ -1,3 +1,14 @@
+kpdrive (0.8.1) unstable; urgency=medium
+
+  * Show a notification dot on the tray icon and on the About panel when an
+    update is available
+  * Add a daemon autostart toggle in Settings (starting the daemon
+    immediately when enabled) and prompt to enable autostart after adding a
+    new account
+  * Build Fedora RPM packages for Fedora 44 and 45
+
+ -- Adrien Nelis <github.com.daybed777@passmail.net>  Tue, 15 Dec 2026 13:00:00 +0100
+
 kpdrive (0.8.0) unstable; urgency=medium
 
   * Local backup of sync folders with dated version history (14 days by

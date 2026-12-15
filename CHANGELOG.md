@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.1 - 2026-12-15
+
+- Show a notification dot on the tray icon and on the About panel when an update is available
+- Add a daemon autostart toggle in Settings (starting the daemon immediately when enabled) and prompt to enable autostart after adding a new account
+- Build Fedora RPM packages for Fedora 44 and 45
+
 ## 0.8.0 - 2026-12-11
 
 - Local backup of sync folders with dated version history (14 days by default), hourly daemon backups, CLI commands (backup, versions, restore), settings UI, and Dolphin restore action
