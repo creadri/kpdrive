@@ -30,8 +30,12 @@
   <url type="vcs-browser">https://github.com/creadri/kpdrive</url>
   <screenshots>
     <screenshot type="default">
-      <caption>Account, storage in use and the activity log</caption>
-      <image>https://raw.githubusercontent.com/creadri/kpdrive/dev/docs/screenshots/kpdrive-main-ui-0.2.0.png</image>
+      <caption>Account, storage in use and sync activity</caption>
+      <image>https://raw.githubusercontent.com/creadri/kpdrive/dev/docs/screenshots/kpdrive-main-ui-0.8.1.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Settings for files, Photos, network, power, and backups</caption>
+      <image>https://raw.githubusercontent.com/creadri/kpdrive/dev/docs/screenshots/kpdrive-ui-settings-0.8.1.png</image>
     </screenshot>
   </screenshots>
   <categories>
