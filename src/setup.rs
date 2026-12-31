@@ -166,14 +166,19 @@ fn install_icon() -> Result<&'static str> {
 
 /// Puts the account window in the application launcher.
 pub fn launcher() -> Result<PathBuf> {
-    if let Some(system) = packaged("applications/be.otterit.kpdrive.desktop") {
+    let exe = ui_binary()?;
+    let desktop_name = if exe.file_name().is_some_and(|n| n == "kpdrive-gnome") {
+        "be.otterit.kpdrive.gnome.desktop"
+    } else {
+        "be.otterit.kpdrive.desktop"
+    };
+    if let Some(system) = packaged(&format!("applications/{desktop_name}")) {
         return Ok(system);
     }
     let dir = xdg("XDG_DATA_HOME", ".local/share")?.join("applications");
     std::fs::create_dir_all(&dir)?;
-    let exe = ui_binary()?;
     let icon = install_icon()?;
-    let file = dir.join("be.otterit.kpdrive.desktop");
+    let file = dir.join(desktop_name);
     std::fs::write(
         &file,
         format!(
@@ -186,18 +191,56 @@ pub fn launcher() -> Result<PathBuf> {
 }
 
 /// Where the CLI/daemon binary is: next to this one when run from a build tree,
-/// otherwise whatever is on PATH. Needed when `kpdrive-ui` writes autostart or
-/// starts the daemon, where `current_exe()` is `kpdrive-ui` rather than `kpdrive`.
+/// otherwise whatever is on PATH. Needed when a UI binary writes autostart or
+/// starts the daemon, where `current_exe()` is the UI rather than `kpdrive`.
 pub fn daemon_binary() -> Result<PathBuf> {
     let sibling = std::env::current_exe()?.with_file_name("kpdrive");
     Ok(if sibling.is_file() { sibling } else { PathBuf::from("kpdrive") })
 }
 
-/// Where the window binary is: next to this one when run from a build tree,
-/// otherwise whatever is on PATH.
+fn is_executable(path: &Path) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::metadata(path).is_ok_and(|m| m.is_file() && (m.permissions().mode() & 0o111 != 0))
+}
+
+fn prefer_gnome(desktop: Option<&str>) -> bool {
+    desktop.is_some_and(|d| d.split(':').any(|part| part.eq_ignore_ascii_case("gnome")))
+}
+
+fn find_ui_binary(exe_dir: Option<&Path>, path_var: Option<&std::ffi::OsStr>, desktop: Option<&str>) -> PathBuf {
+    let order = if prefer_gnome(desktop) {
+        ["kpdrive-gnome", "kpdrive-ui"]
+    } else {
+        ["kpdrive-ui", "kpdrive-gnome"]
+    };
+    for name in order {
+        if let Some(dir) = exe_dir {
+            let sibling = dir.join(name);
+            if is_executable(&sibling) {
+                return sibling;
+            }
+        }
+        if let Some(paths) = path_var {
+            for dir in std::env::split_paths(paths) {
+                let candidate = dir.join(name);
+                if is_executable(&candidate) {
+                    return candidate;
+                }
+            }
+        }
+    }
+    PathBuf::from(order[0])
+}
+
+/// Where the window binary is: picks `kpdrive-gnome` on GNOME and `kpdrive-ui`
+/// elsewhere, falling back to whichever one is installed (next to this binary
+/// or on PATH).
 pub fn ui_binary() -> Result<PathBuf> {
-    let sibling = std::env::current_exe()?.with_file_name("kpdrive-ui");
-    Ok(if sibling.is_file() { sibling } else { PathBuf::from("kpdrive-ui") })
+    let current = std::env::current_exe().ok();
+    let exe_dir = current.as_deref().and_then(Path::parent);
+    let path_var = std::env::var_os("PATH");
+    let desktop = std::env::var("XDG_CURRENT_DESKTOP").ok();
+    Ok(find_ui_binary(exe_dir, path_var.as_deref(), desktop.as_deref()))
 }
 
 /// Adds "Copy Proton Drive link" and "Restore from the Proton Drive backup…"
@@ -253,6 +296,39 @@ mod tests {
 
         assert!(remove_autostart(&file).unwrap());
         assert!(!autostart_enabled_at(&file));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn ui_binary_prefers_matching_desktop_and_falls_back() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("kpdrive-ui-bin-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let bin_dir = dir.join("bin");
+        std::fs::create_dir_all(&bin_dir).unwrap();
+
+        let make_exec = |name: &str| {
+            let p = bin_dir.join(name);
+            std::fs::write(&p, "#!/bin/sh\n").unwrap();
+            std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o755)).unwrap();
+            p
+        };
+
+        // Only kpdrive-gnome installed -> chosen even on KDE.
+        let gnome = make_exec("kpdrive-gnome");
+        assert_eq!(find_ui_binary(Some(&bin_dir), None, Some("KDE")), gnome);
+        assert_eq!(find_ui_binary(None, Some(bin_dir.as_os_str()), Some("ubuntu:GNOME")), gnome);
+
+        // Both installed -> desktop decides.
+        let kde = make_exec("kpdrive-ui");
+        assert_eq!(find_ui_binary(Some(&bin_dir), None, Some("KDE")), kde);
+        assert_eq!(find_ui_binary(Some(&bin_dir), None, Some("ubuntu:GNOME")), gnome);
+        assert_eq!(find_ui_binary(Some(&bin_dir), None, None), kde);
+
+        // Non-executable file is ignored.
+        std::fs::set_permissions(&gnome, std::fs::Permissions::from_mode(0o644)).unwrap();
+        assert_eq!(find_ui_binary(Some(&bin_dir), None, Some("GNOME")), kde);
+
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

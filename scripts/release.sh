@@ -17,7 +17,7 @@ git rev-parse -q --verify "refs/tags/v$version" >/dev/null && {
     exit 1
 }
 
-sed -i "0,/^version = \".*\"/s//version = \"$version\"/" Cargo.toml ui/Cargo.toml
+sed -i "0,/^version = \".*\"/s//version = \"$version\"/" Cargo.toml ui/Cargo.toml ui-gnome/Cargo.toml
 cargo update --workspace --offline --quiet
 
 # The draft comes from commit subjects; say what changed for users instead.

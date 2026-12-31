@@ -10,7 +10,7 @@ xgettext --language=C --from-code=UTF-8 --add-comments=TRANSLATORS \
   --keyword=t --keyword=tn:1,2 --keyword=lookup --keyword=lookup_plural:1,2 \
   --package-name=kpdrive --copyright-holder="kpdrive contributors" \
   --msgid-bugs-address="https://github.com/creadri/kpdrive/issues" \
-  -o po/kpdrive.pot src/*.rs ui/src/*.rs
+  -o po/kpdrive.pot src/*.rs ui/src/*.rs ui-gnome/src/*.rs ui-gnome/src/pages/*.rs
 
 xgettext --language=JavaScript --from-code=UTF-8 --add-comments=TRANSLATORS \
   --keyword=i18n --keyword=i18np:1,2 \

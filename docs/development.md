@@ -68,12 +68,20 @@ Logs are written as plain text to `~/.local/share/kpdrive/logs/YYYY-MM-DD.log`. 
 cargo build
 ```
 
-### Desktop UI (`kpdrive-ui`)
+### Desktop UI — KDE Plasma (`kpdrive-ui`)
 
 Requires Qt 6 Declarative and KDE Frameworks 6 Kirigami development headers (e.g. `qt6-qtdeclarative-devel` and `kf6-kirigami-devel` on Fedora):
 
 ```bash
 cargo build -p kpdrive-ui
+```
+
+### Desktop UI — GNOME (`kpdrive-gnome`)
+
+Requires GTK 4 and Libadwaita development headers (`gtk4-devel` and `libadwaita-devel` on Fedora; `libgtk-4-dev` and `libadwaita-1-dev` on Debian 13+):
+
+```bash
+cargo build -p kpdrive-gnome
 ```
 
 ### Dolphin Overlay Plugin (`kpdrive-dolphin`)
@@ -109,8 +117,9 @@ The desktop window, desktop notifications, and user-facing status strings shared
 
 | Package | Contents |
 | --- | --- |
-| `kpdrive` | CLI and background sync daemon |
-| `kpdrive-ui` | Kirigami desktop window, `.desktop` launcher, AppStream metadata, icon |
+| `kpdrive` | CLI, background sync daemon, and shared application icon |
+| `kpdrive-ui` | KDE Plasma Kirigami desktop window, `.desktop` launcher, and AppStream metadata |
+| `kpdrive-gnome` | GNOME GTK 4 / Libadwaita desktop window, `.desktop` launcher, and AppStream metadata |
 | `kpdrive-dolphin` | Dolphin `KOverlayIconPlugin` (`kpdriveoverlay.so`) and KIO service menu |
 
 Installing packages does not start syncing automatically; users sign in via `kpdrive-ui` (which offers to enable autostart) or run `kpdrive setup`.
@@ -132,8 +141,8 @@ Tags containing a hyphen (e.g. `v0.x.0-rc1`) are published as pre-releases. The 
 
 | Target | Build container | Artifacts |
 | --- | --- | --- |
-| Fedora (current & previous) | `fedora:45`, `fedora:44` | `kpdrive`, `kpdrive-ui`, `kpdrive-dolphin` RPMs + SRPM |
-| Debian stable | `debian:trixie` | `kpdrive`, `kpdrive-ui`, `kpdrive-dolphin` DEBs |
+| Fedora (current & previous) | `fedora:45`, `fedora:44` | `kpdrive`, `kpdrive-ui`, `kpdrive-gnome`, `kpdrive-dolphin` RPMs + SRPM |
+| Debian stable | `debian:trixie` | `kpdrive`, `kpdrive-ui`, `kpdrive-gnome`, `kpdrive-dolphin` DEBs |
 
 Every release also publishes `SHA256SUMS`, which the built-in updater verifies before installing packages.
 
@@ -160,4 +169,5 @@ Every linked library is compatible with GPL v3:
 
 - **Qt 6**: `LGPL-3.0-only`, which explicitly allows conveying combined works under GPL v3.
 - **KDE Frameworks (Dolphin plugin)**: `LGPL-2.0-or-later`, with `KOverlayIconPlugin` under `LGPL-2.0-only OR LGPL-3.0-only OR LicenseRef-KDE-Accepted-LGPL`.
+- **GTK 4 & Libadwaita (GNOME UI)**: `LGPL-2.1-or-later`, with Rust bindings (`gtk4-rs` / `libadwaita-rs`) under `MIT`.
 - **Rust dependencies**: MIT, BSD, Unicode, dual MIT/Apache-2.0, plus three Apache-2.0-only crates (`sync_wrapper` at runtime, `clang-sys` and `codespan-reporting` at build time). Apache-2.0 is compatible with GPL v3 (and not GPL v2), which is why GPL v3+ is used.

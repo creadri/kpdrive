@@ -202,7 +202,7 @@ Settings are stored in `~/.config/kpdrive/config.json`. The desktop app writes t
 
 Once a day, the daemon checks GitHub for a newer release. When an update is available, you'll see a notification, a dot on the tray icon and **About** tab, and an **Update** action.
 
-- **Fedora & Debian package installs**: clicking **Update** (or running `kpdrive update`) downloads the matching packages you have installed (`kpdrive`, plus `kpdrive-ui` and `kpdrive-dolphin` if present), verifies them against the release's `SHA256SUMS`, installs them via `pkexec dnf` or `pkexec apt-get`, and restarts the daemon automatically. *(Reopen the settings window or restart Dolphin to pick up UI/plugin updates.)*
+- **Fedora & Debian package installs**: clicking **Update** (or running `kpdrive update`) downloads the matching packages you have installed (`kpdrive`, plus `kpdrive-ui`, `kpdrive-gnome`, and `kpdrive-dolphin` if present), verifies them against the release's `SHA256SUMS`, installs them via `pkexec dnf` or `pkexec apt-get`, and restarts the daemon automatically. *(Reopen the settings window or restart Dolphin to pick up UI/plugin updates.)*
 - **Source builds or other distributions**: the update action opens the GitHub release page so you can upgrade manually.
 
 You can disable update checks in **About** or by setting `"check_updates": false` in `config.json`.
@@ -222,11 +222,11 @@ Your synced files and backups are left untouched when removing the packages.
 **Fedora (RPM):**
 
 ```bash
-sudo dnf remove kpdrive kpdrive-ui kpdrive-dolphin
+sudo dnf remove kpdrive kpdrive-ui kpdrive-gnome kpdrive-dolphin
 ```
 
 **Debian (DEB):**
 
 ```bash
-sudo apt remove kpdrive kpdrive-ui kpdrive-dolphin
+sudo apt remove kpdrive kpdrive-ui kpdrive-gnome kpdrive-dolphin
 ```

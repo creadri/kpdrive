@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- What GNOME Software shows for kpdrive-gnome. The release list is
+     written by scripts/changelog.sh from CHANGELOG.md. -->
+<component type="desktop-application">
+  <id>be.otterit.kpdrive.gnome</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>kpdrive</name>
+  <summary>Proton Drive sync client for GNOME</summary>
+  <developer id="be.otterit">
+    <name>Adrien Nelis</name>
+  </developer>
+  <description>
+    <p>
+      kpdrive keeps a local folder in step with Proton Drive, in both
+      directions and end to end encrypted. This package provides a native
+      GTK 4 and Libadwaita desktop window for GNOME and is not affiliated
+      with Proton AG.
+    </p>
+    <ul>
+      <li>Two-way end-to-end encrypted sync of Proton Drive</li>
+      <li>Multiple Proton accounts from one background daemon</li>
+      <li>Proton Photos timeline download and upload drop folder</li>
+      <li>Local hourly backups with dated version history</li>
+      <li>Automatic pausing on selected networks or low battery</li>
+      <li>.protonignore and .gitignore support</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">be.otterit.kpdrive.gnome.desktop</launchable>
+  <url type="homepage">https://github.com/creadri/kpdrive</url>
+  <url type="bugtracker">https://github.com/creadri/kpdrive/issues</url>
+  <url type="vcs-browser">https://github.com/creadri/kpdrive</url>
+  <categories>
+    <category>Utility</category>
+    <category>FileTools</category>
+  </categories>
+  <provides>
+    <binary>kpdrive</binary>
+    <binary>kpdrive-gnome</binary>
+  </provides>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.8.1" date="2026-12-15"/>
+    <release version="0.8.0" date="2026-12-11"/>
+    <release version="0.7.0" date="2026-10-26"/>
+    <release version="0.6.2" date="2026-10-26"/>
+    <release version="0.6.1" date="2026-10-25"/>
+    <release version="0.6.0" date="2026-09-25"/>
+    <release version="0.5.1" date="2026-09-25"/>
+    <release version="0.5.0" date="2026-09-24"/>
+    <release version="0.4.1" date="2026-09-23"/>
+    <release version="0.4.0" date="2026-09-23"/>
+    <release version="0.3.0" date="2026-09-21"/>
+    <release version="0.2.0" date="2026-09-20"/>
+    <release version="0.1.0" date="2026-09-20"/>
+  </releases>
+</component>

@@ -26,6 +26,8 @@ jobs:
             git ca-certificates rust cargo gcc-c++ cmake extra-cmake-modules lld perl-interpreter gettext \
             qt6-qtbase-devel qt6-qtdeclarative-devel \
             kf6-kcoreaddons-devel kf6-kio-devel kf6-kirigami-devel \
+            gtk4-devel libadwaita-devel \
+            desktop-file-utils libappstream-glib \
             rpm-build
 
           # The base image ships no trust bundle, so git over https fails.
@@ -49,9 +51,14 @@ jobs:
       - name: Build
         run: cargo build --workspace
 
-      # Catches a broken spec here rather than at release time.
-      - name: Check the RPM spec parses
-        run: rpmspec -P --define "kpdrive_version 0.0.0" packaging/kpdrive.spec > /dev/null
+      # Catches a broken spec or invalid desktop/AppStream files here rather than at release time.
+      - name: Check packaging metadata
+        run: |
+          rpmspec -P --define "kpdrive_version 0.0.0" packaging/kpdrive.spec > /dev/null
+          desktop-file-validate packaging/be.otterit.kpdrive.desktop
+          desktop-file-validate packaging/be.otterit.kpdrive.gnome.desktop
+          appstream-util validate-relax --nonet packaging/be.otterit.kpdrive.metainfo.xml
+          appstream-util validate-relax --nonet packaging/be.otterit.kpdrive.gnome.metainfo.xml
 
       - name: Build the Dolphin plugin
         run: |

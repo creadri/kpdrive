@@ -16,7 +16,7 @@ pub const CURRENT: &str = env!("CARGO_PKG_VERSION");
 
 /// Every package a release ships for a system. Only those installed here are
 /// updated: someone without Dolphin has no use for its plugin.
-const PACKAGES: [&str; 3] = ["kpdrive", "kpdrive-ui", "kpdrive-dolphin"];
+const PACKAGES: [&str; 4] = ["kpdrive", "kpdrive-ui", "kpdrive-gnome", "kpdrive-dolphin"];
 
 /// The release asset listing each package's SHA-256, as `sha256sum` writes it.
 const SUMS: &str = "SHA256SUMS";
@@ -289,6 +289,10 @@ mod tests {
             "kpdrive-dolphin-0.6.0-1.fc44.x86_64.rpm",
             "kpdrive-dolphin-dbgsym_0.6.0_amd64.deb",
             "kpdrive-dolphin_0.6.0_amd64.deb",
+            "kpdrive-gnome-0.6.0-1.fc43.x86_64.rpm",
+            "kpdrive-gnome-0.6.0-1.fc44.x86_64.rpm",
+            "kpdrive-gnome-dbgsym_0.6.0_amd64.deb",
+            "kpdrive-gnome_0.6.0_amd64.deb",
             "kpdrive-ui-0.6.0-1.fc43.x86_64.rpm",
             "kpdrive-ui-0.6.0-1.fc44.x86_64.rpm",
             "kpdrive-ui-dbgsym_0.6.0_amd64.deb",
@@ -343,7 +347,16 @@ mod tests {
         let fc44 = System::Rpm { dist: "fc44".into(), arch: "x86_64".into() };
         let all: Vec<String> = PACKAGES.iter().map(|p| p.to_string()).collect();
         let plan = plan_for(&release("0.6.0", true), &fc44, &all).unwrap();
-        assert_eq!(names(&plan), ["kpdrive-0.6.0-1.fc44.x86_64.rpm", "kpdrive-ui-0.6.0-1.fc44.x86_64.rpm", "kpdrive-dolphin-0.6.0-1.fc44.x86_64.rpm"]);
+        assert_eq!(names(&plan), [
+            "kpdrive-0.6.0-1.fc44.x86_64.rpm",
+            "kpdrive-ui-0.6.0-1.fc44.x86_64.rpm",
+            "kpdrive-gnome-0.6.0-1.fc44.x86_64.rpm",
+            "kpdrive-dolphin-0.6.0-1.fc44.x86_64.rpm",
+        ]);
+
+        let gnome_only = vec!["kpdrive".to_string(), "kpdrive-gnome".to_string()];
+        let plan = plan_for(&release("0.6.0", true), &fc44, &gnome_only).unwrap();
+        assert_eq!(names(&plan), ["kpdrive-0.6.0-1.fc44.x86_64.rpm", "kpdrive-gnome-0.6.0-1.fc44.x86_64.rpm"]);
 
         let some = vec!["kpdrive".to_string(), "kpdrive-ui".to_string()];
         let deb = System::Deb { arch: "amd64".into() };

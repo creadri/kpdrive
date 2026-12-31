@@ -9,7 +9,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 spec=packaging/kpdrive.spec
-metainfo=packaging/be.otterit.kpdrive.metainfo.xml
+metainfos=(
+    packaging/be.otterit.kpdrive.metainfo.xml
+    packaging/be.otterit.kpdrive.gnome.metainfo.xml
+)
 # Entries are signed by the packager, whoever the commits came from.
 who=$(sed -n 's/^Maintainer: //p' debian/control)
 
@@ -49,9 +52,11 @@ done
 printf '%s' "${deb%$'\n'}" > debian/changelog
 sed -i '/^%changelog$/q' "$spec"
 printf '%s' "${rpm#$'\n'}" >> "$spec"
-awk -v releases="$releases" '
-    /^  <\/releases>$/ { skip = 0 }
-    !skip { print }
-    /^  <releases>$/ { printf "%s", releases; skip = 1 }
-' "$metainfo" > "$metainfo.new"
-mv "$metainfo.new" "$metainfo"
+for metainfo in "${metainfos[@]}"; do
+    awk -v releases="$releases" '
+        /^  <\/releases>$/ { skip = 0 }
+        !skip { print }
+        /^  <releases>$/ { printf "%s", releases; skip = 1 }
+    ' "$metainfo" > "$metainfo.new"
+    mv "$metainfo.new" "$metainfo"
+done

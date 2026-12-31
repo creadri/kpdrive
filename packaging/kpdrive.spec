@@ -35,12 +35,14 @@ BuildRequires:  qt6-qtdeclarative-devel
 BuildRequires:  kf6-kcoreaddons-devel
 BuildRequires:  kf6-kio-devel
 BuildRequires:  kf6-kirigami-devel
+BuildRequires:  gtk4-devel
+BuildRequires:  libadwaita-devel
 BuildRequires:  desktop-file-utils
 BuildRequires:  libappstream-glib
 
 # The session needs something answering org.freedesktop.secrets to hold the
-# Proton session. On Plasma that is KWallet; gnome-keyring also qualifies.
-Recommends:     kf6-kwallet
+# Proton session. On Plasma that is KWallet; on GNOME it is gnome-keyring.
+Recommends:     (kf6-kwallet or gnome-keyring)
 # `kpdrive share --copy` puts the link on the clipboard.
 Recommends:     wl-clipboard
 # Prompts during `kpdrive login` when run from a terminal.
@@ -62,6 +64,15 @@ Requires:       qt6-qtdeclarative
 %description ui
 A Kirigami window showing the signed-in account, storage in use, the sync
 folder, and the activity log with search and a retention setting.
+
+%package gnome
+Summary:        GNOME (GTK 4 / Libadwaita) account and settings window for kpdrive
+Requires:       %{name}%{?_isa} = %{version}-%{release}
+Recommends:     adwaita-icon-theme
+
+%description gnome
+A native GTK 4 and Libadwaita window for GNOME showing signed-in accounts,
+storage in use, sync settings, Photos, local backups, and activity logs.
 
 %package dolphin
 Summary:        Dolphin integration for kpdrive
@@ -93,12 +104,17 @@ cmake -S dolphin-overlay -B build-dolphin \
 cmake --build build-dolphin --parallel
 
 %install
-install -Dpm0755 target/release/kpdrive    %{buildroot}%{_bindir}/kpdrive
-install -Dpm0755 target/release/kpdrive-ui %{buildroot}%{_bindir}/kpdrive-ui
+install -Dpm0755 target/release/kpdrive       %{buildroot}%{_bindir}/kpdrive
+install -Dpm0755 target/release/kpdrive-ui    %{buildroot}%{_bindir}/kpdrive-ui
+install -Dpm0755 target/release/kpdrive-gnome %{buildroot}%{_bindir}/kpdrive-gnome
 install -Dpm0644 packaging/be.otterit.kpdrive.desktop \
                  %{buildroot}%{_datadir}/applications/be.otterit.kpdrive.desktop
+install -Dpm0644 packaging/be.otterit.kpdrive.gnome.desktop \
+                 %{buildroot}%{_datadir}/applications/be.otterit.kpdrive.gnome.desktop
 install -Dpm0644 packaging/be.otterit.kpdrive.metainfo.xml \
                  %{buildroot}%{_metainfodir}/be.otterit.kpdrive.metainfo.xml
+install -Dpm0644 packaging/be.otterit.kpdrive.gnome.metainfo.xml \
+                 %{buildroot}%{_metainfodir}/be.otterit.kpdrive.gnome.metainfo.xml
 install -Dpm0644 packaging/kpdrive-share.desktop \
                  %{buildroot}%{_datadir}/kio/servicemenus/kpdrive-share.desktop
 install -Dpm0644 assets/icon.svg \
@@ -107,19 +123,26 @@ DESTDIR=%{buildroot} cmake --install build-dolphin
 
 %check
 desktop-file-validate %{buildroot}%{_datadir}/applications/be.otterit.kpdrive.desktop
+desktop-file-validate %{buildroot}%{_datadir}/applications/be.otterit.kpdrive.gnome.desktop
 appstream-util validate-relax --nonet %{buildroot}%{_metainfodir}/be.otterit.kpdrive.metainfo.xml
+appstream-util validate-relax --nonet %{buildroot}%{_metainfodir}/be.otterit.kpdrive.gnome.metainfo.xml
 cargo test --release --workspace --offline --locked
 
 %files
 %license LICENSE cargo-vendor.txt
 %doc README.md
 %{_bindir}/kpdrive
+%{_datadir}/icons/hicolor/scalable/apps/be.otterit.kpdrive.svg
 
 %files ui
 %{_bindir}/kpdrive-ui
 %{_datadir}/applications/be.otterit.kpdrive.desktop
 %{_metainfodir}/be.otterit.kpdrive.metainfo.xml
-%{_datadir}/icons/hicolor/scalable/apps/be.otterit.kpdrive.svg
+
+%files gnome
+%{_bindir}/kpdrive-gnome
+%{_datadir}/applications/be.otterit.kpdrive.gnome.desktop
+%{_metainfodir}/be.otterit.kpdrive.gnome.metainfo.xml
 
 %files dolphin
 %{_qt6_plugindir}/kf6/overlayicon/kpdriveoverlay.so

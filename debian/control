@@ -14,7 +14,9 @@ Build-Depends: debhelper-compat (= 13),
                qt6-declarative-dev,
                libkf6coreaddons-dev,
                libkf6kio-dev,
-               libkirigami-dev
+               libkirigami-dev,
+               libgtk-4-dev,
+               libadwaita-1-dev
 Standards-Version: 4.7.0
 Homepage: https://github.com/creadri/kpdrive
 Rules-Requires-Root: no
@@ -23,6 +25,8 @@ Package: kpdrive
 Architecture: any
 Depends: ${shlibs:Depends}, ${misc:Depends}
 Recommends: kwalletmanager | gnome-keyring, kdialog, wl-clipboard, pkexec
+Breaks: kpdrive-ui (<< 0.9.0~)
+Replaces: kpdrive-ui (<< 0.9.0~)
 Description: Proton Drive sync client for KDE Plasma
  kpdrive keeps a local folder in step with Proton Drive, in both directions
  and end to end encrypted. It runs as a daemon with a Plasma tray icon,
@@ -36,9 +40,18 @@ Architecture: any
 Depends: ${shlibs:Depends}, ${misc:Depends},
          kpdrive (= ${binary:Version}),
          qml6-module-org-kde-kirigami
-Description: Proton Drive account and log window
+Description: Proton Drive account and log window (KDE Plasma)
  A Kirigami window showing the signed-in account, storage in use, the sync
  folder, and the activity log with search and a retention setting.
+
+Package: kpdrive-gnome
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends},
+         kpdrive (= ${binary:Version})
+Recommends: adwaita-icon-theme
+Description: Proton Drive account and settings window (GNOME)
+ A native GTK 4 and Libadwaita window for GNOME showing signed-in accounts,
+ storage in use, sync settings, Photos, local backups, and activity logs.
 
 Package: kpdrive-dolphin
 Architecture: any

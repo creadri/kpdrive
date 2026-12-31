@@ -19,7 +19,7 @@
 
 ## Why kpdrive?
 
-- **Seamless KDE Plasma & Dolphin integration** — Native Kirigami app, Plasma system tray icon, live sync badges on files in Dolphin, and right-click actions to share links or restore backups.
+- **Native KDE Plasma & GNOME desktop apps** — Native Kirigami app for KDE Plasma (with Dolphin sync badges and right-click actions) and a native GTK 4 / Libadwaita app for GNOME, plus a system tray icon.
 - **Two-way encrypted sync** — Keep a local folder in step with Proton Drive automatically. Works cleanly offline and keeps both copies if a file ever conflicts.
 - **Multiple Proton accounts** — Sync personal and work accounts side by side from a single lightweight background service and tray icon.
 - **Proton Photos support** — Keep a local copy of your Photos timeline organized by year and month, and drop new photos or videos into an upload folder to send them straight to Proton Photos.
@@ -35,15 +35,20 @@
 Download the packages for your distribution from the [latest release](https://github.com/creadri/kpdrive/releases/latest):
 
 - `kpdrive` — sync service and command-line tool
-- `kpdrive-ui` — desktop settings and activity window
+- `kpdrive-ui` — KDE Plasma (Kirigami) desktop window
+- `kpdrive-gnome` — GNOME (GTK 4 / Libadwaita) desktop window
 - `kpdrive-dolphin` — Dolphin status badges and right-click menu
 
 ### Fedora (RPM)
 
-Download the `.rpm` files matching your Fedora version (e.g. `fc44` or `fc45`), then install them:
+Download the `.rpm` files matching your Fedora version (e.g. `fc44` or `fc45`), then install the packages for your desktop:
 
 ```bash
-sudo dnf install ./kpdrive-*.rpm
+# KDE Plasma
+sudo dnf install ./kpdrive-[0-9]*.rpm ./kpdrive-ui-*.rpm ./kpdrive-dolphin-*.rpm
+
+# GNOME
+sudo dnf install ./kpdrive-[0-9]*.rpm ./kpdrive-gnome-*.rpm
 ```
 
 ### Debian (DEB)
@@ -51,13 +56,17 @@ sudo dnf install ./kpdrive-*.rpm
 Built for Debian 13 (trixie). Download the `.deb` files (you can skip the `-dbgsym` files), then install them:
 
 ```bash
+# KDE Plasma
 sudo apt install ./kpdrive_*.deb ./kpdrive-ui_*.deb ./kpdrive-dolphin_*.deb
+
+# GNOME
+sudo apt install ./kpdrive_*.deb ./kpdrive-gnome_*.deb
 ```
 
 ## Getting Started
 
-1. Open **Proton Drive** from your application menu (or run `kpdrive-ui`).
-2. Click **Sign in** to connect your Proton account in your browser — your session is stored securely in KWallet.
+1. Open **Proton Drive** from your application menu (or run `kpdrive-ui` on KDE / `kpdrive-gnome` on GNOME).
+2. Click **Sign in** to connect your Proton account in your browser — your session is stored securely in your desktop keyring (KWallet or GNOME Keyring).
 3. Enable **Autostart** when prompted (or under **Settings → Startup**) so kpdrive runs in the background with a system tray icon.
 
 Restart Dolphin once after installing so sync badges and right-click actions appear.

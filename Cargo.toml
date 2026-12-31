@@ -1,5 +1,5 @@
 [workspace]
-members = ["ui"]
+members = ["ui", "ui-gnome"]
 
 [package]
 name = "kpdrive"

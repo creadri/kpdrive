@@ -381,7 +381,10 @@ fn open_window() {
         Ok(exe) => exe,
         Err(e) => return crate::log::error(&format!("cannot locate the window: {e:#}")),
     };
-    if running(&exe) {
+    // kpdrive-gnome is a single-instance GApplication: launching it while
+    // already running activates and raises the existing window cleanly.
+    let single_instance = exe.file_name().is_some_and(|n| n == "kpdrive-gnome");
+    if !single_instance && running(&exe) {
         return;
     }
     if let Err(e) = spawn_detached(&mut std::process::Command::new(&exe)) {

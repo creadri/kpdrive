@@ -1,0 +1,13 @@
+[package]
+name = "kpdrive-gnome"
+version = "0.8.1"
+edition = "2024"
+description = "GNOME (GTK 4 / Libadwaita) account and settings window for kpdrive"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+kpdrive = { path = ".." }
+anyhow = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "sync"] }
+gtk = { package = "gtk4", version = "0.10", features = ["v4_14"] }
+adw = { package = "libadwaita", version = "0.8", features = ["v1_7"] }
