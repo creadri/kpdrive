@@ -1,3 +1,18 @@
+kpdrive (0.9.0) unstable; urgency=medium
+
+  * Add native GNOME desktop window (`kpdrive-gnome`) built with GTK 4 and
+    Libadwaita, with RPM and DEB packaging
+  * Harden security across Drive cryptography, API client, sync/backup/photos
+    symlink handling, auto-updater staging, daemon Unix socket IPC, Dolphin
+    overlay, desktop UIs, and CI workflows
+  * Fix config atomicity and locking, sync folder move/deletion edge cases,
+    rotated refresh-token persistence, large-download URL renewal,
+    `kpdrive-gnome` polling resets, and Qt UI state bugs
+  * Update Rust workspace dependencies and refresh user documentation,
+    guides, and screenshots
+
+ -- Adrien Nelis <github.com.daybed777@passmail.net>  Thu, 31 Dec 2026 13:00:00 +0100
+
 kpdrive (0.8.1) unstable; urgency=medium
 
   * Show a notification dot on the tray icon and on the About panel when an

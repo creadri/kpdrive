@@ -149,6 +149,12 @@ cargo test --release --workspace --offline --locked
 %{_datadir}/kio/servicemenus/kpdrive-share.desktop
 
 %changelog
+* Thu Dec 31 2026 Adrien Nelis <github.com.daybed777@passmail.net> - 0.9.0-1
+- Add native GNOME desktop window (`kpdrive-gnome`) built with GTK 4 and Libadwaita, with RPM and DEB packaging
+- Harden security across Drive cryptography, API client, sync/backup/photos symlink handling, auto-updater staging, daemon Unix socket IPC, Dolphin overlay, desktop UIs, and CI workflows
+- Fix config atomicity and locking, sync folder move/deletion edge cases, rotated refresh-token persistence, large-download URL renewal, `kpdrive-gnome` polling resets, and Qt UI state bugs
+- Update Rust workspace dependencies and refresh user documentation, guides, and screenshots
+
 * Tue Dec 15 2026 Adrien Nelis <github.com.daybed777@passmail.net> - 0.8.1-1
 - Show a notification dot on the tray icon and on the About panel when an update is available
 - Add a daemon autostart toggle in Settings (starting the daemon immediately when enabled) and prompt to enable autostart after adding a new account
