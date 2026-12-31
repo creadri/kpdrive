@@ -105,29 +105,8 @@ pub fn parse_stamp(name: &str) -> Option<i64> {
     (stamp(secs) == name).then_some(secs)
 }
 
-/// `path` with its symlinks resolved, as far as it exists: a folder still to
-/// be created is placed by the nearest parent that is there, so one that would
-/// land inside another folder through a link is seen for where it lands.
-fn canon(path: &Path) -> PathBuf {
-    let mut rest: Vec<&std::ffi::OsStr> = Vec::new();
-    let mut at = path;
-    loop {
-        if let Ok(real) = fs::canonicalize(at) {
-            return rest.iter().rev().fold(real, |real, part| real.join(part));
-        }
-        match (at.parent(), at.file_name()) {
-            (Some(parent), Some(name)) => {
-                rest.push(name);
-                at = parent;
-            }
-            _ => return path.to_owned(),
-        }
-    }
-}
-
 fn overlaps(a: &Path, b: &Path) -> bool {
-    let (a, b) = (canon(a), canon(b));
-    a.starts_with(&b) || b.starts_with(&a)
+    crate::config::overlaps(a, b)
 }
 
 /// Refuses a backup folder that overlaps any of `folders`, each given with
@@ -157,11 +136,17 @@ pub fn check_folder(backup: &Path) -> Result<()> {
 /// Whether `backup` keeps what a backup needs: a file's modification time
 /// through a rename. Size and time are how a run tells a file has changed.
 fn probe(backup: &Path) -> Result<()> {
+    use std::os::unix::fs::OpenOptionsExt;
     let a = backup.join(format!(".kpdrive-probe-{}", std::process::id()));
     let b = a.with_extension("moved");
     let when = UNIX_EPOCH + Duration::from_secs(1_000_000_001);
     let tried = (|| -> io::Result<i64> {
-        let file = fs::File::create(&a)?;
+        let _ = fs::remove_file(&a);
+        let file = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .custom_flags(libc::O_NOFOLLOW)
+            .open(&a)?;
         file.set_modified(when)?;
         drop(file);
         fs::rename(&a, &b)?;
@@ -196,17 +181,19 @@ pub fn set_folder(backup: &Path) -> Result<PathBuf> {
     prepare(&backup)?;
     // Again now that it exists, when a symlink on the way can be seen through.
     check_folder(&backup)?;
-    let mut config = crate::config::load();
-    config.backup_folder = Some(backup.clone());
-    crate::config::save(&config)?;
+    crate::config::update(|config| {
+        config.backup_folder = Some(backup.clone());
+        Ok(())
+    })?;
     Ok(backup)
 }
 
 /// Stops backing up. What the backup folder holds is left as it is.
 pub fn unset_folder() -> Result<()> {
-    let mut config = crate::config::load();
-    config.backup_folder = None;
-    crate::config::save(&config)
+    crate::config::update(|config| {
+        config.backup_folder = None;
+        Ok(())
+    })
 }
 
 /// Fails unless `backup` is there and is a backup folder.
@@ -476,7 +463,7 @@ fn copy(src: &Path, tmp: &Path, meta: &fs::Metadata, writable: bool) -> io::Resu
         if bytes != meta.len() || after.len() != meta.len() || after.modified()? != meta.modified()? {
             return Ok(None);
         }
-        let mode = meta.permissions().mode() & 0o7777;
+        let mode = meta.permissions().mode() & 0o0777;
         // Not every filesystem has permissions to set.
         let _ = out.set_permissions(fs::Permissions::from_mode(if writable { mode | 0o200 } else { mode }));
         out.set_modified(meta.modified()?)?;
@@ -704,6 +691,9 @@ impl Version {
 /// The versions of the file `rel` (relative to the sync folder) that `store`
 /// holds, newest first: the mirror's, then each one in the history.
 pub fn versions(store: &Path, rel: &Path) -> Vec<Version> {
+    if crate::config::validate_rel(rel, false).is_err() {
+        return Vec::new();
+    }
     let mut found: Vec<Version> = Version::at(store.join(CURRENT).join(rel), None).into_iter().collect();
     for name in history(store) {
         found.extend(Version::at(store.join(HISTORY).join(&name).join(rel), Some(name)));
@@ -713,6 +703,9 @@ pub fn versions(store: &Path, rel: &Path) -> Vec<Version> {
 
 /// Whether the backup holds a folder at `rel`, now or in its history.
 pub fn holds_folder(store: &Path, rel: &Path) -> bool {
+    if crate::config::validate_rel(rel, true).is_err() {
+        return false;
+    }
     let is_dir = |base: PathBuf| fs::symlink_metadata(base.join(rel)).is_ok_and(|m| m.is_dir());
     is_dir(store.join(CURRENT)) || history(store).into_iter().any(|name| is_dir(store.join(HISTORY).join(name)))
 }
@@ -721,6 +714,9 @@ pub fn holds_folder(store: &Path, rel: &Path) -> bool {
 /// `root` no longer has, each with its newest version, in path order. This
 /// is what a folder restore brings back.
 pub fn deleted(store: &Path, root: &Path, rel: &Path) -> Vec<(PathBuf, Version)> {
+    if crate::config::validate_rel(rel, true).is_err() {
+        return Vec::new();
+    }
     let mut seen: HashSet<PathBuf> = HashSet::new();
     let mut found: Vec<(PathBuf, Version)> = Vec::new();
     // Newest first, so the first sight of a path is its newest version.
@@ -794,6 +790,7 @@ pub enum Restored {
 /// Restored into the sync folder, a file is new or changed as far as sync can
 /// tell, and the next pass sends it to Proton. That is how a restore gets there.
 pub fn restore(req: &Request) -> Result<Vec<Restored>> {
+    crate::config::validate_rel(req.rel, true)?;
     anyhow::ensure!(req.store.is_dir(), "there is no backup in {}", req.store.display());
     // Replacing keeps what it replaces in the backup, which only makes sense
     // of a file of the sync folder.
@@ -807,12 +804,16 @@ pub fn restore(req: &Request) -> Result<Vec<Restored>> {
         anyhow::ensure!(holds_folder(req.store, req.rel), "the backup holds nothing at {}", req.rel.display());
         return restore_folder(req);
     }
-    let target = match req.to {
-        Some(dir) => dir.join(req.rel.file_name().context("a file to restore has a name")?),
-        None => req.root.join(req.rel),
+    let (base, target) = match req.to {
+        Some(dir) => (dir, dir.join(req.rel.file_name().context("a file to restore has a name")?)),
+        None => (req.root, req.root.join(req.rel)),
     };
+    if let Ok(rel_to_base) = target.strip_prefix(base) {
+        crate::config::check_no_symlinks(base, rel_to_base)?;
+    }
     let live = fs::symlink_metadata(&target).ok();
     anyhow::ensure!(!live.as_ref().is_some_and(|l| l.is_dir()), "{} is a folder now; restore the file elsewhere with --to", target.display());
+    anyhow::ensure!(!live.as_ref().is_some_and(|l| l.file_type().is_symlink()), "refusing to restore over symlink {}", target.display());
     let is_live = |v: &Version| live.as_ref().is_some_and(|l| v.is(l));
     let version = match req.at {
         Some(name) => found.iter().find(|v| v.name() == name).with_context(|| {
@@ -848,10 +849,16 @@ fn restore_folder(req: &Request) -> Result<Vec<Restored>> {
     let outer = req.rel.parent().unwrap_or(Path::new(""));
     let mut done = Vec::new();
     for (rel, version) in deleted(req.store, req.root, req.rel) {
-        let target = match req.to {
-            Some(dir) => dir.join(rel.strip_prefix(outer).unwrap_or(&rel)),
-            None => req.root.join(&rel),
+        let (base, target) = match req.to {
+            Some(dir) => (dir, dir.join(rel.strip_prefix(outer).unwrap_or(&rel))),
+            None => (req.root, req.root.join(&rel)),
         };
+        if let Ok(rel_to_base) = target.strip_prefix(base)
+            && let Err(e) = crate::config::check_no_symlinks(base, rel_to_base)
+        {
+            done.push(Restored::Failed(target, format!("{e:#}")));
+            continue;
+        }
         let placed = match fs::symlink_metadata(&target) {
             Err(_) => place(&version, &target),
             Ok(there) if version.is(&there) => {
@@ -890,8 +897,11 @@ fn place(version: &Version, target: &Path) -> Result<PathBuf> {
 /// before a restore takes its place: unless the mirror already has it, a copy
 /// goes into the history, dated now.
 fn keep(store: &Path, root: &Path, rel: &Path) -> Result<()> {
+    crate::config::validate_rel(rel, false)?;
+    crate::config::check_no_symlinks(root, rel)?;
     let live = root.join(rel);
-    let meta = fs::metadata(&live).with_context(|| format!("read {}", live.display()))?;
+    let meta = fs::symlink_metadata(&live).with_context(|| format!("read {}", live.display()))?;
+    anyhow::ensure!(meta.is_file(), "{} is not a regular file", live.display());
     if fs::symlink_metadata(store.join(CURRENT).join(rel)).is_ok_and(|m| m.is_file() && same(&m, &meta)) {
         return Ok(());
     }

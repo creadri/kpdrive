@@ -26,6 +26,9 @@ public:
             return {};
         }
         const QString path = url.toLocalFile();
+        if (path.contains(QLatin1Char('\n')) || path.contains(QLatin1Char('\r')) || path.contains(QChar::Null)) {
+            return {};
+        }
         // Accounts come and go while Dolphin stays open, so the list is
         // asked for again now and then.
         if (!m_asked.isValid() || m_asked.elapsed() > 30000) {
@@ -83,25 +86,55 @@ private:
     // directory listing does not pay a connect timeout per file.
     QString ask(const QString &line)
     {
+        if (line.contains(QLatin1Char('\n')) || line.contains(QLatin1Char('\r')) || line.contains(QChar::Null)) {
+            return {};
+        }
         if (m_sock.state() != QLocalSocket::ConnectedState) {
             if (m_backoff.isValid() && m_backoff.elapsed() < 10000) {
                 return {};
             }
             m_sock.connectToServer(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + QStringLiteral("/kpdrive.sock"));
             if (!m_sock.waitForConnected(20)) {
+                m_sock.abort();
                 m_backoff.restart();
                 m_asked.invalidate();
                 return {};
             }
         }
-        m_sock.write((line + QLatin1Char('\n')).toUtf8());
-        m_sock.flush();
+        const QByteArray payload = (line + QLatin1Char('\n')).toUtf8();
+        if (m_sock.write(payload) != payload.size() || !m_sock.flush()) {
+            m_sock.abort();
+            m_backoff.restart();
+            m_asked.invalidate();
+            return {};
+        }
+        constexpr qint64 kMaxReplyBytes = 65536;
+        constexpr qint64 kTimeoutMs = 50;
+        QElapsedTimer waitTimer;
+        waitTimer.start();
         while (!m_sock.canReadLine()) {
-            if (!m_sock.waitForReadyRead(50)) {
+            if (m_sock.bytesAvailable() > kMaxReplyBytes) {
+                m_sock.abort();
+                m_backoff.restart();
+                m_asked.invalidate();
+                return {};
+            }
+            const qint64 remaining = kTimeoutMs - waitTimer.elapsed();
+            if (remaining <= 0 || !m_sock.waitForReadyRead(static_cast<int>(remaining))) {
+                m_sock.abort();
+                m_backoff.restart();
+                m_asked.invalidate();
                 return {};
             }
         }
-        return QString::fromUtf8(m_sock.readLine()).trimmed();
+        const QByteArray reply = m_sock.readLine(kMaxReplyBytes);
+        if (!reply.endsWith('\n')) {
+            m_sock.abort();
+            m_backoff.restart();
+            m_asked.invalidate();
+            return {};
+        }
+        return QString::fromUtf8(reply).trimmed();
     }
 
     QLocalSocket m_sock;

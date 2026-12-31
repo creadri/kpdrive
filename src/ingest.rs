@@ -54,22 +54,21 @@ fn load_record(account: &Account) -> Result<Record> {
 
 fn save_record(account: &Account, record: &Record) -> Result<()> {
     let path = record_path(account);
-    fs::create_dir_all(path.parent().expect("record path has a parent"))?;
-    let tmp = path.with_extension(format!("json.{}.tmp", std::process::id()));
-    fs::write(&tmp, serde_json::to_vec_pretty(record)?)?;
-    fs::rename(&tmp, &path)?;
-    Ok(())
+    let bytes = serde_json::to_vec_pretty(record)?;
+    crate::config::write_atomic(&path, &bytes, 0o600)
 }
 
 /// Refuses an ingestion folder that overlaps the sync folder or the photos
 /// download: two mechanisms would fight over the same files, and the download
 /// would be uploaded straight back.
 pub fn check_folder(folder: &Path, others: &[&Path]) -> Result<()> {
-    let canon = |p: &Path| fs::canonicalize(p).unwrap_or_else(|_| p.to_owned());
-    let folder = canon(folder);
-    for other in others.iter().map(|o| canon(o)) {
-        if folder.starts_with(&other) || other.starts_with(&folder) {
-            bail!("the photo ingestion folder {} overlaps {}; pick a folder of its own", folder.display(), other.display());
+    for other in others {
+        if crate::config::overlaps(folder, other) {
+            bail!(
+                "the photo ingestion folder {} overlaps {}; pick a folder of its own",
+                folder.display(),
+                other.display()
+            );
         }
     }
     Ok(())
@@ -130,10 +129,11 @@ fn local_to_unix(when: &exif::DateTime) -> Option<i64> {
     String::from_utf8(out.stdout).ok()?.trim().parse().ok()
 }
 
-fn stat(path: &Path) -> Option<(u64, i64)> {
+fn stat(path: &Path) -> Option<(u64, u64, u64, i64)> {
+    use std::os::unix::fs::MetadataExt;
     let m = fs::symlink_metadata(path).ok().filter(|m| m.is_file())?;
     let mtime = m.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_secs() as i64;
-    Some((m.len(), mtime))
+    Some((m.dev(), m.ino(), m.len(), mtime))
 }
 
 /// Every photo or video under `folder`, hidden files and folders left out.
@@ -171,6 +171,10 @@ pub async fn pass<P: PGPProviderSync>(drive: &Drive<P>, account: &Account, seen:
         // An unplugged card or phone: nothing to do until it is back.
         return Ok(0);
     }
+    let lock_path = account.dir().join("ingest.lock");
+    let Some(_lock) = crate::config::lock_file(&lock_path, false)? else {
+        return Ok(0);
+    };
     let own: Vec<PathBuf> = account.sync_folder().into_iter().chain(account.photos_folder().ok()).collect();
     check_folder(&folder, &own.iter().map(PathBuf::as_path).collect::<Vec<_>>())?;
     account.check_folder(&folder)?;
@@ -182,7 +186,7 @@ pub async fn pass<P: PGPProviderSync>(drive: &Drive<P>, account: &Account, seen:
     // In Proton Photos but not removed yet: an entry whose file is gone or
     // changed is stale either way.
     let before = record.len();
-    record.retain(|p, e| stat(p) == Some((e.size, e.mtime)));
+    record.retain(|p, e| stat(p).is_some_and(|(_, _, size, mtime)| (size, mtime) == (e.size, e.mtime)));
     if record.len() != before {
         save_record(account, &record)?;
     }
@@ -191,9 +195,10 @@ pub async fn pass<P: PGPProviderSync>(drive: &Drive<P>, account: &Account, seen:
     let mut uploaded = 0;
     for path in files {
         let Some(now) = stat(&path) else { continue };
+        let sig = (now.2, now.3);
         if !record.contains_key(&path) {
             // Unsettled, empty, or failed recently: leave it for now.
-            if seen.looks.insert(path.clone(), now) != Some(now) || now.0 == 0 || seen.failed.contains_key(&path) {
+            if seen.looks.insert(path.clone(), sig) != Some(sig) || now.2 == 0 || seen.failed.contains_key(&path) {
                 continue;
             }
             if root.is_none() {
@@ -202,7 +207,7 @@ pub async fn pass<P: PGPProviderSync>(drive: &Drive<P>, account: &Account, seen:
                     None => bail!("this account has no Proton Photos library to ingest into"),
                 };
             }
-            match ingest_one(drive, root.as_ref().expect("set above"), &path, now.1).await {
+            match ingest_one(drive, root.as_ref().expect("set above"), &path, now.3).await {
                 Ok(true) => {
                     crate::log::info(&format!("ingested {}", path.display()));
                     uploaded += 1;
@@ -214,9 +219,19 @@ pub async fn pass<P: PGPProviderSync>(drive: &Drive<P>, account: &Account, seen:
                     continue;
                 }
             }
+            // Re-verify dev/ino/size/mtime before recording/deleting so a file
+            // edited or replaced during a slow upload is never lost.
+            if stat(&path) != Some(now) {
+                crate::log::warn(&format!("{} changed during upload; keeping local file to re-upload", path.display()));
+                seen.looks.remove(&path);
+                continue;
+            }
             seen.looks.remove(&path);
-            record.insert(path.clone(), Ingested { size: now.0, mtime: now.1 });
+            record.insert(path.clone(), Ingested { size: now.2, mtime: now.3 });
             save_record(account, &record)?;
+        }
+        if stat(&path) != Some(now) {
+            continue;
         }
         match remove(&path, perm_rm) {
             Ok(()) => {
@@ -231,8 +246,16 @@ pub async fn pass<P: PGPProviderSync>(drive: &Drive<P>, account: &Account, seen:
 
 /// Uploads one photo; `false` when Proton Photos already holds it.
 async fn ingest_one<P: PGPProviderSync>(drive: &Drive<P>, root: &crate::drive::Node<P::PrivateKey>, path: &Path, mtime: i64) -> Result<bool> {
+    use std::os::unix::fs::OpenOptionsExt;
     let name = path.file_name().context("no file name")?.to_string_lossy().into_owned();
-    let open = || fs::File::open(path).map(std::io::BufReader::new).with_context(|| format!("open {}", path.display()));
+    let open = || {
+        fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_NOFOLLOW)
+            .open(path)
+            .map(std::io::BufReader::new)
+            .with_context(|| format!("open {}", path.display()))
+    };
     if drive.photo_exists(root, &name, &mut open()?).await? {
         return Ok(false);
     }

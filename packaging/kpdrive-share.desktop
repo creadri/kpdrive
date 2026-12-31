@@ -9,10 +9,10 @@ X-KDE-MaxNumberOfUrls=1
 Name=Copy Proton Drive link
 Name[fr]=Copier le lien Proton Drive
 Icon=emblem-shared
-Exec=kpdrive share --copy %f
+Exec=kpdrive share --copy -- %f
 
 [Desktop Action kpdriveRestore]
 Name=Restore from the Proton Drive backup…
 Name[fr]=Restaurer depuis la sauvegarde Proton Drive…
 Icon=document-revert
-Exec=kpdrive restore --ask %f
+Exec=kpdrive restore --ask -- %f

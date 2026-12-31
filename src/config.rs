@@ -1,8 +1,12 @@
 //! Settings the user can change, kept where XDG says settings go.
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
+use std::fs;
+use std::io::Write;
+use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
+use std::path::{Component, Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 /// How much of the activity log is worth keeping on disk. Ordered, so a line
 /// is stored when its level is at least the configured one.
@@ -188,40 +192,215 @@ impl Default for Config {
     }
 }
 
+static TMP_SEQ: AtomicU64 = AtomicU64::new(0);
+
+/// Returns `$var` if it is set and absolute (per the XDG Base Directory Spec),
+/// otherwise `$HOME/<fallback_rel>`.
+pub fn xdg_dir(var: &str, fallback_rel: &str) -> Result<PathBuf> {
+    if let Some(val) = std::env::var_os(var).map(PathBuf::from).filter(|p| p.is_absolute()) {
+        return Ok(val);
+    }
+    let home = std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .context("HOME is not set to an absolute path")?;
+    Ok(home.join(fallback_rel))
+}
+
+/// Ensures `dir` exists with private `0o700` permissions on newly created dirs.
+pub fn ensure_private_dir(dir: &Path) -> Result<()> {
+    if dir.is_dir() {
+        return Ok(());
+    }
+    fs::DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(dir)
+        .with_context(|| format!("create {}", dir.display()))
+}
+
+/// Atomically writes `bytes` to `path` via a unique `O_NOFOLLOW | create_new`
+/// temp file in the same directory with Unix `mode`, `sync_all`, and `rename`.
+pub fn write_atomic(path: &Path, bytes: &[u8], mode: u32) -> Result<()> {
+    let parent = path.parent().context("target path has no parent directory")?;
+    ensure_private_dir(parent)?;
+    let name = path.file_name().map(|n| n.to_string_lossy()).unwrap_or_default();
+    let seq = TMP_SEQ.fetch_add(1, Ordering::Relaxed);
+    let tmp = parent.join(format!(".{name}.{}.{seq}.tmp", std::process::id()));
+    let res = (|| -> Result<()> {
+        let mut f = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(mode)
+            .custom_flags(libc::O_NOFOLLOW)
+            .open(&tmp)
+            .with_context(|| format!("create temp file {}", tmp.display()))?;
+        f.write_all(bytes).with_context(|| format!("write {}", tmp.display()))?;
+        f.sync_all().with_context(|| format!("sync {}", tmp.display()))?;
+        fs::rename(&tmp, path).with_context(|| format!("rename {} to {}", tmp.display(), path.display()))?;
+        Ok(())
+    })();
+    if res.is_err() {
+        let _ = fs::remove_file(&tmp);
+    }
+    res
+}
+
+/// Acquires an exclusive advisory lock on `path`. Returns `Ok(None)` when
+/// `wait` is `false` and the lock is already held by another process.
+pub fn lock_file(path: &Path, wait: bool) -> Result<Option<fs::File>> {
+    if let Some(parent) = path.parent() {
+        ensure_private_dir(parent)?;
+    }
+    let file = fs::OpenOptions::new()
+        .create(true)
+        .write(true)
+        .truncate(false)
+        .mode(0o600)
+        .custom_flags(libc::O_NOFOLLOW)
+        .open(path)
+        .with_context(|| format!("open lock {}", path.display()))?;
+    match file.try_lock() {
+        Ok(()) => Ok(Some(file)),
+        Err(fs::TryLockError::WouldBlock) if wait => {
+            file.lock().with_context(|| format!("lock {}", path.display()))?;
+            Ok(Some(file))
+        }
+        Err(fs::TryLockError::WouldBlock) => Ok(None),
+        Err(fs::TryLockError::Error(e)) if e.kind() == std::io::ErrorKind::Unsupported => Ok(Some(file)),
+        Err(fs::TryLockError::Error(e)) => Err(anyhow::Error::from(e).context(format!("lock {}", path.display()))),
+    }
+}
+
+/// Lexically normalizes `.` and `..` segments, then resolves symlinks via the
+/// nearest existing ancestor so overlap checks cannot be bypassed by `..` or
+/// symlinks in parent directories.
+pub fn canon(path: &Path) -> PathBuf {
+    let abs = std::path::absolute(path).unwrap_or_else(|_| path.to_owned());
+    let mut norm = PathBuf::new();
+    for comp in abs.components() {
+        match comp {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                norm.pop();
+            }
+            other => norm.push(other.as_os_str()),
+        }
+    }
+    let mut rest: Vec<std::ffi::OsString> = Vec::new();
+    let mut at = norm.as_path();
+    loop {
+        if let Ok(real) = fs::canonicalize(at) {
+            return rest.iter().rev().fold(real, |acc, part| acc.join(part));
+        }
+        match (at.parent(), at.file_name()) {
+            (Some(parent), Some(name)) => {
+                rest.push(name.to_os_string());
+                at = parent;
+            }
+            _ => return norm,
+        }
+    }
+}
+
+/// True when `a` and `b` are equal or one lies inside the other (after resolving
+/// symlinks and `..`).
+pub fn overlaps(a: &Path, b: &Path) -> bool {
+    let (a, b) = (canon(a), canon(b));
+    a.starts_with(&b) || b.starts_with(&a)
+}
+
+/// Rejects any relative path containing `..`, leading `/`, or `.` components.
+pub fn validate_rel(rel: &Path, allow_empty: bool) -> Result<()> {
+    let mut count = 0usize;
+    for comp in rel.components() {
+        match comp {
+            Component::Normal(s) if !s.is_empty() && !s.to_string_lossy().contains('\0') => count += 1,
+            _ => bail!("invalid relative path: {}", rel.display()),
+        }
+    }
+    if !allow_empty && count == 0 {
+        bail!("path must not be empty");
+    }
+    Ok(())
+}
+
+/// Walks every component of `rel` beneath `root` and refuses if any existing
+/// component is a symbolic link.
+pub fn check_no_symlinks(root: &Path, rel: &Path) -> Result<()> {
+    validate_rel(rel, true)?;
+    let mut cur = root.to_path_buf();
+    for comp in rel.components() {
+        if let Component::Normal(part) = comp {
+            cur.push(part);
+            match fs::symlink_metadata(&cur) {
+                Ok(meta) if meta.file_type().is_symlink() => {
+                    bail!("refusing to follow symlink at {}", cur.display());
+                }
+                Ok(_) => {}
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => break,
+                Err(e) => return Err(anyhow::Error::from(e).context(format!("stat {}", cur.display()))),
+            }
+        }
+    }
+    Ok(())
+}
+
 /// `~/.local/share/kpdrive`, where state and logs live.
 pub fn data_dir() -> PathBuf {
-    std::env::var_os("XDG_DATA_HOME")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").expect("HOME")).join(".local/share"))
+    xdg_dir("XDG_DATA_HOME", ".local/share")
+        .unwrap_or_else(|_| PathBuf::from(".local/share"))
         .join("kpdrive")
 }
 
 /// `~/ProtonDrive`, used until the user picks somewhere else.
 pub fn default_sync_folder() -> Result<PathBuf> {
-    Ok(PathBuf::from(std::env::var_os("HOME").context("HOME not set")?).join("ProtonDrive"))
+    let home = std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .context("HOME not set")?;
+    Ok(home.join("ProtonDrive"))
 }
 
 pub fn path() -> PathBuf {
-    std::env::var_os("XDG_CONFIG_HOME")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").expect("HOME")).join(".config"))
+    xdg_dir("XDG_CONFIG_HOME", ".config")
+        .unwrap_or_else(|_| PathBuf::from(".config"))
         .join("kpdrive/config.json")
 }
 
-/// Never fails: a missing or unreadable config falls back to the defaults, so a
-/// typo in the file cannot stop the daemon syncing.
+/// Fallible load: returns defaults only when `config.json` does not exist yet;
+/// propagates I/O or JSON parse errors so callers never overwrite a corrupt
+/// config or wipe accounts on a transient read error.
+pub fn try_load() -> Result<Config> {
+    let p = path();
+    match fs::read(&p) {
+        Ok(bytes) => serde_json::from_slice(&bytes).with_context(|| format!("parse {}", p.display())),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Config::default()),
+        Err(e) => Err(anyhow::Error::from(e).context(format!("read {}", p.display()))),
+    }
+}
+
+/// Best-effort load for read-only callers that prefer defaults over failing.
 pub fn load() -> Config {
-    std::fs::read(path())
-        .ok()
-        .and_then(|b| serde_json::from_slice(&b).ok())
-        .unwrap_or_default()
+    try_load().unwrap_or_default()
 }
 
 pub fn save(config: &Config) -> Result<()> {
-    let path = path();
-    std::fs::create_dir_all(path.parent().expect("config path has a parent"))?;
-    std::fs::write(&path, serde_json::to_vec_pretty(config)?).with_context(|| format!("write {}", path.display()))?;
-    Ok(())
+    let p = path();
+    let bytes = serde_json::to_vec_pretty(config)?;
+    write_atomic(&p, &bytes, 0o600)
+}
+
+/// Locked read-modify-write of `config.json`. Holds an exclusive advisory lock,
+/// refuses to overwrite on parse errors, and writes atomically.
+pub fn update<T>(change: impl FnOnce(&mut Config) -> Result<T>) -> Result<T> {
+    let p = path();
+    let lock = p.with_file_name("config.lock");
+    let _guard = lock_file(&lock, true)?;
+    let mut config = try_load()?;
+    let out = change(&mut config)?;
+    save(&config)?;
+    Ok(out)
 }
 
 #[cfg(test)]
@@ -262,5 +441,35 @@ mod tests {
         config.account_mut("ALICE").unwrap().photos_sync = true;
         let back: Config = serde_json::from_str(&serde_json::to_string(&config).unwrap()).unwrap();
         assert!(back.accounts[0].photos_sync);
+    }
+
+    #[test]
+    fn validate_rel_and_overlaps_reject_traversal() {
+        assert!(validate_rel(Path::new("a/b/c.txt"), false).is_ok());
+        assert!(validate_rel(Path::new(""), false).is_err());
+        assert!(validate_rel(Path::new(""), true).is_ok());
+        assert!(validate_rel(Path::new("../escape"), false).is_err());
+        assert!(validate_rel(Path::new("/abs/path"), false).is_err());
+        assert!(validate_rel(Path::new("./a"), false).is_err());
+
+        assert!(overlaps(Path::new("/tmp/a/b/.."), Path::new("/tmp/a")));
+        assert!(overlaps(Path::new("/tmp/a"), Path::new("/tmp/a/sub/dir")));
+        assert!(!overlaps(Path::new("/tmp/a"), Path::new("/tmp/ab")));
+    }
+
+    #[test]
+    fn check_no_symlinks_refuses_links_in_root() {
+        let dir = std::env::temp_dir().join(format!("kpdrive-symlink-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let outside = dir.join("outside");
+        let root = dir.join("root");
+        fs::create_dir_all(&outside).unwrap();
+        fs::create_dir_all(&root).unwrap();
+        std::os::unix::fs::symlink(&outside, root.join("link")).unwrap();
+
+        assert!(check_no_symlinks(&root, Path::new("plain/file.txt")).is_ok());
+        assert!(check_no_symlinks(&root, Path::new("link")).is_err());
+        assert!(check_no_symlinks(&root, Path::new("link/secret")).is_err());
+        let _ = fs::remove_dir_all(&dir);
     }
 }

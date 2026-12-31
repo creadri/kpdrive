@@ -58,12 +58,14 @@ pub fn init() {
 /// The language the environment asks for, as `fr` or `fr_BE`. `None` for the
 /// C locale and for English, which need no catalog.
 fn language() -> Option<String> {
-    let raw = ["LC_ALL", "LC_MESSAGES", "LANG"]
-        .iter()
-        .find_map(|k| std::env::var(k).ok())
-        .filter(|v| !v.is_empty())?;
+    let vars = ["LC_ALL", "LC_MESSAGES", "LANG"].map(|k| std::env::var(k).ok());
+    language_from(vars.iter().map(|v| v.as_deref()))
+}
+
+fn language_from<'a>(vars: impl IntoIterator<Item = Option<&'a str>>) -> Option<String> {
+    let raw = vars.into_iter().find_map(|v| v.filter(|s| !s.is_empty()))?;
     // `fr_BE.UTF-8@euro` is the full form; only the first part names a catalog.
-    let name = raw.split(['.', '@']).next().unwrap_or(&raw);
+    let name = raw.split(['.', '@']).next().unwrap_or(raw);
     match name {
         "C" | "POSIX" | "" => None,
         name if name == "en" || name.starts_with("en_") => None,
@@ -108,16 +110,30 @@ pub fn lookup_plural(singular: &str, plural: &str, n: u64) -> String {
     }
 }
 
-/// Fills `{name}` placeholders in a translated string.
+/// Fills `{name}` placeholders in a translated string in a single pass so that
+/// values containing `{other}` are never expanded by later substitutions.
 ///
 /// `format!` needs a literal, which a translation is not, so the values go in
 /// afterwards. Named rather than positional, because a translator moving them
 /// around is the whole point.
 pub fn fill(template: &str, values: &[(&str, &str)]) -> String {
-    let mut out = template.to_owned();
-    for (name, value) in values {
-        out = out.replace(&format!("{{{name}}}"), value);
+    let mut out = String::with_capacity(template.len());
+    let mut rest = template;
+    while let Some(open) = rest.find('{') {
+        out.push_str(&rest[..open]);
+        let after_open = &rest[open + 1..];
+        if let Some(close) = after_open.find('}') {
+            let key = &after_open[..close];
+            if let Some((_, value)) = values.iter().find(|(name, _)| *name == key) {
+                out.push_str(value);
+                rest = &after_open[close + 1..];
+                continue;
+            }
+        }
+        out.push('{');
+        rest = after_open;
     }
+    out.push_str(rest);
     out
 }
 
@@ -162,6 +178,11 @@ mod tests {
         let out = fill("{folder} holds {n} items", &[("folder", "/tmp/x"), ("n", "3")]);
         assert_eq!(out, "/tmp/x holds 3 items");
         assert_eq!(fill("nothing to fill", &[("n", "1")]), "nothing to fill");
+        assert_eq!(
+            fill("{a} then {b}", &[("a", "{b}"), ("b", "REAL")]),
+            "{b} then REAL",
+            "earlier values containing placeholders must not be re-expanded"
+        );
     }
 
     #[test]
@@ -176,13 +197,12 @@ mod tests {
             ("POSIX", None),
             ("en_GB.UTF-8", None),
         ] {
-            let name = raw.split(['.', '@']).next().unwrap_or(raw);
-            let got = match name {
-                "C" | "POSIX" | "" => None,
-                n if n == "en" || n.starts_with("en_") => None,
-                n => Some(n),
-            };
-            assert_eq!(got, wanted, "for {raw}");
+            assert_eq!(language_from([Some(raw)]).as_deref(), wanted, "for {raw}");
         }
+        assert_eq!(
+            language_from([Some(""), None, Some("fr_FR.UTF-8")]).as_deref(),
+            Some("fr_FR"),
+            "empty LC_ALL must fall through to LANG"
+        );
     }
 }

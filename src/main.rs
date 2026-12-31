@@ -108,9 +108,14 @@ enum Cmd {
         #[arg(long)]
         copy: bool,
         /// Extra password a recipient must type. It is NOT part of the link, so
-        /// send it separately.
+        /// send it separately. Prefer `--password-stdin` to keep the password
+        /// out of process arguments and shell history.
         #[arg(long)]
         password: Option<String>,
+        /// Read the extra link password from stdin (first line, trailing
+        /// newline stripped) so it never appears in process arguments.
+        #[arg(long, conflicts_with = "password")]
+        password_stdin: bool,
         /// Expire the link after this many days.
         #[arg(long)]
         expires_days: Option<i64>,
@@ -229,7 +234,19 @@ async fn main() -> Result<()> {
         Cmd::Setup { root } => setup(&account::select(who)?, root).await,
         Cmd::Mkdir { remote } => mkdir(&account::select(who)?, &remote).await,
         Cmd::Rm { remote, force } => rm(who, &remote, force).await,
-        Cmd::Share { remote, copy, password, expires_days } => share(who, &remote, copy, password.as_deref(), expires_days).await,
+        Cmd::Share { remote, copy, password, password_stdin, expires_days } => {
+            let pw = if password_stdin {
+                let mut line = String::new();
+                std::io::stdin().read_line(&mut line)?;
+                while matches!(line.as_bytes().last(), Some(b'\n' | b'\r')) {
+                    line.pop();
+                }
+                Some(line)
+            } else {
+                password
+            };
+            share(who, &remote, copy, pw.as_deref(), expires_days).await
+        }
         Cmd::Unshare { remote } => unshare(who, &remote).await,
         Cmd::Backup { folder, retention, off, now } => backup(who, folder, retention, off, now).await,
         Cmd::Versions { path } => versions(who, &path),
@@ -241,13 +258,16 @@ async fn main() -> Result<()> {
 
 async fn login() -> Result<()> {
     let (account, new) = account::login(|url, code| {
-        println!("Sign in in your browser. Confirm this code there: {code}\n{url}");
-        if daemon::spawn_detached(std::process::Command::new("xdg-open").arg(url)).is_err() {
+        if daemon::spawn_detached(std::process::Command::new("xdg-open").arg(url)).is_ok() {
+            println!("Sign in in your browser. Confirm this code there: {code}");
+        } else {
+            println!("Sign in in your browser. Confirm this code there: {code}\n{url}");
             eprintln!("could not run xdg-open; open the URL above manually");
         }
         // Fire-and-forget: kdialog would block on OK, and the browser is what matters.
+        let escaped = rich(code);
         let _ = daemon::spawn_detached(
-            std::process::Command::new("kdialog").args(["--title", "kpdrive", "--passivepopup", &format!("Confirm code {code} in your browser"), "30"]),
+            std::process::Command::new("kdialog").args(["--title", "kpdrive", "--passivepopup", &format!("Confirm code {escaped} in your browser"), "30"]),
         );
     })
     .await?;
@@ -263,15 +283,19 @@ async fn login() -> Result<()> {
 }
 
 fn logs(search: &str, lines: usize, retention: Option<u64>) -> Result<()> {
-    let mut config = config::load();
-    if let Some(days) = retention {
-        config.log_retention_days = days;
-        config::save(&config)?;
+    let days = if let Some(days) = retention {
+        config::update(|c| {
+            c.log_retention_days = days;
+            Ok(())
+        })?;
         println!("keeping {days} day(s) of logs");
-    }
-    let removed = log::prune(config.log_retention_days)?;
+        days
+    } else {
+        config::load().log_retention_days
+    };
+    let removed = log::prune(days)?;
     if removed > 0 {
-        println!("removed {removed} log file(s) past the {} day window", config.log_retention_days);
+        println!("removed {removed} log file(s) past the {days} day window");
     }
     for line in log::search(search, lines)? {
         println!("{line}");
@@ -355,23 +379,51 @@ async fn ls(account: &Account, path: &str) -> Result<()> {
 }
 
 async fn get(account: &Account, remote: &str, local: Option<std::path::PathBuf>) -> Result<()> {
+    use std::os::unix::fs::OpenOptionsExt;
     let (drive, before) = account.open_drive().await?;
     let file = drive.resolve(remote).await?;
-    let dest = local.unwrap_or_else(|| std::path::PathBuf::from(&file.name));
-    let mut out = std::io::BufWriter::new(std::fs::File::create(&dest).with_context(|| format!("create {}", dest.display()))?);
-    let n = drive.download(&file, &mut out).await?;
-    std::io::Write::flush(&mut out)?;
+    anyhow::ensure!(!file.is_folder, "{} is a folder", file.name);
+    let dest = match local {
+        Some(p) => p,
+        None => std::path::PathBuf::from(kpdrive::drive::safe_node_name(&file.name)?),
+    };
+    let parent = dest.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(std::path::Path::new("."));
+    let fname = dest.file_name().and_then(|n| n.to_str()).unwrap_or("download");
+    let tmp = parent.join(format!(".{fname}.{}.kpdrive-part", std::process::id()));
+    let n = {
+        let f = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .custom_flags(libc::O_NOFOLLOW)
+            .open(&tmp)
+            .with_context(|| format!("create {}", tmp.display()))?;
+        let mut out = std::io::BufWriter::new(f);
+        let res = drive.download(&file, &mut out).await.and_then(|n| {
+            std::io::Write::flush(&mut out)?;
+            out.into_inner()?.sync_all()?;
+            std::fs::rename(&tmp, &dest).with_context(|| format!("move {} to {}", tmp.display(), dest.display()))?;
+            Ok(n)
+        });
+        if res.is_err() {
+            let _ = std::fs::remove_file(&tmp);
+        }
+        res?
+    };
     println!("{} bytes -> {}", n, dest.display());
     account.persist(drive.api, before).await
 }
 
 async fn put(account: &Account, local: &std::path::Path, remote_folder: &str) -> Result<()> {
+    let meta = std::fs::metadata(local).with_context(|| format!("stat {}", local.display()))?;
+    anyhow::ensure!(meta.is_file(), "{} is not a regular file", local.display());
+    let mtime = match meta.modified()?.duration_since(std::time::UNIX_EPOCH) {
+        Ok(d) => d.as_secs() as i64,
+        Err(e) => -(e.duration().as_secs() as i64),
+    };
     let (drive, before) = account.open_drive().await?;
     let folder = drive.resolve(remote_folder).await?;
     let name = local.file_name().and_then(|n| n.to_str()).context("local path has no file name")?;
     let existing = drive.list(&folder).await?.into_iter().find(|n| n.name == name && !n.is_folder);
-    let meta = std::fs::metadata(local)?;
-    let mtime = meta.modified()?.duration_since(std::time::UNIX_EPOCH)?.as_secs() as i64;
     let mut file = std::fs::File::open(local)?;
     let (link, rev) = drive.upload(&folder, name, existing.as_ref(), &mut file, mtime).await?;
     println!("uploaded {} ({} bytes) link={link} revision={rev}", local.display(), meta.len());
@@ -387,12 +439,17 @@ async fn share(who: Option<&str>, remote: &str, copy: bool, password: Option<&st
     println!("{url}");
     if copy {
         let copied = copy_to_clipboard(&url);
-        daemon::notify(&if copied { format!("Link copied to the clipboard\n{url}") } else { format!("Link for {remote}\n{url}") });
+        // Never leak the link's decryption fragment into D-Bus/argv notifications.
+        daemon::notify(&if copied {
+            format!("Proton Drive link for {remote} copied to the clipboard")
+        } else {
+            format!("Proton Drive link created for {remote}")
+        });
     }
     if existing {
         println!("(this link already existed; its settings were left alone)");
-    } else if let Some(p) = password.filter(|p| !p.is_empty()) {
-        println!("password to send separately: {p}");
+    } else if password.is_some_and(|p| !p.is_empty()) {
+        println!("(protected with the extra password you supplied; send it separately)");
     }
     account.persist(drive.api, before).await
 }
@@ -408,23 +465,22 @@ async fn unshare(who: Option<&str>, remote: &str) -> Result<()> {
     account.persist(drive.api, before).await
 }
 
-/// Accepts either a remote path ("a/b.txt") or an absolute local path inside a
-/// sync folder, so Dolphin can pass %f straight through. A local path says
-/// which account it is for by the folder it is in.
+/// Accepts either a remote path ("a/b.txt" or "/a/b.txt") or an absolute local
+/// path inside a sync folder, so Dolphin can pass %f straight through. A local
+/// path inside a sync folder identifies its account automatically.
 fn remote_path(who: Option<&str>, arg: &str) -> Result<(Account, String)> {
     let path = std::path::Path::new(arg);
-    if !path.is_absolute() {
-        return Ok((account::select(who)?, arg.trim_start_matches('/').to_owned()));
+    if path.is_absolute() {
+        if let Some(account) = match who {
+            Some(_) => account::select(who).ok().filter(|a| a.sync_folder().is_some_and(|r| path.starts_with(r))),
+            None => account::for_path(path),
+        } {
+            let root = account.sync_folder().context("no sync folder yet; run `kpdrive setup`")?;
+            let rel = path.strip_prefix(&root).unwrap();
+            return Ok((account, rel.to_string_lossy().into_owned()));
+        }
     }
-    let account = match who {
-        Some(_) => account::select(who)?,
-        None => account::for_path(path).ok_or_else(|| anyhow!("{} is not inside a sync folder", path.display()))?,
-    };
-    let root = account.sync_folder().context("no sync folder yet; run `kpdrive setup`")?;
-    let rel = path
-        .strip_prefix(&root)
-        .map_err(|_| anyhow!("{} is not inside the sync folder of {} ({})", path.display(), account.username, root.display()))?;
-    Ok((account, rel.to_string_lossy().into_owned()))
+    Ok((account::select(who)?, arg.trim_start_matches('/').to_owned()))
 }
 
 /// A local path in a sync folder, as the account it belongs to, that
@@ -478,9 +534,10 @@ async fn backup(who: Option<&str>, folder: Option<std::path::PathBuf>, retention
     }
     if let Some(days) = retention {
         anyhow::ensure!(days >= 1, "a retention of at least one day is needed, or nothing replaced would be kept at all");
-        let mut config = config::load();
-        config.backup_retention_days = days;
-        config::save(&config)?;
+        config::update(|c| {
+            c.backup_retention_days = days;
+            Ok(())
+        })?;
         println!("keeping replaced and deleted files for {days} day(s)");
     }
     let Some(folder) = backup::folder() else {
@@ -741,13 +798,14 @@ fn copy_to_clipboard(text: &str) -> bool {
         let Ok(mut child) = std::process::Command::new(cmd)
             .args(args)
             .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
             .spawn()
         else {
             continue;
         };
         let wrote = child.stdin.take().map(|mut i| i.write_all(text.as_bytes()).is_ok()).unwrap_or(false);
-        let _ = child.wait();
-        if wrote {
+        if wrote && child.wait().is_ok_and(|s| s.success()) {
             return true;
         }
     }
@@ -780,8 +838,10 @@ async fn rm(who: Option<&str>, remote: &str, force: bool) -> Result<()> {
 }
 
 async fn mkdir(account: &Account, remote: &str) -> Result<()> {
+    let trimmed = remote.trim_matches('/');
+    let (parent, name) = trimmed.rsplit_once('/').unwrap_or(("", trimmed));
+    anyhow::ensure!(!name.is_empty(), "folder name must not be empty");
     let (drive, before) = account.open_drive().await?;
-    let (parent, name) = remote.trim_end_matches('/').rsplit_once('/').unwrap_or(("", remote));
     let parent = drive.resolve(parent).await?;
     let node = drive.create_folder(&parent, name).await?;
     println!("created folder {} id={}", node.name, node.id);

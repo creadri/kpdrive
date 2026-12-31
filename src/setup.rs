@@ -3,24 +3,55 @@
 use anyhow::{Context, Result};
 use std::path::{Path, PathBuf};
 
-fn home() -> Result<PathBuf> {
-    Ok(PathBuf::from(std::env::var_os("HOME").context("HOME not set")?))
-}
-
 fn xdg(var: &str, default_rel: &str) -> Result<PathBuf> {
-    Ok(std::env::var_os(var).map(PathBuf::from).unwrap_or(home()?.join(default_rel)))
+    crate::config::xdg_dir(var, default_rel)
 }
 
-/// Minimal percent-encoding for a file:// href.
+/// Minimal percent-encoding for a file:// href from raw Unix path bytes.
 fn href(path: &Path) -> String {
+    use std::os::unix::ffi::OsStrExt;
     let mut out = String::from("file://");
-    for b in path.to_string_lossy().bytes() {
+    for &b in path.as_os_str().as_bytes() {
         match b {
             b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' | b'/' => out.push(b as char),
             _ => out.push_str(&format!("%{b:02X}")),
         }
     }
     out
+}
+
+/// Escapes an executable path for a Freedesktop Desktop Entry `Exec=` value.
+fn escape_desktop_exec(path: &Path) -> Result<String> {
+    let s = path.to_str().context("executable path is not valid UTF-8")?;
+    anyhow::ensure!(
+        !s.chars().any(|c| matches!(c, '\n' | '\r' | '\0')),
+        "executable path contains illegal control characters"
+    );
+    let needs_quote = s.is_empty()
+        || s.chars().any(|c| {
+            c.is_whitespace() || matches!(c, '"' | '\'' | '\\' | '>' | '<' | '~' | '|' | '&' | ';' | '$' | '*' | '?' | '#' | '(' | ')' | '`')
+        });
+    let mut out = String::new();
+    if needs_quote {
+        out.push('"');
+    }
+    for ch in s.chars() {
+        match ch {
+            '\\' | '"' | '`' | '$' => {
+                // Inside double quotes, escape for both .desktop parsing and Exec quoting.
+                out.push('\\');
+                out.push('\\');
+                out.push('\\');
+                out.push(ch);
+            }
+            '%' => out.push_str("%%"),
+            _ => out.push(ch),
+        }
+    }
+    if needs_quote {
+        out.push('"');
+    }
+    Ok(out)
 }
 
 /// Adds an entry called `title` to Dolphin's Places unless one already points
@@ -41,20 +72,24 @@ pub fn places_entry(root: &Path, title: &str) -> Result<bool> {
         return Ok(false);
     }
     let id = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?.as_secs();
-    let title = title.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+    let title: String = title
+        .chars()
+        .filter(|&c| matches!(c, '\t' | '\n' | '\r') || !c.is_control())
+        .collect::<String>()
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;");
     let entry = format!(
         " <bookmark href=\"{href}\">\n  <title>{title}</title>\n  <info>\n   <metadata owner=\"http://freedesktop.org\">\n    <bookmark:icon name=\"folder-cloud\"/>\n   </metadata>\n   <metadata owner=\"http://www.kde.org\">\n    <ID>{id}/0</ID>\n   </metadata>\n  </info>\n </bookmark>\n</xbel>"
     );
-    let updated = xml.replacen("</xbel>", &entry, 1);
-    if updated == xml {
+    let Some(pos) = xml.rfind("</xbel>") else {
         anyhow::bail!("{} has no </xbel> closing tag", file.display());
-    }
-    if let Some(parent) = file.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
-    let tmp = file.with_extension("xbel.kpdrive-tmp");
-    std::fs::write(&tmp, updated)?;
-    std::fs::rename(&tmp, &file)?;
+    };
+    let mut updated = String::with_capacity(xml.len() + entry.len());
+    updated.push_str(&xml[..pos]);
+    updated.push_str(&entry);
+    updated.push_str(&xml[pos + "</xbel>".len()..]);
+    crate::config::write_atomic(&file, updated.as_bytes(), 0o600)?;
     Ok(true)
 }
 
@@ -67,7 +102,18 @@ fn autostart_enabled_at(file: &Path) -> bool {
     let Ok(contents) = std::fs::read_to_string(file) else {
         return false;
     };
-    !contents.lines().any(|l| l.trim().eq_ignore_ascii_case("Hidden=true"))
+    for line in contents.lines() {
+        if let Some((k, v)) = line.split_once('=') {
+            let (k, v) = (k.trim(), v.trim());
+            if k.eq_ignore_ascii_case("Hidden") && v.eq_ignore_ascii_case("true") {
+                return false;
+            }
+            if k.eq_ignore_ascii_case("X-GNOME-Autostart-enabled") && v.eq_ignore_ascii_case("false") {
+                return false;
+            }
+        }
+    }
+    true
 }
 
 /// Whether the sync daemon is set to start with the desktop session.
@@ -76,21 +122,11 @@ pub fn autostart_enabled() -> bool {
 }
 
 fn write_autostart(file: &Path, exe: &Path) -> Result<()> {
-    if let Some(parent) = file.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
-    let exe_str = exe.display().to_string();
-    let exec = if exe_str.contains(char::is_whitespace) {
-        format!("\"{exe_str}\"")
-    } else {
-        exe_str
-    };
-    std::fs::write(
-        file,
-        format!(
-            "[Desktop Entry]\nType=Application\nName=Proton Drive (kpdrive)\nComment=Sync Proton Drive with ~/ProtonDrive\nComment[fr]=Synchroniser Proton Drive avec ~/ProtonDrive\nExec={exec} sync --watch\nIcon=folder-cloud\nTerminal=false\nX-KDE-autostart-after=panel\n"
-        ),
-    )?;
+    let exec = escape_desktop_exec(exe)?;
+    let body = format!(
+        "[Desktop Entry]\nType=Application\nName=Proton Drive (kpdrive)\nComment=Sync Proton Drive with ~/ProtonDrive\nComment[fr]=Synchroniser Proton Drive avec ~/ProtonDrive\nExec={exec} sync --watch\nIcon=folder-cloud\nTerminal=false\nX-KDE-autostart-after=panel\n"
+    );
+    crate::config::write_atomic(file, body.as_bytes(), 0o644)?;
     Ok(())
 }
 
@@ -119,14 +155,25 @@ pub fn disable_autostart() -> Result<bool> {
 /// Drops a commented `.protonignore` into the sync folder when there is none,
 /// so the feature is discoverable. Returns whether one was written.
 pub fn ignore_template(root: &Path) -> Result<bool> {
+    use std::io::Write;
+    use std::os::unix::fs::OpenOptionsExt;
     let file = root.join(crate::sync::IGNORE_FILE);
-    if file.exists() {
+    if std::fs::symlink_metadata(&file).is_ok() {
         return Ok(false);
     }
     std::fs::create_dir_all(root)?;
-    std::fs::write(
-        &file,
-        "# Paths kpdrive leaves alone, one pattern per line.\n\
+    let mut f = match std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .custom_flags(libc::O_NOFOLLOW)
+        .open(&file)
+    {
+        Ok(f) => f,
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => return Ok(false),
+        Err(e) => return Err(anyhow::Error::from(e).context(format!("create {}", file.display()))),
+    };
+    f.write_all(
+        b"# Paths kpdrive leaves alone, one pattern per line.\n\
          # Same syntax as .gitignore:\n\
          #   *.tmp           any file with that extension, at any depth\n\
          #   build/          a folder and everything in it\n\
@@ -176,17 +223,13 @@ pub fn launcher() -> Result<PathBuf> {
         return Ok(system);
     }
     let dir = xdg("XDG_DATA_HOME", ".local/share")?.join("applications");
-    std::fs::create_dir_all(&dir)?;
     let icon = install_icon()?;
+    let exec = escape_desktop_exec(&exe)?;
     let file = dir.join(desktop_name);
-    std::fs::write(
-        &file,
-        format!(
-            "[Desktop Entry]\nType=Application\nName=Proton Drive\nGenericName=Cloud storage\nGenericName[fr]=Stockage en ligne\nComment=Account, storage and activity log for Proton Drive\nComment[fr]=Compte, stockage et journal d’activité pour Proton Drive\nExec={} %u\nIcon={}\nTerminal=false\nCategories=Utility;FileTools;\nStartupNotify=true\n",
-            exe.display(),
-            icon
-        ),
-    )?;
+    let body = format!(
+        "[Desktop Entry]\nType=Application\nName=Proton Drive\nGenericName=Cloud storage\nGenericName[fr]=Stockage en ligne\nComment=Account, storage and activity log for Proton Drive\nComment[fr]=Compte, stockage et journal d’activité pour Proton Drive\nExec={exec} %u\nIcon={icon}\nTerminal=false\nCategories=Utility;FileTools;\nStartupNotify=true\n"
+    );
+    crate::config::write_atomic(&file, body.as_bytes(), 0o644)?;
     Ok(file)
 }
 
@@ -195,7 +238,7 @@ pub fn launcher() -> Result<PathBuf> {
 /// starts the daemon, where `current_exe()` is the UI rather than `kpdrive`.
 pub fn daemon_binary() -> Result<PathBuf> {
     let sibling = std::env::current_exe()?.with_file_name("kpdrive");
-    Ok(if sibling.is_file() { sibling } else { PathBuf::from("kpdrive") })
+    Ok(if is_executable(&sibling) { sibling } else { PathBuf::from("kpdrive") })
 }
 
 fn is_executable(path: &Path) -> bool {
@@ -252,16 +295,13 @@ pub fn servicemenu() -> Result<PathBuf> {
         return Ok(system);
     }
     let dir = xdg("XDG_DATA_HOME", ".local/share")?.join("kio/servicemenus");
-    std::fs::create_dir_all(&dir)?;
-    let exe = std::env::current_exe()?;
+    let exe = daemon_binary()?;
+    let exec = escape_desktop_exec(&exe)?;
     let file = dir.join("kpdrive-share.desktop");
-    std::fs::write(
-        &file,
-        format!(
-            "[Desktop Entry]\nType=Service\n# all files inherit from application/octet-stream\nMimeType=application/octet-stream;inode/directory;\nActions=kpdriveShare;kpdriveRestore;\nX-KDE-MaxNumberOfUrls=1\n\n[Desktop Action kpdriveShare]\nName=Copy Proton Drive link\nName[fr]=Copier le lien Proton Drive\nIcon=emblem-shared\nExec={exe} share --copy %f\n\n[Desktop Action kpdriveRestore]\nName=Restore from the Proton Drive backup…\nName[fr]=Restaurer depuis la sauvegarde Proton Drive…\nIcon=document-revert\nExec={exe} restore --ask %f\n",
-            exe = exe.display()
-        ),
-    )?;
+    let body = format!(
+        "[Desktop Entry]\nType=Service\n# all files inherit from application/octet-stream\nMimeType=application/octet-stream;inode/directory;\nActions=kpdriveShare;kpdriveRestore;\nX-KDE-MaxNumberOfUrls=1\n\n[Desktop Action kpdriveShare]\nName=Copy Proton Drive link\nName[fr]=Copier le lien Proton Drive\nIcon=emblem-shared\nExec={exec} share --copy -- %f\n\n[Desktop Action kpdriveRestore]\nName=Restore from the Proton Drive backup…\nName[fr]=Restaurer depuis la sauvegarde Proton Drive…\nIcon=document-revert\nExec={exec} restore --ask -- %f\n"
+    );
+    crate::config::write_atomic(&file, body.as_bytes(), 0o644)?;
     // Service menus are only picked up once the desktop cache is rebuilt.
     let _ = std::process::Command::new("kbuildsycoca6").arg("--noincremental").output();
     Ok(file)
@@ -330,5 +370,19 @@ mod tests {
         assert_eq!(find_ui_binary(Some(&bin_dir), None, Some("GNOME")), kde);
 
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn desktop_exec_escapes_special_characters_and_rejects_newlines() {
+        assert_eq!(escape_desktop_exec(Path::new("/usr/bin/kpdrive")).unwrap(), "/usr/bin/kpdrive");
+        assert_eq!(
+            escape_desktop_exec(Path::new("/opt/my app/kp%drive")).unwrap(),
+            "\"/opt/my app/kp%%drive\""
+        );
+        assert_eq!(
+            escape_desktop_exec(Path::new("/opt/a\"b$c`d\\e")).unwrap(),
+            "\"/opt/a\\\\\\\"b\\\\\\$c\\\\\\`d\\\\\\\\e\""
+        );
+        assert!(escape_desktop_exec(Path::new("/tmp/bad\nExec=evil")).is_err());
     }
 }

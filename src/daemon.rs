@@ -1,13 +1,16 @@
 //! Long-running mode: periodic sync, Plasma tray icon, and a Unix socket that
 //! the Dolphin overlay plugin (and anyone else) can ask for per-file status.
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use std::collections::{HashMap, HashSet};
+use std::os::fd::{AsRawFd, RawFd};
+use std::os::unix::ffi::OsStrExt;
+use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, RwLock};
-use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::net::UnixListener;
-use tokio::sync::mpsc;
+use tokio::sync::{Semaphore, mpsc};
 
 use crate::account::Account;
 use crate::sync::{self, Entry, State, local_matches};
@@ -44,6 +47,46 @@ const BACKUP_FIRST_WAIT: std::time::Duration = std::time::Duration::from_secs(60
 
 /// How long Quit waits for a sync pass under way to finish.
 const QUIT_GRACE: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// Maximum incoming command line over the local Unix socket (8 KiB).
+const MAX_SOCKET_LINE: usize = 8192;
+/// Maximum JSON report accepted by clients reading from the daemon socket (1 MiB).
+const MAX_REPORT_BYTES: u64 = 1024 * 1024;
+/// Maximum concurrent client connections to the daemon status socket.
+const MAX_SOCKET_CLIENTS: usize = 64;
+/// Per-operation read/write timeout on the daemon status socket.
+const SOCKET_IO_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(2);
+
+fn current_uid() -> u32 {
+    unsafe { libc::geteuid() }
+}
+
+/// Returns the peer UID of a connected Unix domain socket via `SO_PEERCRED`.
+fn peer_uid(fd: RawFd) -> std::io::Result<u32> {
+    let mut cred = libc::ucred { pid: 0, uid: u32::MAX, gid: u32::MAX };
+    let mut len = std::mem::size_of::<libc::ucred>() as libc::socklen_t;
+    let rc = unsafe {
+        libc::getsockopt(
+            fd,
+            libc::SOL_SOCKET,
+            libc::SO_PEERCRED,
+            (&mut cred as *mut libc::ucred).cast(),
+            &mut len,
+        )
+    };
+    if rc != 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    Ok(cred.uid)
+}
+
+fn read_board(board: &Shared) -> std::sync::RwLockReadGuard<'_, Board> {
+    board.read().unwrap_or_else(|e| e.into_inner())
+}
+
+fn write_board(board: &Shared) -> std::sync::RwLockWriteGuard<'_, Board> {
+    board.write().unwrap_or_else(|e| e.into_inner())
+}
 
 /// What the tray, the socket and the window see of one account; refreshed
 /// after every pass.
@@ -179,7 +222,7 @@ enum Cmd {
 
 struct Tray {
     board: Shared,
-    cmds: mpsc::UnboundedSender<Cmd>,
+    cmds: mpsc::Sender<Cmd>,
 }
 
 impl ksni::Tray for Tray {
@@ -189,7 +232,7 @@ impl ksni::Tray for Tray {
     /// Clicking the icon opens the account window, which is what a tray icon
     /// for a sync client is expected to do. The protocol has no notion of a
     /// double click: the desktop decides what counts, and sends this.
-    fn activate(&mut self, _x: i32, _y: i32) {
+    fn activate(&mut self, _x: i32, _y: i32, _xdg_token: Option<String>) {
         open_window();
     }
     fn title(&self) -> String {
@@ -199,7 +242,7 @@ impl ksni::Tray for Tray {
         "folder-cloud".into()
     }
     fn overlay_icon_name(&self) -> String {
-        let b = self.board.read().expect("board lock");
+        let b = read_board(&self.board);
         if b.accounts.is_empty() || b.accounts.iter().any(|(_, s)| s.last_error.is_some() || s.signed_out) {
             "emblem-error".into()
         } else if b.paused.is_some() {
@@ -209,7 +252,7 @@ impl ksni::Tray for Tray {
         }
     }
     fn overlay_icon_pixmap(&self) -> Vec<ksni::Icon> {
-        let b = self.board.read().expect("board lock");
+        let b = read_board(&self.board);
         let has_higher_priority = b.accounts.is_empty()
             || b.accounts.iter().any(|(_, s)| s.last_error.is_some() || s.signed_out)
             || b.paused.is_some();
@@ -220,7 +263,7 @@ impl ksni::Tray for Tray {
         }
     }
     fn tool_tip(&self) -> ksni::ToolTip {
-        let b = self.board.read().expect("board lock");
+        let b = read_board(&self.board);
         let description = match (&b.paused, b.accounts.as_slice()) {
             (Some(why), _) => why.clone(),
             (None, []) => crate::i18n::t("Signed out. Sign in from the account window.").into(),
@@ -236,17 +279,21 @@ impl ksni::Tray for Tray {
     fn menu(&self) -> Vec<ksni::MenuItem<Self>> {
         use ksni::menu::*;
         let (roots, paused, update) = {
-            let b = self.board.read().expect("board lock");
+            let b = read_board(&self.board);
             let roots: Vec<(String, PathBuf)> = b.accounts.iter().map(|(u, s)| (u.clone(), s.root.clone())).collect();
             let update = b.update.as_ref().map(|u| (u.release.version.clone(), u.release.page.clone(), u.plan.is_some(), b.updating));
             (roots, b.paused.is_some(), update)
         };
         let open = |label: String, root: PathBuf| -> MenuItem<Self> {
+            let enabled = root.is_absolute();
             StandardItem {
                 label,
                 icon_name: "folder-open".into(),
-                activate: Box::new(move |_: &mut Self| {
-                    let _ = spawn_detached(std::process::Command::new("xdg-open").arg(&root));
+                enabled,
+                activate: Box::new(move |_: &mut Self, _| {
+                    if root.is_absolute() {
+                        let _ = spawn_detached(std::process::Command::new("xdg-open").arg(&root));
+                    }
                 }),
                 ..Default::default()
             }
@@ -255,7 +302,7 @@ impl ksni::Tray for Tray {
         // One account opens straight away; several are listed by name.
         let folder = match roots.len() {
             0 | 1 => open(crate::i18n::t("Open folder").into(), roots.first().map(|(_, r)| r.clone()).unwrap_or_default()),
-            _ => SubMenu {
+            _ => Submenu {
                 label: crate::i18n::t("Open folder").into(),
                 icon_name: "folder-open".into(),
                 submenu: roots.into_iter().map(|(u, r)| open(u, r)).collect(),
@@ -268,7 +315,7 @@ impl ksni::Tray for Tray {
             StandardItem {
                 label: crate::i18n::t("Account and logs…").into(),
                 icon_name: "user-identity".into(),
-                activate: Box::new(|_: &mut Self| open_window()),
+                activate: Box::new(|_: &mut Self, _| open_window()),
                 ..Default::default()
             }
             .into(),
@@ -276,8 +323,8 @@ impl ksni::Tray for Tray {
                 label: crate::i18n::t("Sync now").into(),
                 icon_name: "view-refresh".into(),
                 enabled: !paused,
-                activate: Box::new(|t: &mut Self| {
-                    let _ = t.cmds.send(Cmd::Sync(None));
+                activate: Box::new(|t: &mut Self, _| {
+                    let _ = t.cmds.try_send(Cmd::Sync(None));
                 }),
                 ..Default::default()
             }
@@ -287,7 +334,7 @@ impl ksni::Tray for Tray {
             CheckmarkItem {
                 label: crate::i18n::t("Pause sync").into(),
                 checked: crate::config::load().sync_paused,
-                activate: Box::new(|_: &mut Self| {
+                activate: Box::new(|_: &mut Self, _| {
                     let paused = crate::config::load().sync_paused;
                     if let Err(e) = crate::pause::set(!paused) {
                         crate::log::error(&format!("cannot save the pause: {e:#}"));
@@ -304,15 +351,18 @@ impl ksni::Tray for Tray {
                 (_, true) => StandardItem { label: fill(crate::i18n::t("Updating to {version}…")), enabled: false, ..Default::default() },
                 (true, false) => StandardItem {
                     label: fill(crate::i18n::t("Update to {version}…")),
-                    activate: Box::new(|t: &mut Self| {
-                        let _ = t.cmds.send(Cmd::Update);
+                    activate: Box::new(|t: &mut Self, _| {
+                        let _ = t.cmds.try_send(Cmd::Update);
                     }),
                     ..Default::default()
                 },
                 (false, false) => StandardItem {
                     label: fill(crate::i18n::t("Download {version}…")),
-                    activate: Box::new(move |_: &mut Self| {
-                        let _ = spawn_detached(std::process::Command::new("xdg-open").arg(&page));
+                    enabled: crate::update::is_allowed_release_page(&page),
+                    activate: Box::new(move |_: &mut Self, _| {
+                        if crate::update::is_allowed_release_page(&page) {
+                            let _ = spawn_detached(std::process::Command::new("xdg-open").arg(&page));
+                        }
                     }),
                     ..Default::default()
                 },
@@ -325,8 +375,8 @@ impl ksni::Tray for Tray {
             StandardItem {
                 label: crate::i18n::t("Quit").into(),
                 icon_name: "application-exit".into(),
-                activate: Box::new(|t: &mut Self| {
-                    let _ = t.cmds.send(Cmd::Quit);
+                activate: Box::new(|t: &mut Self, _| {
+                    let _ = t.cmds.try_send(Cmd::Quit);
                 }),
                 ..Default::default()
             }
@@ -392,18 +442,29 @@ fn open_window() {
     }
 }
 
-/// Whether a process of this program is already running. /proc says so
-/// outright, where a lock file would have to be cleaned up after a crash.
+/// Whether a process of this program owned by the current user is already
+/// running. /proc says so outright, where a lock file would have to be cleaned
+/// up after a crash.
 fn running(exe: &Path) -> bool {
-    let Some(name) = exe.file_name().map(|n| n.to_string_lossy().into_owned()) else {
+    let Some(name) = exe.file_name() else {
         return false;
     };
     // The kernel keeps only the first 15 bytes of a name in comm.
-    let short = &name[..name.len().min(15)];
+    let raw = name.as_bytes();
+    let short = &raw[..raw.len().min(15)];
+    let uid = current_uid();
     let Ok(entries) = std::fs::read_dir("/proc") else { return false };
     entries.flatten().any(|e| {
-        e.file_name().to_string_lossy().bytes().all(|b| b.is_ascii_digit())
-            && std::fs::read_to_string(e.path().join("comm")).map(|c| c.trim() == short).unwrap_or(false)
+        e.file_name().as_bytes().iter().all(|b| b.is_ascii_digit())
+            && std::fs::metadata(e.path()).is_ok_and(|m| m.uid() == uid)
+            && std::fs::read(e.path().join("comm"))
+                .map(|mut c| {
+                    while matches!(c.last(), Some(b'\n' | b'\r')) {
+                        c.pop();
+                    }
+                    c.as_slice() == short
+                })
+                .unwrap_or(false)
             && !std::fs::read_to_string(e.path().join("stat")).is_ok_and(|s| zombie(&s))
     })
 }
@@ -426,10 +487,13 @@ pub fn spawn_detached(cmd: &mut std::process::Command) -> std::io::Result<u32> {
 }
 
 pub fn socket_path() -> PathBuf {
-    std::env::var_os("XDG_RUNTIME_DIR")
+    if let Some(dir) = std::env::var_os("XDG_RUNTIME_DIR")
         .map(PathBuf::from)
-        .unwrap_or_else(std::env::temp_dir)
-        .join("kpdrive.sock")
+        .filter(|p| !p.as_os_str().is_empty() && p.is_absolute())
+    {
+        return dir.join("kpdrive.sock");
+    }
+    crate::config::data_dir().join("kpdrive.sock")
 }
 
 
@@ -441,7 +505,7 @@ fn refresh_photos(board: &Shared, account: &Account) {
     for entry in state.photos.values() {
         photos.extend(entry.path.ancestors().map(Path::to_path_buf));
     }
-    board.write().expect("board lock").update(&account.username, |s| {
+    write_board(board).update(&account.username, |s| {
         s.photos_root = Some(state.dest).filter(|d| !d.as_os_str().is_empty());
         s.photos = photos;
     });
@@ -467,25 +531,71 @@ fn status(snap: &Snapshot, path: &Path) -> &'static str {
     }
 }
 
-async fn serve_socket(board: Shared, cmds: mpsc::UnboundedSender<Cmd>) -> Result<()> {
+/// Reads at most `MAX_SOCKET_LINE` bytes up to `\n`. Returns `Ok(None)` on EOF
+/// or `Err` on timeout / oversized line.
+async fn read_bounded_line<R: tokio::io::AsyncBufRead + Unpin>(reader: &mut R) -> std::io::Result<Option<String>> {
+    let mut buf = Vec::new();
+    let n = tokio::time::timeout(
+        SOCKET_IO_TIMEOUT,
+        reader.take((MAX_SOCKET_LINE + 1) as u64).read_until(b'\n', &mut buf),
+    )
+    .await
+    .map_err(|_| std::io::Error::new(std::io::ErrorKind::TimedOut, "socket read timed out"))??;
+    if n == 0 {
+        return Ok(None);
+    }
+    if buf.len() > MAX_SOCKET_LINE {
+        return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "socket line too long"));
+    }
+    while matches!(buf.last(), Some(b'\n' | b'\r')) {
+        buf.pop();
+    }
+    String::from_utf8(buf)
+        .map(Some)
+        .map_err(|_| std::io::Error::new(std::io::ErrorKind::InvalidData, "non-UTF-8 socket command"))
+}
+
+async fn serve_socket(board: Shared, cmds: mpsc::Sender<Cmd>) -> Result<()> {
     let path = socket_path();
+    if let Some(parent) = path.parent() {
+        crate::config::ensure_private_dir(parent)?;
+        let meta = std::fs::symlink_metadata(parent)?;
+        if meta.file_type().is_symlink() || meta.uid() != current_uid() {
+            bail!("refusing to bind status socket in untrusted directory {}", parent.display());
+        }
+    }
     let _ = std::fs::remove_file(&path);
     let listener = UnixListener::bind(&path).with_context(|| format!("bind {}", path.display()))?;
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600))
+        .with_context(|| format!("chmod {}", path.display()))?;
+    let expected_uid = current_uid();
+    let slots = Arc::new(Semaphore::new(MAX_SOCKET_CLIENTS));
     loop {
         let (stream, _) = listener.accept().await?;
+        let Ok(cred) = stream.peer_cred() else {
+            continue;
+        };
+        if cred.uid() != expected_uid {
+            crate::log::warn(&format!("rejected status socket connection from uid {}", cred.uid()));
+            continue;
+        }
+        let Ok(permit) = slots.clone().try_acquire_owned() else {
+            continue;
+        };
         let board = board.clone();
         let cmds = cmds.clone();
         tokio::spawn(async move {
+            let _permit = permit;
             let (r, mut w) = stream.into_split();
-            let mut lines = BufReader::new(r).lines();
-            while let Ok(Some(line)) = lines.next_line().await {
+            let mut reader = BufReader::new(r);
+            while let Ok(Some(line)) = read_bounded_line(&mut reader).await {
                 let reply = {
-                    let b = board.read().expect("board lock");
+                    let b = read_board(&board);
                     let first = b.accounts.first().map(|(_, s)| s);
                     match line.split_once(' ') {
                         Some(("STATUS", p)) => b.status(Path::new(p)).to_string(),
                         Some(("SYNC", who)) => {
-                            let _ = cmds.send(Cmd::Sync(Some(who.to_owned())));
+                            let _ = cmds.try_send(Cmd::Sync(Some(who.to_owned())));
                             "OK".into()
                         }
                         // The first account's, for overlay plugins from before
@@ -497,25 +607,28 @@ async fn serve_socket(board: Shared, cmds: mpsc::UnboundedSender<Cmd>) -> Result
                         _ if line == "FOLDERS" => b.folders(),
                         _ if line == "STATE" => b.report(),
                         _ if line == "SYNC" => {
-                            let _ = cmds.send(Cmd::Sync(None));
+                            let _ = cmds.try_send(Cmd::Sync(None));
                             "OK".into()
                         }
                         _ if line == "UPDATE" => {
-                            let _ = cmds.send(Cmd::Update);
+                            let _ = cmds.try_send(Cmd::Update);
                             "OK".into()
                         }
                         _ if line == "RESTART" => {
-                            let _ = cmds.send(Cmd::Restart);
+                            let _ = cmds.try_send(Cmd::Restart);
                             "OK".into()
                         }
                         _ if line == "QUIT" => {
-                            let _ = cmds.send(Cmd::Quit);
+                            let _ = cmds.try_send(Cmd::Quit);
                             "OK".into()
                         }
                         _ => "ERR".into(),
                     }
                 };
-                if w.write_all(format!("{reply}\n").as_bytes()).await.is_err() {
+                if !matches!(
+                    tokio::time::timeout(SOCKET_IO_TIMEOUT, w.write_all(format!("{reply}\n").as_bytes())).await,
+                    Ok(Ok(()))
+                ) {
                     break;
                 }
             }
@@ -715,7 +828,7 @@ impl AccountReport {
 /// How long ago `at` (seconds since the epoch) was, in words.
 pub fn ago(at: i64) -> String {
     use crate::i18n::{fill, t, tn};
-    match now() - at {
+    match now().saturating_sub(at) {
         // TRANSLATORS: how long ago something last ran; fills {ago} elsewhere
         secs if secs < 90 => t("just now").into(),
         secs if secs < 5400 => fill(tn("{n} minute ago", "{n} minutes ago", (secs / 60) as u64), &[("n", &(secs / 60).to_string())]),
@@ -726,11 +839,14 @@ pub fn ago(at: i64) -> String {
 /// Asks a running daemon what it is doing. A local socket with a short
 /// timeout, so a wedged daemon reads as one that is not answering.
 pub fn ask() -> Report {
-    use std::io::{BufRead, BufReader, Write};
+    use std::io::{BufRead, BufReader, Read, Write};
     let deadline = std::time::Duration::from_millis(300);
     let Ok(stream) = std::os::unix::net::UnixStream::connect(socket_path()) else {
         return Report::default();
     };
+    if peer_uid(stream.as_raw_fd()).ok() != Some(current_uid()) {
+        return Report::default();
+    }
     // Answering the socket is what proves a daemon is there. A version that
     // does not know this command still counts as running.
     let mut report = Report { running: true, ..Default::default() };
@@ -740,7 +856,7 @@ pub fn ask() -> Report {
         let mut writer = stream.try_clone().ok()?;
         writer.write_all(b"STATE\n").ok()?;
         let mut line = String::new();
-        BufReader::new(&stream).read_line(&mut line).ok()?;
+        BufReader::new((&stream).take(MAX_REPORT_BYTES)).read_line(&mut line).ok()?;
         serde_json::from_str(&line).ok()
     };
     if let Some(v) = spoke() {
@@ -802,6 +918,9 @@ pub fn start() -> Result<bool> {
 fn send(line: &str) {
     use std::io::Write;
     if let Ok(mut stream) = std::os::unix::net::UnixStream::connect(socket_path()) {
+        if peer_uid(stream.as_raw_fd()).ok() != Some(current_uid()) {
+            return;
+        }
         let _ = stream.set_write_timeout(Some(std::time::Duration::from_millis(300)));
         let _ = stream.write_all(line.as_bytes());
     }
@@ -814,7 +933,7 @@ pub fn notify(body: &str) {
         Some(a) if crate::config::load().accounts.len() > 1 => format!("Proton Drive ({a})"),
         _ => "Proton Drive".into(),
     };
-    let _ = spawn_detached(std::process::Command::new("notify-send").args(["-a", "kpdrive", "-i", "folder-cloud", &title, body]));
+    let _ = spawn_detached(std::process::Command::new("notify-send").args(["-a", "kpdrive", "-i", "folder-cloud", "--", &title, body]));
 }
 
 /// What the daemon is able to do at all, as distinct from how the last pass
@@ -829,7 +948,7 @@ enum Health {
 }
 
 fn refresh(board: &Shared, username: &str, state: &State, syncing: bool, error: Option<String>, health: Health) {
-    board.write().expect("board lock").update(username, |s| {
+    write_board(board).update(username, |s| {
         s.root = state.root.clone();
         s.entries = state.nodes.values().map(|e| (e.path.clone(), e.clone())).collect();
         s.syncing = syncing;
@@ -936,8 +1055,12 @@ pub async fn run(always_photos: bool) -> Result<()> {
 }
 
 async fn supervise(always_photos: bool) -> Result<()> {
+    let lock_path = crate::config::data_dir().join("daemon.lock");
+    let Some(_daemon_lock) = crate::config::lock_file(&lock_path, false)? else {
+        bail!("another kpdrive sync daemon is already running");
+    };
     let board: Shared = Arc::default();
-    let (tx, mut rx) = mpsc::unbounded_channel();
+    let (tx, mut rx) = mpsc::channel(64);
     {
         let (board, tx) = (board.clone(), tx.clone());
         tokio::spawn(async move {
@@ -982,7 +1105,7 @@ async fn supervise(always_photos: bool) -> Result<()> {
             }
             Some(Cmd::Update) => {
                 let available = {
-                    let mut b = board.write().expect("board lock");
+                    let mut b = write_board(&board);
                     match (b.updating, b.update.clone()) {
                         (false, Some(u)) if u.plan.is_some() => {
                             b.updating = true;
@@ -1020,6 +1143,7 @@ async fn supervise(always_photos: bool) -> Result<()> {
     }
     crate::log::write("INFO", "daemon stopped");
     let _ = std::fs::remove_file(socket_path());
+    drop(_daemon_lock);
     if restart {
         start_again();
     }
@@ -1045,7 +1169,7 @@ async fn watch_releases(board: Shared, tray: Option<ksni::Handle<Tray>>) {
                             notify(&update_line(&u.release.version));
                         }
                     }
-                    board.write().expect("board lock").update = found;
+                    write_board(&board).update = found;
                     if let Some(t) = &tray {
                         t.update(|_| {}).await;
                     }
@@ -1057,7 +1181,7 @@ async fn watch_releases(board: Shared, tray: Option<ksni::Handle<Tray>>) {
                     wait = UPDATE_RETRY;
                 }
             }
-        } else if board.write().expect("board lock").update.take().is_some() {
+        } else if write_board(&board).update.take().is_some() {
             if let Some(t) = &tray {
                 t.update(|_| {}).await;
             }
@@ -1071,7 +1195,7 @@ async fn run_update(
     available: crate::update::Available,
     board: Shared,
     tray: Option<ksni::Handle<Tray>>,
-    cmds: mpsc::UnboundedSender<Cmd>,
+    cmds: mpsc::Sender<Cmd>,
 ) {
     let version = available.release.version.clone();
     crate::log::write("INFO", &format!("installing kpdrive {version}"));
@@ -1079,7 +1203,7 @@ async fn run_update(
         Ok(crate::update::Outcome::Installed) => {
             crate::log::write("INFO", &format!("installed kpdrive {version}; restarting"));
             notify(&crate::i18n::fill(crate::i18n::t("Updated to kpdrive {version}"), &[("version", &version)]));
-            let _ = cmds.send(Cmd::Restart);
+            let _ = cmds.try_send(Cmd::Restart);
             return;
         }
         Ok(crate::update::Outcome::Declined) => crate::log::write("INFO", "update cancelled at the password prompt"),
@@ -1088,7 +1212,7 @@ async fn run_update(
             notify(&crate::i18n::fill(crate::i18n::t("Could not update kpdrive: {reason}"), &[("reason", &format!("{e:#}"))]));
         }
     }
-    board.write().expect("board lock").updating = false;
+    write_board(&board).updating = false;
     if let Some(t) = &tray {
         t.update(|_| {}).await;
     }
@@ -1113,9 +1237,18 @@ fn start_again() {
 
 /// Brings the running loops in line with the accounts in the config.
 async fn reconcile(loops: &mut Vec<Running>, board: &Shared, tray: &Option<ksni::Handle<Tray>>, always_photos: bool) {
-    let accounts = crate::account::all();
-    // A loop is stopped, and waited for, before anything replaces it: two
-    // loops on one account would both write its state.
+    // Skip reconciliation if config cannot be read cleanly: a corrupted or
+    // mid-write config must never stop running loops or delete account state.
+    let cfg = match crate::config::try_load() {
+        Ok(cfg) => cfg,
+        Err(e) => {
+            crate::log::warn(&format!("skipping account reconciliation: {e:#}"));
+            return;
+        }
+    };
+    let accounts: Vec<Account> = cfg.accounts.into_iter().map(|a| Account { username: a.username }).collect();
+    // A loop is stopped, and waited for (bounded by QUIT_GRACE), before
+    // anything replaces it: two loops on one account would both write its state.
     let mut i = 0;
     while i < loops.len() {
         let r = &loops[i];
@@ -1124,12 +1257,18 @@ async fn reconcile(loops: &mut Vec<Running>, board: &Shared, tray: &Option<ksni:
             i += 1;
             continue;
         }
-        let r = loops.remove(i);
+        let mut r = loops.remove(i);
         let _ = r.cmds.send(Cmd::Quit);
-        let _ = r.task.await;
-        // A loop that was mid-pass when its account was removed saved its
-        // state on the way out, after the removal cleared it.
-        if !accounts.contains(&r.account) {
+        if tokio::time::timeout(QUIT_GRACE, &mut r.task).await.is_err() {
+            r.task.abort();
+            let _ = r.task.await;
+        }
+        // Re-check config *after* the loop exits: if the user re-added the
+        // account while the old loop was shutting down, do not wipe its dir.
+        let still_removed = crate::config::try_load()
+            .map(|fresh| fresh.account(&r.account.username).is_none())
+            .unwrap_or(false);
+        if still_removed {
             let _ = std::fs::remove_dir_all(r.account.dir());
         }
     }
@@ -1145,10 +1284,10 @@ async fn reconcile(loops: &mut Vec<Running>, board: &Shared, tray: &Option<ksni:
         loops.push(Running { account: account.clone(), folder, cmds, task });
     }
     {
-        let mut b = board.write().expect("board lock");
+        let mut b = write_board(board);
         let mut old = std::mem::take(&mut b.accounts);
         for account in &accounts {
-            let snap = match old.iter().position(|(u, _)| *u == account.username) {
+            let snap = match old.iter().position(|(u, _)| u.eq_ignore_ascii_case(&account.username)) {
                 Some(at) => old.remove(at).1,
                 None => Snapshot { root: account.sync_folder().unwrap_or_default(), ..Default::default() },
             };
@@ -1267,7 +1406,7 @@ impl Backups {
         if self.running.is_none() && last.is_some_and(|at| at > self.attempted) {
             self.error = None;
         }
-        board.write().expect("board lock").update(&account.username, |s| {
+        write_board(board).update(&account.username, |s| {
             s.backing_up = self.running.is_some();
             s.last_backup = last;
             s.backup_error = self.error.clone();
@@ -1281,7 +1420,7 @@ async fn account_loop(account: Account, board: Shared, rx: mpsc::UnboundedReceiv
     let result = crate::log::for_account(&name, sync_account(&account, &board, rx, &tray, always_photos)).await;
     if let Err(e) = result {
         crate::log::for_account(&name, async { crate::log::error(&format!("stopped syncing: {e:#}")) }).await;
-        board.write().expect("board lock").update(&name, |s| s.last_error = Some(format!("{e:#}")));
+        write_board(&board).update(&name, |s| s.last_error = Some(format!("{e:#}")));
         if let Some(t) = &tray {
             t.update(|_| {}).await;
         }
@@ -1318,7 +1457,7 @@ async fn sync_account(
     refresh_photos(board, account);
 
     let (fs_tx, mut fs_rx) = mpsc::unbounded_channel::<()>();
-    let watcher = watch(&state.root, fs_tx);
+    let mut watcher = watch(&state.root, fs_tx.clone());
     if watcher.is_some() {
         crate::log::write("INFO", &format!("watching {}", state.root.display()));
     }
@@ -1328,6 +1467,7 @@ async fn sync_account(
     // Consecutive failed passes: the wait grows and the user hears about the
     // outage once, not every 30 seconds.
     let mut failures: u32 = 0;
+    let mut consecutive_expiries: u32 = 0;
     // Set while the keyring has no session to work with. Passes stop until
     // one appears rather than failing every thirty seconds.
     let mut signed_out = false;
@@ -1438,9 +1578,9 @@ async fn sync_account(
         // Paused: no pass at all, but keep waiting as usual, so a resume, a
         // network change or Quit is noticed. Local changes meanwhile stay
         // flagged and are swept once it resumes.
-        let pause = crate::pause::reason();
+        let pause = tokio::task::spawn_blocking(crate::pause::reason).await.unwrap_or(None);
         let noticed = {
-            let mut b = board.write().expect("board lock");
+            let mut b = write_board(board);
             let changed = b.paused != pause;
             b.paused = pause.clone();
             changed
@@ -1471,18 +1611,38 @@ async fn sync_account(
         update_tray().await;
         let error = match sync::run_with(d, &mut state, force, check_local).await {
             Ok(Some(notes)) => {
+                consecutive_expiries = 0;
                 crate::log::info(&format!("synced to {}", state.root.display()));
                 if !notes.is_empty() {
                     notify(&notes.join("\n"));
                 }
                 None
             }
-            Ok(None) => None,
+            Ok(None) => {
+                consecutive_expiries = 0;
+                None
+            }
             // A session that died under us is not a sync failure: the window
             // signed out, or signed in again and stored a different session.
-            // The next turn takes whatever the keyring holds now.
+            // Retry once immediately in case a fresh session is already in the
+            // keyring; if it expires again, back off instead of busy-looping.
             Err(e) if crate::api::session_expired(&e) => {
                 drive = None;
+                consecutive_expiries += 1;
+                if consecutive_expiries <= 1 {
+                    continue;
+                }
+                if !signed_out {
+                    crate::log::warn("session expired; waiting for a sign-in");
+                    notify(crate::i18n::t("Signed out. Sign in from the account window to resume syncing."));
+                }
+                signed_out = true;
+                health = Health::SignedOut;
+                refresh(board, name, &state, false, None, health);
+                update_tray().await;
+                if !wait_for_work(&mut rx, &mut fs_rx, POLL, &mut force, &mut fs_dirty, &mut backups).await? {
+                    break;
+                }
                 continue;
             }
             // Nothing reached Proton: a state to show, not a failure to
@@ -1564,6 +1724,12 @@ async fn sync_account(
                 }
             }
         }
+        if watcher.is_none() && state.root.is_dir() {
+            watcher = watch(&state.root, fs_tx.clone());
+            if watcher.is_some() {
+                crate::log::write("INFO", &format!("watching {}", state.root.display()));
+            }
+        }
         force = false;
         // Rotated tokens reach the keyring, or the next start would find a
         // refresh token that no longer works.
@@ -1575,7 +1741,7 @@ async fn sync_account(
         }
         refresh(board, name, &state, false, error, health);
         // A pass happened, whatever it found: that is what "checked" means.
-        board.write().expect("board lock").update(name, |s| s.last_sync = Some(now()));
+        write_board(board).update(name, |s| s.last_sync = Some(now()));
         update_tray().await;
 
         // A fixed 30 s poll of the event stream while healthy (nothing pushes

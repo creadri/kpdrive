@@ -88,6 +88,11 @@ cargo build -p kpdrive-gnome
 
 The only C++ component in kpdrive. See [`dolphin-overlay/README.md`](../dolphin-overlay/README.md) for CMake build and install steps.
 
+### Dependency Maintenance & Audits
+
+- [`docs/dependencies.md`](dependencies.md) — Repeatable workflow to audit, update, and verify Rust and system dependencies.
+- [`docs/security-and-bugs.md`](security-and-bugs.md) — Security vulnerability and bug audit backlog.
+
 ---
 
 ## Translations

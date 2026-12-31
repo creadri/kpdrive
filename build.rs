@@ -29,11 +29,15 @@ fn main() {
     let out = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR"));
     let mut arms = String::new();
     let mut languages: Vec<String> = Vec::new();
-    for entry in fs::read_dir("po").into_iter().flatten().flatten() {
-        let po = entry.path();
-        if po.extension().map(|e| e != "po").unwrap_or(true) {
-            continue;
-        }
+    let mut po_files: Vec<PathBuf> = fs::read_dir("po")
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|e| e == "po"))
+        .collect();
+    po_files.sort();
+    for po in po_files {
         let lang = po.file_stem().expect("a name before .po").to_string_lossy().into_owned();
         let mo = out.join(format!("{lang}.mo"));
         match Command::new("msgfmt").arg("-o").arg(&mo).arg(&po).status() {

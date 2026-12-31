@@ -246,13 +246,13 @@ impl AccountPage {
         {
             let on_open_url = on_open_url.clone();
             drive_web_row.connect_activated(move |_| {
-                on_open_url("https://drive.proton.me/", "Proton Drive in your browser");
+                on_open_url("https://drive.proton.me/", t("Proton Drive in your browser"));
             });
         }
         {
             let on_open_url = on_open_url.clone();
             account_web_row.connect_activated(move |_| {
-                on_open_url("https://account.proton.me/", "your Proton account in your browser");
+                on_open_url("https://account.proton.me/", t("your Proton account in your browser"));
             });
         }
 
@@ -338,6 +338,10 @@ impl AccountPage {
             self.storage_row.set_subtitle(&glib::markup_escape_text(&label));
         }
 
+        self.update_sync_status(state);
+    }
+
+    pub fn update_sync_status(&self, state: &AppState) {
         // Sync status icon / spinner
         self.sync_row
             .set_subtitle(&glib::markup_escape_text(&state.sync_status));

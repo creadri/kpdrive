@@ -167,13 +167,13 @@ impl AboutPage {
         {
             let on_url = on_open_url.clone();
             licence_row.connect_activated(move |_| {
-                on_url("https://www.gnu.org/licenses/gpl-3.0.html", "the licence");
+                on_url("https://www.gnu.org/licenses/gpl-3.0.html", t("the licence"));
             });
         }
         {
             let on_url = on_open_url.clone();
             source_row.connect_activated(move |_| {
-                on_url("https://github.com/creadri/kpdrive", "the project page");
+                on_url("https://github.com/creadri/kpdrive", t("the project page"));
             });
         }
         {
@@ -181,7 +181,7 @@ impl AboutPage {
             bug_row.connect_activated(move |_| {
                 on_url(
                     "https://github.com/creadri/kpdrive/issues",
-                    "the issue tracker",
+                    t("the issue tracker"),
                 );
             });
         }

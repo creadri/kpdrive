@@ -261,6 +261,10 @@ pub fn folder_question(state: &State, root: &Path) -> Option<String> {
 /// Renames `root` out of the way so syncing can start from an empty folder.
 /// Returns the note to show the user.
 pub fn move_aside(root: &Path) -> Result<String> {
+    move_aside_inner(root, true)
+}
+
+fn move_aside_inner(root: &Path, recreate: bool) -> Result<String> {
     let name = root.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "folder".into());
     let parent = root.parent().unwrap_or(Path::new("."));
     // A second run must not overwrite what the first moved aside.
@@ -271,7 +275,9 @@ pub fn move_aside(root: &Path) -> Result<String> {
         n += 1;
     }
     fs::rename(root, &aside).with_context(|| format!("move {} aside to {}", root.display(), aside.display()))?;
-    fs::create_dir_all(root)?;
+    if recreate {
+        fs::create_dir_all(root)?;
+    }
     let note = format!("moved {} to {}", root.display(), aside.display());
     crate::log::write("WARN", &note);
     Ok(note)
@@ -285,12 +291,20 @@ pub fn move_aside(root: &Path) -> Result<String> {
 /// leaving the old folder untouched for the user to delete.
 pub fn set_folder(account: &crate::account::Account, state: &mut State, new_root: PathBuf, occupied: Occupied) -> Result<String> {
     account.check_folder(&new_root)?;
-    // Asked for and answered before anything else: the branches below decide
-    // what to do with the old folder, and they read an emptied destination
-    // differently from an occupied one.
+    if let Ok(photos) = account.photos_folder() {
+        crate::photos::check_dest(&photos, Some(&new_root))?;
+    }
+    if let Some(ingest) = account.ingest_folder() {
+        crate::ingest::check_folder(&ingest, &[&new_root])?;
+    }
+    let will_move_old = state.root != new_root
+        && !state.root.as_os_str().is_empty()
+        && fs::read_dir(&state.root).map(|mut d| d.next().is_some()).unwrap_or(false);
+    // Asked for and answered before anything else: when we plan to rename the
+    // old sync folder into `new_root`, leave `new_root` absent so rename lands.
     let mut aside = None;
     if occupied == Occupied::Rename && folder_question(state, &new_root).is_some() {
-        aside = Some(move_aside(&new_root)?);
+        aside = Some(move_aside_inner(&new_root, !will_move_old)?);
     }
     let old = std::mem::replace(&mut state.root, new_root.clone());
     account.update(|a| a.sync_folder = Some(new_root.clone()))?;
@@ -363,11 +377,8 @@ pub fn open_state(account: &crate::account::Account) -> Result<State> {
 pub fn save_state(state: &State) -> Result<()> {
     let path = &state.file;
     anyhow::ensure!(!path.as_os_str().is_empty(), "sync state for {} has nowhere to be saved", state.root.display());
-    fs::create_dir_all(path.parent().expect("state path has a parent"))?;
-    let tmp = path.with_extension("json.tmp");
-    fs::write(&tmp, serde_json::to_vec_pretty(state)?)?;
-    fs::rename(&tmp, &path)?;
-    Ok(())
+    let bytes = serde_json::to_vec_pretty(state)?;
+    crate::config::write_atomic(path, &bytes, 0o600)
 }
 
 /// One sync pass. `None` when nothing needed doing; otherwise the notable
@@ -385,6 +396,15 @@ pub async fn run_with<P: PGPProviderSync>(
     force: bool,
     check_local: bool,
 ) -> Result<Option<Vec<String>>> {
+    let _lock = if !state.file.as_os_str().is_empty() {
+        let lock_path = state.file.with_file_name("sync.lock");
+        match crate::config::lock_file(&lock_path, false)? {
+            Some(guard) => Some(guard),
+            None => return Ok(None),
+        }
+    } else {
+        None
+    };
     let mut notes: Vec<String> = Vec::new();
     claim_for_account(drive, state).await?;
     fs::create_dir_all(&state.root).with_context(|| format!("create {}", state.root.display()))?;
@@ -417,8 +437,11 @@ pub async fn run_with<P: PGPProviderSync>(
         crate::log::write("INFO", "the change history is too old to follow; walking the whole tree");
     }
     if !walk {
+        let notes_before = notes.len();
         walk = !apply_changes(drive, state, &ignores, &root_id, events.changes, &mut seen, &mut nodes, &mut to_trash, &mut notes).await?;
         if walk {
+            to_trash.clear();
+            notes.truncate(notes_before);
             crate::log::write("INFO", "event referred to an unknown folder; walking the tree");
         }
     }
@@ -435,7 +458,12 @@ pub async fn run_with<P: PGPProviderSync>(
     let mut queue = VecDeque::from([PathBuf::new()]);
     let mut uploads: Vec<(PathBuf, String, String, Option<String>, PathBuf, i64, u64)> = Vec::new();
     while let Some(rel) = queue.pop_front() {
-        let mut items: Vec<_> = fs::read_dir(state.root.join(&rel))?.filter_map(|e| e.ok()).collect();
+        let read_dir = match fs::read_dir(state.root.join(&rel)) {
+            Ok(rd) => rd,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(e) => return Err(e.into()),
+        };
+        let mut items: Vec<_> = read_dir.filter_map(|e| e.ok()).collect();
         items.sort_by_key(|e| e.file_name());
         for item in items {
             let name = item.file_name();
@@ -445,7 +473,11 @@ pub async fn run_with<P: PGPProviderSync>(
             if sync_name(&name).is_none() {
                 continue;
             }
-            let meta = item.metadata()?;
+            let meta = match item.metadata() {
+                Ok(m) => m,
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+                Err(e) => return Err(e.into()),
+            };
             let Some((name, item_rel)) = synced(&ignores, &rel, &name, &meta) else { continue };
             if meta.is_dir() {
                 if !by_path.contains_key(&item_rel) {
@@ -497,11 +529,12 @@ pub async fn run_with<P: PGPProviderSync>(
         // Each file is a draft, a prepare, a PUT and a seal in sequence, so a
         // few small files in flight together cost what one did alone.
         let results: Vec<_> = {
+            use std::os::unix::fs::OpenOptionsExt;
             let nodes = &nodes;
             stream::iter(uploads.drain(..))
                 .map(|(item_rel, name, parent_id, existing, path, mtime, size)| async move {
                     let existing_node = existing.as_ref().map(|id| &nodes[id]);
-                    let r = match fs::File::open(&path) {
+                    let r = match fs::OpenOptions::new().read(true).custom_flags(libc::O_NOFOLLOW).open(&path) {
                         Ok(mut f) => drive.upload(&nodes[&parent_id], &name, existing_node, &mut f, mtime).await,
                         Err(e) => Err(anyhow::Error::from(e).context("open")),
                     };
@@ -527,13 +560,26 @@ pub async fn run_with<P: PGPProviderSync>(
         note(&mut notes, format!("error: trash: {e:#}"));
     }
 
-    // ---- gone remotely (after a walk): remove locally, but only what we wrote
-    // and the user hasn't touched. The event path handles its own removals.
+    // ---- gone remotely (after a walk): remove locally, files first and
+    // directories deepest-first, only what we wrote and the user hasn't touched.
     if walk {
+        let mut gone_files: Vec<&Entry> = Vec::new();
+        let mut gone_dirs: Vec<&Entry> = Vec::new();
         for (id, old) in &state.nodes {
             if seen.contains_key(id) || to_trash.contains(id) || ignores.is_ignored(&old.path, old.is_folder) {
                 continue;
             }
+            if old.is_folder {
+                gone_dirs.push(old);
+            } else {
+                gone_files.push(old);
+            }
+        }
+        for old in gone_files {
+            remove_local(state, old, &mut notes);
+        }
+        gone_dirs.sort_by_key(|e| std::cmp::Reverse(e.path.components().count()));
+        for old in gone_dirs {
             remove_local(state, old, &mut notes);
         }
     }
@@ -575,16 +621,47 @@ async fn apply_changes<P: PGPProviderSync>(
             fetch.push(change.link_id);
         }
     }
-    // Deleted locally and untouched remotely: trash it. A folder's children
-    // go with it, so only the topmost missing path is sent.
-    let mut missing: Vec<(String, PathBuf)> = seen
+    let mut pending: Vec<Node<P::PrivateKey>> = Vec::new();
+    let mut keep_parents: HashSet<String> = HashSet::new();
+    for (id, node) in drive.nodes_by_ids(&fetch).await? {
+        match node {
+            Some(n) => {
+                // Any folder containing a remotely added or modified node must
+                // NOT be trashed just because it was deleted locally.
+                let mut cur = n.parent_id.as_deref();
+                while let Some(pid) = cur {
+                    if pid == root_id || !keep_parents.insert(pid.to_owned()) {
+                        break;
+                    }
+                    cur = seen
+                        .get(pid)
+                        .and_then(|e| e.path.parent())
+                        .and_then(|parent_path| {
+                            if parent_path.as_os_str().is_empty() {
+                                Some(root_id)
+                            } else {
+                                seen.iter().find(|(_, se)| se.is_folder && se.path == parent_path).map(|(k, _)| k.as_str())
+                            }
+                        });
+                }
+                pending.push(n);
+            }
+            // Gone between the event and now.
+            None => remove_gone(state, seen, &id, &mut dropped, notes),
+        }
+    }
+
+    // Deleted locally and untouched remotely (and holding no remotely added or
+    // edited descendants): trash it. A folder's children go with it, so only
+    // the topmost missing path is sent.
+    let mut missing: Vec<(String, PathBuf, bool)> = seen
         .iter()
-        .filter(|(id, e)| !touched.contains(*id) && !state.root.join(&e.path).exists())
-        .map(|(id, e)| (id.clone(), e.path.clone()))
+        .filter(|(id, e)| !touched.contains(*id) && !keep_parents.contains(*id) && !state.root.join(&e.path).exists())
+        .map(|(id, e)| (id.clone(), e.path.clone(), e.is_folder))
         .collect();
     missing.sort_by(|a, b| a.1.cmp(&b.1));
     let mut trashed_paths: Vec<PathBuf> = Vec::new();
-    for (id, path) in missing {
+    for (id, path, _is_folder) in missing {
         seen.remove(&id);
         if trashed_paths.iter().any(|p| path.starts_with(p)) {
             dropped.insert(id);
@@ -595,13 +672,14 @@ async fn apply_changes<P: PGPProviderSync>(
         dropped.insert(id);
         trashed_paths.push(path);
     }
-
-    let mut pending: Vec<Node<P::PrivateKey>> = Vec::new();
-    for (id, node) in drive.nodes_by_ids(&fetch).await? {
-        match node {
-            Some(n) => pending.push(n),
-            // Gone between the event and now.
-            None => remove_gone(state, seen, &id, &mut dropped, notes),
+    // Recreate locally-deleted folders that have remotely modified/added children.
+    for pid in &keep_parents {
+        if let Some(entry) = seen.get(pid).filter(|e| e.is_folder) {
+            let local = state.root.join(&entry.path);
+            if !local.exists() {
+                crate::config::check_no_symlinks(&state.root, &entry.path)?;
+                let _ = fs::create_dir_all(&local);
+            }
         }
     }
     // Events are not ordered parent-first, so apply in rounds: a node waits
@@ -688,6 +766,7 @@ async fn walk_tree<P: PGPProviderSync>(
     notes: &mut Vec<String>,
 ) -> Result<()> {
     let mut level = vec![(root_id.to_owned(), PathBuf::new())];
+    let mut disk_paths: HashMap<String, PathBuf> = state.nodes.iter().map(|(k, e)| (k.clone(), e.path.clone())).collect();
     while !level.is_empty() {
         let listed: Vec<Result<Vec<Node<P::PrivateKey>>>> = {
             let nodes = &*nodes;
@@ -719,10 +798,18 @@ async fn walk_tree<P: PGPProviderSync>(
         // Their parents were handled a level up, so nothing else is in the
         // way, and they go side by side.
         let done: Vec<_> = stream::iter(files)
-            .map(|(node, node_rel)| async move {
-                let (mut trash, mut file_notes) = (Vec::new(), Vec::new());
-                let r = apply_node(drive, state, &node, node_rel, state.nodes.get(&node.id), &mut trash, &mut file_notes).await;
-                (node, r, trash, file_notes)
+            .map(|(node, node_rel)| {
+                let old_entry = state.nodes.get(&node.id).cloned().map(|mut e| {
+                    if let Some(p) = disk_paths.get(&node.id) {
+                        e.path = p.clone();
+                    }
+                    e
+                });
+                async move {
+                    let (mut trash, mut file_notes) = (Vec::new(), Vec::new());
+                    let r = apply_node(drive, state, &node, node_rel, old_entry.as_ref(), &mut trash, &mut file_notes).await;
+                    (node, r, trash, file_notes)
+                }
             })
             .buffer_unordered(DOWNLOAD_IN_FLIGHT)
             .collect()
@@ -737,8 +824,47 @@ async fn walk_tree<P: PGPProviderSync>(
         }
         let mut next_level = Vec::new();
         for (node, node_rel) in folders {
-            let old = state.nodes.get(&node.id);
-            if let Some(entry) = apply_node(drive, state, &node, node_rel.clone(), old, to_trash, notes).await? {
+            let old = state.nodes.get(&node.id).cloned().map(|mut e| {
+                if let Some(p) = disk_paths.get(&node.id) {
+                    e.path = p.clone();
+                }
+                e
+            });
+            // If this tracked folder is missing locally, inspect its remote
+            // children before trashing: if any child was added or modified
+            // remotely, restore instead of trashing the whole folder.
+            if let Some(ref old_entry) = old
+                && !state.root.join(&node_rel).exists()
+                && !(old_entry.path != node_rel && state.root.join(&old_entry.path).exists())
+            {
+                if !folder_has_remote_changes(drive, state, &node).await? {
+                    crate::log::info(&format!("trash {} (deleted locally)", node_rel.display()));
+                    to_trash.push(node.id.clone());
+                    nodes.insert(node.id.clone(), node);
+                    continue;
+                }
+                note(
+                    notes,
+                    format!("{} was deleted locally but has remote changes; restoring", node_rel.display()),
+                );
+                crate::config::check_no_symlinks(&state.root, &node_rel)?;
+                fs::create_dir_all(state.root.join(&node_rel))?;
+                seen.insert(node.id.clone(), Entry { path: node_rel.clone(), is_folder: true, revision: None, mtime: 0, size: 0 });
+                next_level.push((node.id.clone(), node_rel));
+                nodes.insert(node.id.clone(), node);
+                continue;
+            }
+            let prev_path = old.as_ref().map(|e| e.path.clone());
+            if let Some(entry) = apply_node(drive, state, &node, node_rel.clone(), old.as_ref(), to_trash, notes).await? {
+                if let Some(from) = prev_path
+                    && from != node_rel
+                {
+                    for p in disk_paths.values_mut() {
+                        if let Ok(tail) = p.strip_prefix(&from) {
+                            *p = node_rel.join(tail);
+                        }
+                    }
+                }
                 next_level.push((node.id.clone(), node_rel));
                 seen.insert(node.id.clone(), entry);
             }
@@ -747,6 +873,28 @@ async fn walk_tree<P: PGPProviderSync>(
         level = next_level;
     }
     Ok(())
+}
+
+/// Checks whether a locally-deleted remote folder contains any untracked or
+/// remotely-modified descendant so local folder deletion never discards
+/// another device's edits or additions.
+async fn folder_has_remote_changes<P: PGPProviderSync>(
+    drive: &Drive<P>,
+    state: &State,
+    folder: &Node<P::PrivateKey>,
+) -> Result<bool> {
+    let mut stack = vec![drive.dup(folder)?];
+    while let Some(dir) = stack.pop() {
+        for child in drive.list(&dir).await? {
+            match state.nodes.get(&child.id) {
+                None => return Ok(true),
+                Some(old) if !child.is_folder && old.revision != child.revision => return Ok(true),
+                Some(_) if child.is_folder => stack.push(child),
+                Some(_) => {}
+            }
+        }
+    }
+    Ok(false)
 }
 
 /// What one remote node means for the local folder: a move to apply, a
@@ -762,10 +910,12 @@ async fn apply_node<P: PGPProviderSync>(
     to_trash: &mut Vec<String>,
     notes: &mut Vec<String>,
 ) -> Result<Option<Entry>> {
+    crate::config::check_no_symlinks(&state.root, &node_rel)?;
     let local = state.root.join(&node_rel);
 
     // Same content under a new name or parent: rename instead of re-fetching.
     if let Some(old) = old {
+        crate::config::check_no_symlinks(&state.root, &old.path)?;
         let old_local = state.root.join(&old.path);
         if old.path != node_rel && old.revision == node.revision && old_local.exists() && !local.exists() {
             fs::rename(&old_local, &local).with_context(|| format!("rename {}", old_local.display()))?;
@@ -778,17 +928,19 @@ async fn apply_node<P: PGPProviderSync>(
     // delete must not discard someone else's edit.
     if let Some(old) = old {
         if !local.exists() {
-            if old.revision == node.revision {
+            if !node.is_folder && old.revision == node.revision {
                 crate::log::info(&format!("trash {} (deleted locally)", node_rel.display()));
                 to_trash.push(node.id.clone());
                 return Ok(None);
             }
-            note(notes, format!("{} was deleted locally but changed remotely; restoring the remote version", node_rel.display()));
+            if !node.is_folder {
+                note(notes, format!("{} was deleted locally but changed remotely; restoring the remote version", node_rel.display()));
+            }
         }
     }
 
     if node.is_folder {
-        if local.is_file() {
+        if fs::symlink_metadata(&local).is_ok_and(|m| m.is_file()) {
             let copy = keep_local_copy(&local, "is a folder remotely", notes)?;
             note(notes, format!("conflict: {} kept as {}", node_rel.display(), copy));
         }
@@ -843,8 +995,14 @@ fn remove_gone(state: &State, seen: &mut BTreeMap<String, Entry>, id: &str, drop
 
 /// Deletes one recorded path locally, only if it is still exactly what we wrote.
 fn remove_local(state: &State, old: &Entry, notes: &mut Vec<String>) {
+    if crate::config::check_no_symlinks(&state.root, &old.path).is_err() {
+        return;
+    }
     let local = state.root.join(&old.path);
-    let Ok(meta) = fs::metadata(&local) else { return };
+    let Ok(meta) = fs::symlink_metadata(&local) else { return };
+    if meta.file_type().is_symlink() {
+        return;
+    }
     if old.is_folder {
         if fs::read_dir(&local).map(|mut d| d.next().is_none()).unwrap_or(false) {
             let _ = fs::remove_dir(&local);
@@ -978,7 +1136,11 @@ async fn sync_file<P: PGPProviderSync>(
     old: Option<&Entry>,
     notes: &mut Vec<String>,
 ) -> Result<Option<(i64, u64)>> {
-    let local_meta = fs::metadata(local).ok();
+    use std::os::unix::fs::OpenOptionsExt;
+    let local_meta = fs::symlink_metadata(local).ok();
+    if local_meta.as_ref().is_some_and(|m| m.file_type().is_symlink()) {
+        anyhow::bail!("refusing to overwrite symlink {}", local.display());
+    }
     if let (Some(_), Some(old)) = (&local_meta, old) {
         if old.revision == node.revision {
             // Remote unchanged. Either nothing happened, or the user edited it;
@@ -1010,13 +1172,31 @@ async fn sync_file<P: PGPProviderSync>(
         crate::log::info(&format!("comparing {} with Proton: {why}", local.display()));
     }
 
-    let tmp = local.with_file_name(format!(".{}{PART_SUFFIX}", local.file_name().and_then(|n| n.to_str()).unwrap_or("file")));
-    let mut out = std::io::BufWriter::new(fs::File::create(&tmp)?);
+    let tmp = local.with_file_name(format!(
+        ".{}.{}{PART_SUFFIX}",
+        local.file_name().and_then(|n| n.to_str()).unwrap_or("file"),
+        std::process::id()
+    ));
+    let _ = fs::remove_file(&tmp);
+    struct PartGuard(PathBuf);
+    impl Drop for PartGuard {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(&self.0);
+        }
+    }
+    let guard = PartGuard(tmp.clone());
+    let f = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .custom_flags(libc::O_NOFOLLOW)
+        .open(&tmp)?;
+    let mut out = std::io::BufWriter::new(f);
     let size = drive.download(node, &mut out).await?;
     std::io::Write::flush(&mut out)?;
     let file = out.into_inner().map_err(|e| e.into_error())?;
     let mtime = node.modify_time;
     file.set_modified(UNIX_EPOCH + Duration::from_secs(mtime.max(0) as u64))?;
+    file.sync_all()?;
     drop(file);
 
     let mut quiet = false;
@@ -1030,6 +1210,7 @@ async fn sync_file<P: PGPProviderSync>(
     }
 
     fs::rename(&tmp, local)?;
+    std::mem::forget(guard);
     if !quiet {
         crate::log::info(&format!("fetched {} ({size} bytes)", local.display()));
     }
@@ -1039,8 +1220,16 @@ async fn sync_file<P: PGPProviderSync>(
 /// A file's SHA-1, lowercase hex, as Proton's clients record it.
 fn sha1_of(path: &Path) -> Result<String> {
     use sha1::{Digest, Sha1};
+    let mut file = fs::File::open(path)?;
     let mut hasher = Sha1::new();
-    std::io::copy(&mut fs::File::open(path)?, &mut hasher)?;
+    let mut buf = [0u8; 64 * 1024];
+    loop {
+        let n = std::io::Read::read(&mut file, &mut buf)?;
+        if n == 0 {
+            break;
+        }
+        hasher.update(&buf[..n]);
+    }
     Ok(hex::encode(hasher.finalize()))
 }
 

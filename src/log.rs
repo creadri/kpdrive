@@ -89,17 +89,38 @@ pub fn mark(message: &str) {
 /// The threshold is read per line rather than cached, so changing it in the
 /// window takes effect in a running daemon; the read is a small file next to
 /// the append this function already does.
+/// Strips control characters and ANSI escape bytes so untrusted remote
+/// filenames cannot forge log lines or inject terminal escapes.
+fn sanitize(s: &str) -> String {
+    s.chars()
+        .map(|c| match c {
+            '\n' | '\r' | '\t' => ' ',
+            c if c.is_control() => '?',
+            c => c,
+        })
+        .collect()
+}
+
 pub fn write(level: &str, message: &str) {
+    use std::os::unix::fs::OpenOptionsExt;
     if !stores(level, crate::config::load().log_level) {
         return;
     }
     let secs = now();
     let mut line = String::new();
-    let _ = write!(line, "{} {level} {}", stamp(secs), tagged(message, true).replace('\n', " "));
+    let _ = write!(line, "{} {level} {}", stamp(secs), sanitize(&tagged(message, true)));
     line.push('\n');
-    let path = dir().join(format!("{}.log", day(secs)));
-    let appended = fs::create_dir_all(dir()).and_then(|_| {
-        fs::OpenOptions::new().create(true).append(true).open(&path).and_then(|mut f| f.write_all(line.as_bytes()))
+    let log_dir = dir();
+    let path = log_dir.join(format!("{}.log", day(secs)));
+    let appended = crate::config::ensure_private_dir(&log_dir).and_then(|_| {
+        fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .mode(0o600)
+            .custom_flags(libc::O_NOFOLLOW)
+            .open(&path)
+            .and_then(|mut f| f.write_all(line.as_bytes()))
+            .map_err(anyhow::Error::from)
     });
     if let Err(e) = appended {
         // Once, to stderr: a broken log directory should be visible but not fatal.
@@ -124,14 +145,35 @@ pub fn error(message: &str) {
     write("ERROR", message);
 }
 
+fn is_day_name(name: &str) -> bool {
+    let b = name.as_bytes();
+    b.len() == 10
+        && b[4] == b'-'
+        && b[7] == b'-'
+        && b[..4].iter().all(u8::is_ascii_digit)
+        && b[5..7].iter().all(u8::is_ascii_digit)
+        && b[8..10].iter().all(u8::is_ascii_digit)
+}
+
 /// Deletes day-files older than `retention_days`. Returns how many went.
 pub fn prune(retention_days: u64) -> Result<usize> {
-    let cutoff = day(now() - (retention_days.max(1) as i64) * 86_400);
-    let Ok(entries) = fs::read_dir(dir()) else { return Ok(0) };
+    prune_in(&dir(), retention_days)
+}
+
+fn prune_in(log_dir: &std::path::Path, retention_days: u64) -> Result<usize> {
+    let span = i64::try_from(retention_days.max(1)).unwrap_or(i64::MAX).saturating_mul(86_400);
+    let cutoff = day(now().saturating_sub(span));
+    let Ok(entries) = fs::read_dir(log_dir) else { return Ok(0) };
     let mut removed = 0;
     for entry in entries.flatten() {
+        if !entry.file_type().is_ok_and(|t| t.is_file()) {
+            continue;
+        }
         let name = entry.file_name();
         let Some(name) = name.to_str().and_then(|n| n.strip_suffix(".log")) else { continue };
+        if !is_day_name(name) {
+            continue;
+        }
         // Day names sort like dates, so a string compare is the date compare.
         if name < cutoff.as_str() {
             fs::remove_file(entry.path()).with_context(|| format!("remove {name}.log"))?;
@@ -174,7 +216,8 @@ pub fn session_in(dir: &std::path::Path, term: &str, limit: usize) -> Result<Vec
     let needle = term.to_lowercase();
     let mut lines: Vec<String> = Vec::new();
     for path in day_files(dir).iter().rev() {
-        let Ok(text) = fs::read_to_string(path) else { continue };
+        let Ok(bytes) = fs::read(path) else { continue };
+        let text = String::from_utf8_lossy(&bytes);
         for line in text.lines().rev() {
             if line.is_empty() {
                 continue;
@@ -209,7 +252,8 @@ pub fn search_in(dir: &std::path::Path, term: &str, limit: usize) -> Result<Vec<
     let mut lines: Vec<String> = Vec::new();
     // Newest day first, so a big archive stops as soon as the limit is met.
     for path in days.iter().rev() {
-        let Ok(text) = fs::read_to_string(path) else { continue };
+        let Ok(bytes) = fs::read(path) else { continue };
+        let text = String::from_utf8_lossy(&bytes);
         let mut matched: Vec<&str> = text
             .lines()
             .filter(|l| !l.is_empty() && (needle.is_empty() || l.to_lowercase().contains(&needle)))
@@ -287,6 +331,22 @@ mod tests {
         assert_eq!(read("FETCHED", 10).len(), 2, "case-insensitive");
         assert_eq!(read("", 2), vec!["C fetched three", "D pushed four"], "limit keeps the newest");
         assert!(read("nothing here", 10).is_empty());
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn prune_handles_overflow_and_ignores_non_day_files() {
+        let dir = std::env::temp_dir().join(format!("kpdrive-prune-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("2020-01-01.log"), "old\n").unwrap();
+        fs::write(dir.join("2020-01-02.log"), "older\n").unwrap();
+        fs::write(dir.join("notes.log"), "keep me\n").unwrap();
+
+        assert_eq!(prune_in(&dir, u64::MAX).unwrap(), 0);
+        assert!(dir.join("2020-01-01.log").exists());
+        assert_eq!(prune_in(&dir, 1).unwrap(), 2);
+        assert!(dir.join("notes.log").exists());
         fs::remove_dir_all(&dir).unwrap();
     }
 }

@@ -9,10 +9,10 @@ use anyhow::{Context, Result, anyhow, bail};
 use base64::Engine as _;
 use base64::prelude::BASE64_STANDARD as B64;
 use futures_util::{StreamExt, stream};
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use proton_crypto::crypto::{
     DataEncoding, Decryptor, DecryptorSync, Encryptor, EncryptorSync, KeyGenerator, KeyGeneratorSync, PGPMessage,
-    PGPProviderSync, SessionKey, SessionKeyAlgorithm, Signer, SignerSync, VerifiedData,
+    PGPProviderSync, SessionKey, SessionKeyAlgorithm, Signer, SignerSync, VerifiedData, Verifier, VerifierSync,
 };
 use proton_crypto::srp::{HashedPassword, SRPProvider};
 use proton_crypto_account::keys::AddressKeys;
@@ -20,13 +20,31 @@ use serde::Deserialize;
 use serde_json::json;
 use sha1::Sha1;
 use sha2::{Digest, Sha256};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io::{Read, Write};
+use zeroize::Zeroizing;
+
+use crate::api::{Api, percent_encode_segment as enc};
+
+/// Maximum parent-link recursion depth when resolving uncached folders.
+const MAX_TREE_DEPTH: usize = 256;
+
+/// Rejects remote filenames that could traverse directories or confuse OS paths.
+pub fn safe_node_name(name: &str) -> Result<String> {
+    if name.is_empty()
+        || name == "."
+        || name == ".."
+        || name.contains('/')
+        || name.contains('\\')
+        || name.contains('\0')
+    {
+        bail!("unsafe remote node name: {:?}", name);
+    }
+    Ok(name.to_owned())
+}
 
 /// Plaintext bytes per content block, as used by Proton's clients.
 const BLOCK_SIZE: usize = 4 * 1024 * 1024;
-
-use crate::api::Api;
 
 #[derive(Deserialize)]
 struct LinkDetails {
@@ -65,6 +83,8 @@ struct BootstrapShare {
     key: String,
     #[serde(rename = "Passphrase")]
     passphrase: String,
+    #[serde(rename = "PassphraseSignature", default)]
+    passphrase_signature: Option<String>,
     #[serde(rename = "AddressID")]
     address_id: String,
 }
@@ -104,12 +124,18 @@ struct Link {
     node_key: String,
     #[serde(rename = "NodePassphrase")]
     node_passphrase: String,
+    #[serde(rename = "NodePassphraseSignature", default)]
+    node_passphrase_signature: Option<String>,
+    #[serde(rename = "SignatureEmail", default)]
+    signature_email: Option<String>,
 }
 
 #[derive(Deserialize)]
 struct File {
     #[serde(rename = "ContentKeyPacket")]
     content_key_packet: String,
+    #[serde(rename = "ContentKeyPacketSignature", default)]
+    content_key_packet_signature: Option<String>,
     #[serde(rename = "ActiveRevision")]
     active_revision: Option<ActiveRevision>,
 }
@@ -273,6 +299,7 @@ impl<P: PGPProviderSync> Drive<P> {
             key: self.reimport(&node.key)?,
             file: node.file.as_ref().map(|f| File {
                 content_key_packet: f.content_key_packet.clone(),
+                content_key_packet_signature: f.content_key_packet_signature.clone(),
                 active_revision: f.active_revision.as_ref().map(|r| ActiveRevision { id: r.id.clone(), xattr: r.xattr.clone() }),
             }),
             hash_key: node.hash_key.clone(),
@@ -285,15 +312,22 @@ impl<P: PGPProviderSync> Drive<P> {
     fn remember(&self, node: &Node<P::PrivateKey>) {
         if node.is_folder {
             if let Ok(copy) = self.dup(node) {
-                self.folders.write().expect("folder cache").insert(node.id.clone(), copy);
+                self.folders.write().unwrap_or_else(|e| e.into_inner()).insert(node.id.clone(), copy);
             }
         }
     }
 
     /// A folder seen earlier by this client, if any.
     pub fn cached_folder(&self, id: &str) -> Option<Node<P::PrivateKey>> {
-        let cache = self.folders.read().expect("folder cache");
+        let cache = self.folders.read().unwrap_or_else(|e| e.into_inner());
         cache.get(id).and_then(|n| self.dup(n).ok())
+    }
+
+    fn own_public_keys(&self) -> Vec<P::PublicKey> {
+        self.address_keys
+            .iter()
+            .filter_map(|k| self.pgp.private_key_to_public_key(k).ok())
+            .collect()
     }
 
     /// The size and SHA-1 (lowercase hex) the uploader recorded for a file's
@@ -308,13 +342,28 @@ impl<P: PGPProviderSync> Drive<P> {
         parse_digest(plain.as_ref())
     }
 
-    fn decrypt_link(pgp: &P, volume_id: &str, parent: &P::PrivateKey, d: LinkDetails) -> Result<Node<P::PrivateKey>> {
+    fn decrypt_link(
+        pgp: &P,
+        volume_id: &str,
+        parent: &P::PrivateKey,
+        d: LinkDetails,
+        verify_own: Option<(&str, &[P::PublicKey])>,
+    ) -> Result<Node<P::PrivateKey>> {
         let (armored_passphrase, name_armored) = (d.link.node_passphrase.clone(), d.link.name.clone());
         let passphrase = pgp
             .new_decryptor()
             .with_decryption_key(parent)
             .decrypt(&d.link.node_passphrase, DataEncoding::Armor)
             .map_err(|e| anyhow!("decrypt node passphrase: {e}"))?;
+        if let (Some(sig), Some((own_email, own_pubs))) = (&d.link.node_passphrase_signature, verify_own)
+            && !own_pubs.is_empty()
+            && d.link.signature_email.as_deref().is_some_and(|e| e.eq_ignore_ascii_case(own_email))
+        {
+            pgp.new_verifier()
+                .with_verification_keys(own_pubs.iter())
+                .verify_detached(passphrase.as_bytes(), sig, DataEncoding::Armor)
+                .map_err(|e| anyhow!("verify node passphrase signature for {}: {e}", d.link.id))?;
+        }
         let key = pgp
             .private_key_import(&d.link.node_key, passphrase.as_bytes(), DataEncoding::Armor)
             .map_err(|e| anyhow!("unlock node key: {e}"))?;
@@ -323,10 +372,16 @@ impl<P: PGPProviderSync> Drive<P> {
             .with_decryption_key(parent)
             .decrypt(&d.link.name, DataEncoding::Armor)
             .map_err(|e| anyhow!("decrypt node name: {e}"))?;
+        let name_str = String::from_utf8(name.to_vec()).context("node name is not UTF-8")?;
+        let name_str = if d.link.parent_id.is_some() {
+            safe_node_name(&name_str)?
+        } else {
+            name_str
+        };
         Ok(Node {
             id: d.link.id,
             volume_id: volume_id.to_owned(),
-            name: String::from_utf8(name.to_vec()).context("node name is not UTF-8")?,
+            name: name_str,
             is_folder: d.link.kind == 1,
             modify_time: d.link.modify_time,
             revision: d.file.as_ref().and_then(|f| f.active_revision.as_ref()).map(|r| r.id.clone()),
@@ -353,16 +408,16 @@ impl<P: PGPProviderSync> Drive<P> {
         let mut ids = Vec::new();
         let mut anchor: Option<String> = None;
         loop {
-            let mut path = format!("drive/v2/volumes/{}/folders/{}/children", folder.volume_id, folder.id);
+            let mut path = format!("drive/v2/volumes/{}/folders/{}/children", enc(&folder.volume_id), enc(&folder.id));
             if let Some(a) = &anchor {
-                path.push_str(&format!("?AnchorID={a}"));
+                path.push_str(&format!("?AnchorID={}", enc(a)));
             }
             let page: Page = self.api.get(&path).await?;
             ids.extend(page.link_ids);
-            anchor = page.anchor_id;
-            if !page.more || anchor.is_none() {
+            if !page.more || page.anchor_id.is_none() || page.anchor_id == anchor {
                 break;
             }
+            anchor = page.anchor_id;
         }
 
         #[derive(Deserialize)]
@@ -372,25 +427,33 @@ impl<P: PGPProviderSync> Drive<P> {
         }
         // The detail chunks do not depend on each other; a big folder is
         // several of them, so fetch them side by side.
-        let path = format!("drive/v2/volumes/{}/links", folder.volume_id);
+        let path = format!("drive/v2/volumes/{}/links", enc(&folder.volume_id));
         let api = &self.api;
         let pages: Vec<Result<Links>> = stream::iter(ids.chunks(150))
             .map(|chunk| {
                 let path = path.clone();
-                async move { api.post(&path, &json!({ "LinkIDs": chunk })).await }
+                async move { api.post_repeatable(&path, &json!({ "LinkIDs": chunk })).await }
             })
             .buffered(4)
             .collect()
             .await;
+        let own_pubs = self.own_public_keys();
         let mut nodes = Vec::with_capacity(ids.len());
         for links in pages {
             for d in links?.links {
                 if d.link.state != 1 || d.link.trash_time.is_some() {
                     continue; // trashed, draft or deleted
                 }
-                let node = Self::decrypt_link(&self.pgp, &folder.volume_id, &folder.key, d)?;
-                self.remember(&node);
-                nodes.push(node);
+                let link_id = d.link.id.clone();
+                match Self::decrypt_link(&self.pgp, &folder.volume_id, &folder.key, d, Some((&self.email, &own_pubs))) {
+                    Ok(node) => {
+                        self.remember(&node);
+                        nodes.push(node);
+                    }
+                    Err(e) => {
+                        crate::log::warn(&format!("skipping undecryptable or invalid link {link_id}: {e:#}"));
+                    }
+                }
             }
         }
         nodes.sort_by(|a, b| a.name.cmp(&b.name));
@@ -437,7 +500,7 @@ impl<P: PGPProviderSync> Drive<P> {
             trashed: bool,
         }
         let Some(mut cursor) = cursor.map(str::to_owned) else {
-            let path = format!("drive/volumes/{}/events/latest", self.volume_id);
+            let path = format!("drive/volumes/{}/events/latest", enc(&self.volume_id));
             let cursor = self.api.get::<Latest>(&path).await?.event_id;
             return Ok(Events { cursor, refresh: true, changes: Vec::new() });
         };
@@ -445,7 +508,7 @@ impl<P: PGPProviderSync> Drive<P> {
         let mut latest: HashMap<String, Change> = HashMap::new();
         let mut refresh = false;
         loop {
-            let path = format!("drive/v2/volumes/{}/events/{cursor}", self.volume_id);
+            let path = format!("drive/v2/volumes/{}/events/{}", enc(&self.volume_id), enc(&cursor));
             let page: Page = self.api.get(&path).await?;
             if std::env::var_os("KPDRIVE_DEBUG").is_some() {
                 eprintln!("events page: {} events, more={}, refresh={}, next={}", page.events.len(), page.more, page.refresh, page.event_id);
@@ -457,8 +520,9 @@ impl<P: PGPProviderSync> Drive<P> {
                 }
             }
             refresh |= page.refresh;
+            let same = page.event_id == cursor;
             cursor = page.event_id;
-            if page.refresh || !page.more {
+            if page.refresh || !page.more || same {
                 break;
             }
         }
@@ -470,17 +534,33 @@ impl<P: PGPProviderSync> Drive<P> {
     /// deleted links come back as `None`. Parents are found in the folder
     /// cache, or fetched and cached on the way up.
     pub async fn nodes_by_ids(&self, ids: &[String]) -> Result<Vec<(String, Option<Node<P::PrivateKey>>)>> {
+        let mut visited = HashSet::new();
+        self.nodes_by_ids_inner(ids, &mut visited, 0).await
+    }
+
+    async fn nodes_by_ids_inner(
+        &self,
+        ids: &[String],
+        visited: &mut HashSet<String>,
+        depth: usize,
+    ) -> Result<Vec<(String, Option<Node<P::PrivateKey>>)>> {
+        anyhow::ensure!(depth <= MAX_TREE_DEPTH, "parent link depth limit exceeded");
         #[derive(Deserialize)]
         struct Links {
             #[serde(rename = "Links")]
             links: Vec<LinkDetails>,
         }
+        let own_pubs = self.own_public_keys();
         let mut out = Vec::with_capacity(ids.len());
         for chunk in ids.chunks(150) {
-            let path = format!("drive/v2/volumes/{}/links", self.volume_id);
-            let links: Links = self.api.post(&path, &json!({ "LinkIDs": chunk })).await?;
+            let path = format!("drive/v2/volumes/{}/links", enc(&self.volume_id));
+            let links: Links = self.api.post_repeatable(&path, &json!({ "LinkIDs": chunk })).await?;
             let mut found: HashMap<String, LinkDetails> = links.links.into_iter().map(|d| (d.link.id.clone(), d)).collect();
             for id in chunk {
+                if id == &self.root.id {
+                    out.push((id.clone(), Some(self.root()?)));
+                    continue;
+                }
                 let Some(d) = found.remove(id) else {
                     out.push((id.clone(), None));
                     continue;
@@ -490,13 +570,25 @@ impl<P: PGPProviderSync> Drive<P> {
                     continue;
                 }
                 let node = match &d.link.parent_id {
-                    None => Self::decrypt_link(&self.pgp, &self.volume_id, &self.root.key, d)?, // a share root
+                    None => {
+                        if d.link.id == self.root.id {
+                            self.root()?
+                        } else {
+                            out.push((id.clone(), None));
+                            continue;
+                        }
+                    }
                     Some(p) => {
-                        let Some(parent) = self.folder(p).await? else {
+                        if !visited.insert(d.link.id.clone()) {
+                            bail!("cyclic ParentLinkID detected at {}", d.link.id);
+                        }
+                        let parent_res = self.folder_inner(p, visited, depth + 1).await;
+                        visited.remove(&d.link.id);
+                        let Some(parent) = parent_res? else {
                             out.push((id.clone(), None));
                             continue;
                         };
-                        Self::decrypt_link(&self.pgp, &self.volume_id, &parent.key, d)?
+                        Self::decrypt_link(&self.pgp, &self.volume_id, &parent.key, d, Some((&self.email, &own_pubs)))?
                     }
                 };
                 self.remember(&node);
@@ -508,15 +600,17 @@ impl<P: PGPProviderSync> Drive<P> {
 
     /// A folder by id: the root, the cache, or a fetch that recurses upward
     /// through parents that are not cached yet.
-    async fn folder(&self, id: &str) -> Result<Option<Node<P::PrivateKey>>> {
+    async fn folder_inner(&self, id: &str, visited: &mut HashSet<String>, depth: usize) -> Result<Option<Node<P::PrivateKey>>> {
         if id == self.root.id {
             return self.root().map(Some);
         }
         if let Some(cached) = self.cached_folder(id) {
             return Ok(Some(cached));
         }
-        // Recursion in async needs a box; depth is the tree's depth.
-        let fetched = Box::pin(self.nodes_by_ids(std::slice::from_ref(&id.to_owned()))).await?;
+        if visited.contains(id) {
+            bail!("cyclic ParentLinkID detected at {id}");
+        }
+        let fetched = Box::pin(self.nodes_by_ids_inner(std::slice::from_ref(&id.to_owned()), visited, depth)).await?;
         Ok(fetched.into_iter().next().and_then(|(_, n)| n).filter(|n| n.is_folder))
     }
 
@@ -614,8 +708,9 @@ impl<P: PGPProviderSync> Drive<P> {
     }
 
     /// Fresh node key: (unlocked key, locked armored key, passphrase).
-    fn new_node_key(&self) -> Result<(P::PrivateKey, String, Vec<u8>)> {
-        let passphrase = B64.encode(proton_crypto::generate_secure_random_bytes::<32>()).into_bytes();
+    fn new_node_key(&self) -> Result<(P::PrivateKey, String, Zeroizing<Vec<u8>>)> {
+        let raw_rand = Zeroizing::new(proton_crypto::generate_secure_random_bytes::<32>());
+        let passphrase = Zeroizing::new(B64.encode(&*raw_rand).into_bytes());
         let key = self
             .pgp
             .new_key_generator()
@@ -632,16 +727,25 @@ impl<P: PGPProviderSync> Drive<P> {
         Ok((key, locked, passphrase))
     }
 
-    /// Decrypts a folder's HMAC key for child name hashes.
-    fn hash_key(&self, folder: &Node<P::PrivateKey>) -> Result<Vec<u8>> {
+    /// Decrypts a folder's HMAC key for child name hashes, verifying its inline
+    /// signature with the folder key.
+    fn hash_key(&self, folder: &Node<P::PrivateKey>) -> Result<Zeroizing<Vec<u8>>> {
         let armored = folder.hash_key.as_ref().ok_or_else(|| anyhow!("{} has no hash key", folder.name))?;
-        Ok(self
+        let folder_pub = self.pgp.private_key_to_public_key(&folder.key).map_err(|e| anyhow!("folder public key: {e}"))?;
+        let decrypted = self
             .pgp
             .new_decryptor()
             .with_decryption_key(&folder.key)
+            .with_verification_key(&folder_pub)
             .decrypt(armored, DataEncoding::Armor)
-            .map_err(|e| anyhow!("decrypt hash key: {e}"))?
-            .to_vec())
+            .map_err(|e| anyhow!("decrypt hash key: {e}"))?;
+        if let Err(e) = decrypted.verification_result() {
+            // Only fail on an actual bad/forged signature, not legacy unsigned folders.
+            if !matches!(e, proton_crypto::crypto::VerificationError::NotSigned(_)) {
+                bail!("invalid NodeHashKey signature on {}: {e}", folder.name);
+            }
+        }
+        Ok(Zeroizing::new(decrypted.to_vec()))
     }
 
     /// The fields every new node shares: encrypted name, name hash, locked key,
@@ -660,8 +764,12 @@ impl<P: PGPProviderSync> Drive<P> {
     }
 
     pub async fn create_folder(&self, parent: &Node<P::PrivateKey>, name: &str) -> Result<Node<P::PrivateKey>> {
-        let (key, mut body) = self.node_material(parent, name)?;
-        let hash_key_armored = self.encrypt_to(&key, &proton_crypto::generate_secure_random_bytes::<32>(), Some(&key), false)?;
+        let name = safe_node_name(name)?;
+        let (key, mut body) = self.node_material(parent, &name)?;
+        let passphrase_armored = body.get("NodePassphrase").and_then(|v| v.as_str()).unwrap_or_default().to_owned();
+        let name_armored = body.get("Name").and_then(|v| v.as_str()).unwrap_or_default().to_owned();
+        let raw_hash_key = Zeroizing::new(proton_crypto::generate_secure_random_bytes::<32>());
+        let hash_key_armored = self.encrypt_to(&key, &*raw_hash_key, Some(&key), false)?;
         body.insert("NodeHashKey".into(), hash_key_armored.clone().into());
         body.insert("SignatureEmail".into(), self.email.clone().into());
         #[derive(Deserialize)]
@@ -674,12 +782,12 @@ impl<P: PGPProviderSync> Drive<P> {
             #[serde(rename = "ID")]
             id: String,
         }
-        let path = format!("drive/v2/volumes/{}/folders", parent.volume_id);
+        let path = format!("drive/v2/volumes/{}/folders", enc(&parent.volume_id));
         let r: R = self.api.post(&path, &serde_json::Value::Object(body)).await?;
-        Ok(Node {
+        let node = Node {
             id: r.folder.id,
             volume_id: parent.volume_id.clone(),
-            name: name.to_owned(),
+            name,
             is_folder: true,
             modify_time: now(),
             revision: None,
@@ -687,10 +795,12 @@ impl<P: PGPProviderSync> Drive<P> {
             key,
             file: None,
             hash_key: Some(hash_key_armored),
-            passphrase: String::new(),
-            name_armored: String::new(),
+            passphrase: passphrase_armored,
+            name_armored,
             share_id: None,
-        })
+        };
+        self.remember(&node);
+        Ok(node)
     }
 
     /// Moves nodes to the trash (the user can restore them in the web app).
@@ -698,7 +808,7 @@ impl<P: PGPProviderSync> Drive<P> {
         if ids.is_empty() {
             return Ok(());
         }
-        let path = format!("drive/v2/volumes/{}/trash_multiple", self.volume_id);
+        let path = format!("drive/v2/volumes/{}/trash_multiple", enc(&self.volume_id));
         let _: serde_json::Value = self.api.post(&path, &json!({ "LinkIDs": ids })).await?;
         Ok(())
     }
@@ -738,14 +848,21 @@ impl<P: PGPProviderSync> Drive<P> {
             state: Option<i64>,
         }
         let hash_key = self.hash_key(root)?;
-        let path = format!("drive/volumes/{}/photos/duplicates", root.volume_id);
+        let path = format!("drive/volumes/{}/photos/duplicates", enc(&root.volume_id));
         let r: R = self.api.post(&path, &json!({ "NameHashes": [name_hash(&hash_key, name)] })).await?;
         let active: Vec<String> = r.hashes.into_iter().filter(|d| d.state == Some(1)).filter_map(|d| d.content_hash).collect();
         if active.is_empty() {
             return Ok(false);
         }
         let mut sha1 = Sha1::new();
-        std::io::copy(data, &mut sha1)?;
+        let mut buf = [0u8; 64 * 1024];
+        loop {
+            let n = data.read(&mut buf)?;
+            if n == 0 {
+                break;
+            }
+            sha1.update(&buf[..n]);
+        }
         let mine = name_hash(&hash_key, &hex::encode(sha1.finalize()));
         Ok(active.iter().any(|h| h.eq_ignore_ascii_case(&mine)))
     }
@@ -781,7 +898,7 @@ impl<P: PGPProviderSync> Drive<P> {
                     #[serde(rename = "ID")]
                     id: String,
                 }
-                let path = format!("drive/v2/volumes/{}/files/{}/revisions", node.volume_id, node.id);
+                let path = format!("drive/v2/volumes/{}/files/{}/revisions", enc(&node.volume_id), enc(&node.id));
                 let uid = self.api.uid();
                 let r: R = self.api.post(&path, &json!({ "CurrentRevisionID": current, "ClientUID": uid })).await?;
                 (node.id.clone(), r.revision.id, self.reimport(&node.key)?, session_key)
@@ -816,12 +933,40 @@ impl<P: PGPProviderSync> Drive<P> {
                     #[serde(rename = "RevisionID")]
                     revision_id: String,
                 }
-                let path = format!("drive/v2/volumes/{}/files", parent.volume_id);
+                let path = format!("drive/v2/volumes/{}/files", enc(&parent.volume_id));
                 let r: R = self.api.post(&path, &serde_json::Value::Object(body)).await?;
                 (r.file.id, r.file.revision_id, key, session_key)
             }
         };
 
+        let uploaded = self
+            .upload_draft_body(parent, &link_id, &revision_id, &node_key, &session_key, data, mtime, photo)
+            .await;
+        if uploaded.is_err() {
+            // Best-effort draft cleanup so failed uploads do not block retries.
+            let del_path = format!(
+                "drive/v2/volumes/{}/files/{}/revisions/{}",
+                enc(&parent.volume_id),
+                enc(&link_id),
+                enc(&revision_id)
+            );
+            let _ = self.api.delete::<serde_json::Value>(&del_path).await;
+        }
+        uploaded?;
+        Ok((link_id, revision_id))
+    }
+
+    async fn upload_draft_body(
+        &self,
+        parent: &Node<P::PrivateKey>,
+        link_id: &str,
+        revision_id: &str,
+        node_key: &P::PrivateKey,
+        session_key: &P::SessionKey,
+        data: &mut impl Read,
+        mtime: i64,
+        photo: Option<&PhotoMeta>,
+    ) -> Result<()> {
         // 2. Verification code: XORed into each block's ciphertext prefix so the
         //    server can check we hold the content key.
         #[derive(Deserialize)]
@@ -829,7 +974,12 @@ impl<P: PGPProviderSync> Drive<P> {
             #[serde(rename = "VerificationCode")]
             code: String,
         }
-        let path = format!("drive/v2/volumes/{}/links/{link_id}/revisions/{revision_id}/verification", parent.volume_id);
+        let path = format!(
+            "drive/v2/volumes/{}/links/{}/revisions/{}/verification",
+            enc(&parent.volume_id),
+            enc(link_id),
+            enc(revision_id)
+        );
         let code = B64.decode(self.api.get::<Verification>(&path).await?.code).context("verification code base64")?;
 
         // 3. Blocks, in batches: encrypt a batch sequentially (the manifest is
@@ -871,7 +1021,7 @@ impl<P: PGPProviderSync> Drive<P> {
                 let ciphertext = self
                     .pgp
                     .new_encryptor()
-                    .with_session_key_ref(&session_key)
+                    .with_session_key_ref(session_key)
                     .with_signing_key(&self.signing_key)
                     .encrypt_raw(plain, DataEncoding::Bytes)
                     .map_err(|e| anyhow!("encrypt thumbnail: {e}"))?;
@@ -900,14 +1050,14 @@ impl<P: PGPProviderSync> Drive<P> {
                 let ciphertext = self
                     .pgp
                     .new_encryptor()
-                    .with_session_key_ref(&session_key)
+                    .with_session_key_ref(session_key)
                     .encrypt_raw(plain, DataEncoding::Bytes)
                     .map_err(|e| anyhow!("encrypt block {index}: {e}"))?;
                 let digest = Sha256::digest(&ciphertext);
                 manifest.extend_from_slice(&digest);
                 let token: Vec<u8> = code.iter().enumerate().map(|(i, c)| c ^ ciphertext.get(i).copied().unwrap_or(0)).collect();
                 let plain_sig = self.sign_detached(&self.signing_key, plain)?;
-                let enc_sig = self.encrypt_to(&node_key, plain_sig.as_bytes(), None, false)?;
+                let enc_sig = self.encrypt_to(node_key, plain_sig.as_bytes(), None, false)?;
                 batch.push(Prepared {
                     index,
                     entry: json!({
@@ -921,7 +1071,7 @@ impl<P: PGPProviderSync> Drive<P> {
                 });
                 index += 1;
             }
-            if batch.is_empty() {
+            if batch.is_empty() && thumbnail.is_none() {
                 break;
             }
             let last_batch = batch.len() < BATCH;
@@ -992,7 +1142,7 @@ impl<P: PGPProviderSync> Drive<P> {
             "ManifestSignature": self.sign_detached(&self.signing_key, &manifest)?,
             "SignatureAddress": self.email,
             "ChecksumVerified": false,
-            "XAttr": self.encrypt_to(&node_key, xattr.to_string().as_bytes(), Some(&self.signing_key), false)?,
+            "XAttr": self.encrypt_to(node_key, xattr.to_string().as_bytes(), Some(&self.signing_key), false)?,
         });
         if let Some(p) = photo {
             // What the timeline sorts by, and what duplicates are found by.
@@ -1004,9 +1154,14 @@ impl<P: PGPProviderSync> Drive<P> {
                 "Exif": null,
             });
         }
-        let path = format!("drive/v2/volumes/{}/files/{link_id}/revisions/{revision_id}", parent.volume_id);
+        let path = format!(
+            "drive/v2/volumes/{}/files/{}/revisions/{}",
+            enc(&parent.volume_id),
+            enc(link_id),
+            enc(revision_id)
+        );
         let _: serde_json::Value = self.api.put(&path, &commit).await?;
-        Ok((link_id, revision_id))
+        Ok(())
     }
 
     /// Streams the active revision of `file` into `out`, block by block.
@@ -1020,6 +1175,14 @@ impl<P: PGPProviderSync> Drive<P> {
             .with_decryption_key(&file.key)
             .decrypt_session_key(&packet)
             .map_err(|e| anyhow!("decrypt content key: {e}"))?;
+        if let Some(sig) = &f.content_key_packet_signature {
+            let file_pub = self.pgp.private_key_to_public_key(&file.key).map_err(|e| anyhow!("file public key: {e}"))?;
+            self.pgp
+                .new_verifier()
+                .with_verification_key(&file_pub)
+                .verify_detached(session_key.export().as_ref(), sig, DataEncoding::Armor)
+                .map_err(|e| anyhow!("verify content key packet signature for {}: {e}", file.name))?;
+        }
 
         #[derive(Deserialize)]
         struct R {
@@ -1030,6 +1193,17 @@ impl<P: PGPProviderSync> Drive<P> {
         struct Rev {
             #[serde(rename = "Blocks", default)]
             blocks: Vec<Block>,
+            #[serde(rename = "Thumbnails", default)]
+            thumbnails: Vec<Thumb>,
+            #[serde(rename = "ManifestSignature", default)]
+            manifest_signature: Option<String>,
+            #[serde(rename = "SignatureAddress", alias = "SignatureEmail", default)]
+            signature_address: Option<String>,
+        }
+        #[derive(Deserialize)]
+        struct Thumb {
+            #[serde(rename = "Hash", default)]
+            hash: Option<String>,
         }
         #[derive(Deserialize)]
         struct Block {
@@ -1039,6 +1213,8 @@ impl<P: PGPProviderSync> Drive<P> {
             bare_url: String,
             #[serde(rename = "Token")]
             token: String,
+            #[serde(rename = "Hash", default)]
+            hash: Option<String>,
         }
         const PAGE: usize = 50;
         /// Blocks in flight at once; bounds memory at this many 4 MiB ciphertexts.
@@ -1046,12 +1222,27 @@ impl<P: PGPProviderSync> Drive<P> {
         let mut written = 0u64;
         let mut next_index = 1i64;
         let mut urls_renewed = false;
+        let mut manifest = Vec::new();
+        let mut manifest_meta: Option<(Option<String>, Option<String>, bool)> = None;
         loop {
             let path = format!(
                 "drive/v2/volumes/{}/files/{}/revisions/{}?FromBlockIndex={next_index}&PageSize={PAGE}&NoBlockUrls=0",
-                file.volume_id, file.id, revision.id
+                enc(&file.volume_id),
+                enc(&file.id),
+                enc(&revision.id)
             );
-            let mut blocks = self.api.get::<R>(&path).await?.revision.blocks;
+            let rev = self.api.get::<R>(&path).await?.revision;
+            if manifest_meta.is_none() {
+                let mut thumbs_ok = true;
+                for th in &rev.thumbnails {
+                    match th.hash.as_deref().and_then(|h| B64.decode(h).ok()) {
+                        Some(h) => manifest.extend_from_slice(&h),
+                        None => thumbs_ok = false,
+                    }
+                }
+                manifest_meta = Some((rev.manifest_signature, rev.signature_address, thumbs_ok));
+            }
+            let mut blocks = rev.blocks;
             blocks.sort_by_key(|b| b.index);
             let page_len = blocks.len();
             if let Some((b, want)) = blocks.iter().zip(next_index..).find(|(b, want)| b.index != *want) {
@@ -1063,11 +1254,11 @@ impl<P: PGPProviderSync> Drive<P> {
             // sequentially and no more than IN_FLIGHT blocks sit in memory.
             let api = &self.api;
             let mut fetched = stream::iter(blocks)
-                .map(|b| async move { (b.index, api.fetch_block(&b.bare_url, &b.token).await) })
+                .map(|b| async move { (b.index, b.hash, api.fetch_block(&b.bare_url, &b.token).await) })
                 .buffered(IN_FLIGHT);
 
             let mut renew = false;
-            while let Some((index, result)) = fetched.next().await {
+            while let Some((index, expected_hash, result)) = fetched.next().await {
                 let ciphertext = match result {
                     Ok(c) => c,
                     // Storage URLs expire. Refetching the block list renews every
@@ -1079,6 +1270,16 @@ impl<P: PGPProviderSync> Drive<P> {
                     }
                     Err(e) => return Err(e.context(format!("block {index}"))),
                 };
+                let digest = Sha256::digest(&ciphertext);
+                if let Some(expected_b64) = expected_hash {
+                    let expected = B64.decode(&expected_b64).context("block hash base64")?;
+                    anyhow::ensure!(
+                        digest.as_slice() == expected.as_slice(),
+                        "block {index} of {} failed SHA-256 integrity check",
+                        file.name
+                    );
+                }
+                manifest.extend_from_slice(&digest);
                 let plain = self
                     .pgp
                     .new_decryptor()
@@ -1088,6 +1289,7 @@ impl<P: PGPProviderSync> Drive<P> {
                 out.write_all(plain.as_bytes())?;
                 written += plain.as_bytes().len() as u64;
                 next_index += 1;
+                urls_renewed = false;
             }
             drop(fetched);
             if renew {
@@ -1095,6 +1297,16 @@ impl<P: PGPProviderSync> Drive<P> {
             }
             if page_len < PAGE {
                 break;
+            }
+        }
+        if let Some((Some(sig), sig_addr, true)) = manifest_meta {
+            let own_pubs = self.own_public_keys();
+            if !own_pubs.is_empty() && sig_addr.as_deref().is_some_and(|e| e.eq_ignore_ascii_case(&self.email)) {
+                self.pgp
+                    .new_verifier()
+                    .with_verification_keys(own_pubs.iter())
+                    .verify_detached(&manifest, &sig, DataEncoding::Armor)
+                    .map_err(|e| anyhow!("verify manifest signature for {}: {e}", file.name))?;
             }
         }
         Ok(written)
@@ -1125,9 +1337,9 @@ impl<P: PGPProviderSync> Drive<P> {
         let mut all: Vec<TimelinePhoto> = Vec::new();
         let mut anchor: Option<String> = None;
         loop {
-            let mut path = format!("drive/volumes/{}/photos", root.volume_id);
+            let mut path = format!("drive/volumes/{}/photos", enc(&root.volume_id));
             if let Some(a) = &anchor {
-                path.push_str(&format!("?PreviousPageLastLinkID={a}"));
+                path.push_str(&format!("?PreviousPageLastLinkID={}", enc(a)));
             }
             let page: Page = self.api.get(&path).await?;
             let count = page.photos.len();
@@ -1149,15 +1361,20 @@ impl<P: PGPProviderSync> Drive<P> {
             #[serde(rename = "Links")]
             links: Vec<LinkDetails>,
         }
+        let own_pubs = self.own_public_keys();
         let mut nodes = Vec::with_capacity(ids.len());
         for chunk in ids.chunks(150) {
-            let path = format!("drive/photos/volumes/{}/links", root.volume_id);
-            let links: Links = self.api.post(&path, &json!({ "LinkIDs": chunk })).await?;
+            let path = format!("drive/photos/volumes/{}/links", enc(&root.volume_id));
+            let links: Links = self.api.post_repeatable(&path, &json!({ "LinkIDs": chunk })).await?;
             for d in links.links {
                 if d.link.state != 1 || d.link.trash_time.is_some() {
                     continue;
                 }
-                nodes.push(Self::decrypt_link(&self.pgp, &root.volume_id, &root.key, d)?);
+                let link_id = d.link.id.clone();
+                match Self::decrypt_link(&self.pgp, &root.volume_id, &root.key, d, Some((&self.email, &own_pubs))) {
+                    Ok(node) => nodes.push(node),
+                    Err(e) => crate::log::warn(&format!("skipping undecryptable photo link {link_id}: {e:#}")),
+                }
             }
         }
         Ok(nodes)
@@ -1205,7 +1422,7 @@ impl<P: PGPProviderSync> Drive<P> {
                 #[serde(rename = "Passphrase")]
                 passphrase: String,
             }
-            let path = format!("drive/shares/{share_id}");
+            let path = format!("drive/shares/{}", enc(share_id));
             let share: Share = self.api.get(&path).await?;
             let session_key = self.message_session_key(&node.key, &share.passphrase)?;
             return Ok((share_id.clone(), session_key));
@@ -1248,7 +1465,7 @@ impl<P: PGPProviderSync> Drive<P> {
             #[serde(rename = "ID")]
             id: String,
         }
-        let path = format!("drive/volumes/{}/shares", node.volume_id);
+        let path = format!("drive/volumes/{}/shares", enc(&node.volume_id));
         let created: R = self
             .api
             .post(
@@ -1271,7 +1488,7 @@ impl<P: PGPProviderSync> Drive<P> {
     /// The public link already on `node`, if any, password fragment included.
     pub async fn public_link(&self, node: &Node<P::PrivateKey>) -> Result<Option<String>> {
         let Some(share_id) = &node.share_id else { return Ok(None) };
-        let path = format!("drive/shares/{share_id}/urls");
+        let path = format!("drive/shares/{}/urls", enc(share_id));
         let Some(url) = self.api.get::<ShareUrls>(&path).await?.urls.into_iter().next() else {
             return Ok(None);
         };
@@ -1313,10 +1530,10 @@ impl<P: PGPProviderSync> Drive<P> {
         let (share_id, session_key) = self.ensure_share(parent, node).await?;
 
         let generated = generated_password();
-        let full = match custom_password {
-            Some(custom) if !custom.is_empty() => format!("{generated}{custom}"),
-            _ => generated.clone(),
-        };
+        let full = Zeroizing::new(match custom_password {
+            Some(custom) if !custom.is_empty() => format!("{}{custom}", &*generated),
+            _ => (*generated).clone(),
+        });
 
         // Visitors prove they know the password by SRP, against a verifier built
         // on a modulus the server signs.
@@ -1340,7 +1557,7 @@ impl<P: PGPProviderSync> Drive<P> {
         let key_packet = self
             .pgp
             .new_encryptor()
-            .with_passphrase(&derived)
+            .with_passphrase(derived.as_str())
             .encrypt_session_key(&session_key)
             .map_err(|e| anyhow!("wrap share key under the link password: {e}"))?;
 
@@ -1369,7 +1586,12 @@ impl<P: PGPProviderSync> Drive<P> {
             "MaxAccesses": 0,
         });
         if let Some(days) = expires_days {
-            body["ExpirationTime"] = json!(now() + days * 86_400);
+            anyhow::ensure!(days >= 1, "--expires-days must be at least 1");
+            let secs = days
+                .checked_mul(86_400)
+                .and_then(|d| now().checked_add(d))
+                .ok_or_else(|| anyhow!("--expires-days value is too large"))?;
+            body["ExpirationTime"] = json!(secs);
         }
 
         #[derive(Deserialize)]
@@ -1377,18 +1599,18 @@ impl<P: PGPProviderSync> Drive<P> {
             #[serde(rename = "ShareURL")]
             url: ShareUrl,
         }
-        let path = format!("drive/shares/{share_id}/urls");
+        let path = format!("drive/shares/{}/urls", enc(&share_id));
         let created: R = self.api.post(&path, &body).await?;
-        Ok(format!("{}#{generated}", created.url.public_url))
+        Ok(format!("{}#{}", created.url.public_url, generated.as_str()))
     }
 
     /// Removes every public link on `node`. Returns how many were removed.
     pub async fn unshare(&self, node: &Node<P::PrivateKey>) -> Result<usize> {
         let Some(share_id) = node.share_id.clone() else { return Ok(0) };
-        let path = format!("drive/shares/{share_id}/urls");
+        let path = format!("drive/shares/{}/urls", enc(&share_id));
         let urls = self.api.get::<ShareUrls>(&path).await?.urls;
         for url in &urls {
-            let path = format!("drive/shares/{share_id}/urls/{}", url.id);
+            let path = format!("drive/shares/{}/urls/{}", enc(&share_id), enc(&url.id));
             let _: serde_json::Value = self.api.delete(&path).await?;
         }
         Ok(urls.len())
@@ -1456,24 +1678,38 @@ fn decrypt_share_root<P: PGPProviderSync>(
         .with_decryption_keys(address_keys.iter())
         .decrypt(&share.passphrase, DataEncoding::Armor)
         .map_err(|e| anyhow!("decrypt share passphrase: {e}"))?;
+    if let Some(sig) = &share.passphrase_signature {
+        let pubs: Vec<P::PublicKey> = address_keys
+            .iter()
+            .filter_map(|k| pgp.private_key_to_public_key(k).ok())
+            .collect();
+        if !pubs.is_empty() {
+            pgp.new_verifier()
+                .with_verification_keys(pubs.iter())
+                .verify_detached(passphrase.as_bytes(), sig, DataEncoding::Armor)
+                .map_err(|e| anyhow!("verify share passphrase signature: {e}"))?;
+        }
+    }
     let share_key = pgp
         .private_key_import(&share.key, passphrase.as_bytes(), DataEncoding::Armor)
         .map_err(|e| anyhow!("unlock share key: {e}"))?;
-    Drive::<P>::decrypt_link(pgp, volume_id, &share_key, link)
+    Drive::<P>::decrypt_link(pgp, volume_id, &share_key, link, None)
 }
 
 /// The key a visitor derives from the link password to unwrap the share's
 /// session key: bcrypt over the password and salt, keeping only the hash half.
-fn link_password_key(password: &str, salt: &[u8; 16]) -> Result<String> {
+fn link_password_key(password: &str, salt: &[u8; 16]) -> Result<Zeroizing<String>> {
     let hashed = proton_crypto::new_srp_provider()
         .mailbox_password(password.as_bytes(), salt)
         .map_err(|e| anyhow!("derive link key: {e}"))?;
-    Ok(std::str::from_utf8(hashed.password_hash()).context("derived key is not ascii")?.to_owned())
+    Ok(Zeroizing::new(
+        std::str::from_utf8(hashed.password_hash()).context("derived key is not ascii")?.to_owned(),
+    ))
 }
 
 /// Rejection sampling, so every character is equally likely: taking bytes mod 62
 /// would quietly favour the first few letters.
-fn generated_password() -> String {
+fn generated_password() -> Zeroizing<String> {
     let limit = 256 - 256 % LINK_PASSWORD_CHARSET.len();
     let mut out = String::with_capacity(LINK_PASSWORD_LEN);
     while out.len() < LINK_PASSWORD_LEN {
@@ -1486,7 +1722,7 @@ fn generated_password() -> String {
             }
         }
     }
-    out
+    Zeroizing::new(out)
 }
 
 /// Size and SHA-1 from a decrypted XAttr: `{"Common": {"Size": …,
@@ -1620,7 +1856,7 @@ mod tests {
     fn link_passwords() {
         let a = generated_password();
         assert_eq!(a.chars().count(), LINK_PASSWORD_LEN);
-        assert!(a.bytes().all(|b| LINK_PASSWORD_CHARSET.contains(&b)), "{a}");
+        assert!(a.bytes().all(|b| LINK_PASSWORD_CHARSET.contains(&b)), "{}", a.as_str());
         assert_ne!(a, generated_password(), "two draws must not match");
     }
 
@@ -1629,5 +1865,13 @@ mod tests {
         // HMAC-SHA256(key="key", "The quick brown fox jumps over the lazy dog") — RFC-style known answer.
         let h = name_hash(b"key", "The quick brown fox jumps over the lazy dog");
         assert_eq!(h, "f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8");
+    }
+
+    #[test]
+    fn unsafe_node_names_are_rejected() {
+        assert!(safe_node_name("hello.txt").is_ok());
+        for bad in ["", ".", "..", "a/b", "a\\b", "nul\0byte"] {
+            assert!(safe_node_name(bad).is_err(), "expected rejection for {bad:?}");
+        }
     }
 }

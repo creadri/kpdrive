@@ -251,13 +251,25 @@ pub mod qobject {
         #[cxx_name = "changeAutostart"]
         fn change_autostart(self: Pin<&mut Self>, on: bool);
 
+        /// Converts a local filesystem path into a properly percent-encoded `file://` URL.
+        #[qinvokable]
+        #[cxx_name = "pathToFileUrl"]
+        fn path_to_file_url(self: Pin<&mut Self>, path: &QString) -> QString;
+
+        /// Converts a `file://` URL back into a local filesystem path.
+        #[qinvokable]
+        #[cxx_name = "fileUrlToPath"]
+        fn file_url_to_path(self: Pin<&mut Self>, url: &QString) -> QString;
+
     }
 }
 
 use core::pin::Pin;
 use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::{QString, QStringList};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Sender, channel};
+use std::sync::Arc;
 
 /// How many log lines the window shows. The whole log is laid out at once so
 /// a selection can cross lines, so this is also what bounds what that costs.
@@ -318,6 +330,10 @@ pub struct BackendRust {
     backing_up: bool,
     autostart: bool,
     tasks: Option<Sender<Task>>,
+    last_log_term: String,
+    polling_daemon: Arc<AtomicBool>,
+    polling_networks: Arc<AtomicBool>,
+    polling_power: Arc<AtomicBool>,
 }
 
 impl Default for BackendRust {
@@ -367,6 +383,10 @@ impl Default for BackendRust {
             backing_up: false,
             autostart: false,
             tasks: None,
+            last_log_term: String::new(),
+            polling_daemon: Arc::new(AtomicBool::new(false)),
+            polling_networks: Arc::new(AtomicBool::new(false)),
+            polling_power: Arc::new(AtomicBool::new(false)),
         }
     }
 }
@@ -424,15 +444,18 @@ impl cxx_qt::Initialize for qobject::Backend {
                         }
                     }
                     Task::Logout(username) => {
+                        let asked = username.clone();
                         let account = kpdrive::account::Account { username };
                         match runtime.block_on(account.logout()) {
                             Ok(()) => {
                                 kpdrive::daemon::poke();
-                                let _ = qt.queue(|mut b| {
-                                    b.as_mut().set_logged_in(false);
-                                    b.as_mut().set_used_bytes(0.0);
-                                    b.as_mut().set_total_bytes(0.0);
+                                let _ = qt.queue(move |mut b| {
                                     b.as_mut().set_busy(false);
+                                    if b.current_account().to_string() == asked {
+                                        b.as_mut().set_logged_in(false);
+                                        b.as_mut().set_used_bytes(0.0);
+                                        b.as_mut().set_total_bytes(0.0);
+                                    }
                                     b.as_mut().set_status(QString::from(kpdrive::i18n::t("Signed out")));
                                 });
                             }
@@ -587,8 +610,16 @@ impl qobject::Backend {
             self.as_mut().set_status(QString::from(&kpdrive::i18n::fill(kpdrive::i18n::t("Cannot create the ignore file: {reason}"), &[("reason", &format!("{e:#}"))])));
             return;
         }
-        let url = format!("file://{}", root.join(kpdrive::sync::IGNORE_FILE).display());
+        let url = encode_file_url(&root.join(kpdrive::sync::IGNORE_FILE).display().to_string());
         self.as_mut().open_url_requested(QString::from(&url));
+    }
+
+    pub fn path_to_file_url(self: Pin<&mut Self>, path: &QString) -> QString {
+        QString::from(&encode_file_url(&path.to_string()))
+    }
+
+    pub fn file_url_to_path(self: Pin<&mut Self>, url: &QString) -> QString {
+        QString::from(&decode_file_url(&url.to_string()))
     }
 
     /// QML asks for its strings here, because the catalog lives in the library
@@ -603,8 +634,24 @@ impl qobject::Backend {
     }
 
     /// The daemon's own account of itself, in the words `kpdrive status` uses.
-    pub fn refresh_sync_status(mut self: Pin<&mut Self>) {
-        let report = kpdrive::daemon::ask();
+    /// Runs the socket probe on a worker thread so a stalled daemon never blocks Qt.
+    pub fn refresh_sync_status(self: Pin<&mut Self>) {
+        let flag = self.rust().polling_daemon.clone();
+        if flag.compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire).is_err() {
+            return;
+        }
+        let qt = self.qt_thread();
+        std::thread::spawn(move || {
+            let report = kpdrive::daemon::ask();
+            let paused_by_hand = kpdrive::config::load().sync_paused;
+            flag.store(false, Ordering::Release);
+            let _ = qt.queue(move |mut b| {
+                b.as_mut().apply_daemon_report(report, paused_by_hand);
+            });
+        });
+    }
+
+    fn apply_daemon_report(mut self: Pin<&mut Self>, report: kpdrive::daemon::Report, paused_by_hand: bool) {
         let name = self.current_account().to_string();
         let mine = report.account(&name).cloned().unwrap_or_default();
         self.as_mut().set_daemon_running(report.running);
@@ -616,6 +663,7 @@ impl qobject::Backend {
         let sentence = report.sentence(Some(&name).filter(|n| !n.is_empty()).map(String::as_str));
         self.as_mut().set_sync_status(QString::from(&sentence));
         self.as_mut().set_sync_paused(report.paused.is_some());
+        self.as_mut().set_paused_by_hand(paused_by_hand);
         let update = report.update.unwrap_or_default();
         self.as_mut().set_update_version(QString::from(&update.version));
         self.as_mut().set_update_page(QString::from(&update.page));
@@ -674,9 +722,10 @@ impl qobject::Backend {
 
     pub fn change_backup_days(mut self: Pin<&mut Self>, days: i32) {
         let days = days.clamp(1, 3650) as u64;
-        let mut config = kpdrive::config::load();
-        config.backup_retention_days = days;
-        if let Err(e) = kpdrive::config::save(&config) {
+        if let Err(e) = kpdrive::config::update(|config| {
+            config.backup_retention_days = days;
+            Ok(())
+        }) {
             self.as_mut().set_status(QString::from(&kpdrive::i18n::fill(kpdrive::i18n::t("Cannot save the setting: {reason}"), &[("reason", &format!("{e:#}"))])));
             return;
         }
@@ -722,9 +771,10 @@ impl qobject::Backend {
     }
 
     pub fn change_check_updates(mut self: Pin<&mut Self>, on: bool) {
-        let mut config = kpdrive::config::load();
-        config.check_updates = on;
-        if let Err(e) = kpdrive::config::save(&config) {
+        if let Err(e) = kpdrive::config::update(|config| {
+            config.check_updates = on;
+            Ok(())
+        }) {
             self.as_mut().set_status(QString::from(&kpdrive::i18n::fill(kpdrive::i18n::t("Cannot save the setting: {reason}"), &[("reason", &format!("{e:#}"))])));
             return;
         }
@@ -805,6 +855,7 @@ impl qobject::Backend {
 
     pub fn search_logs(mut self: Pin<&mut Self>, term: &QString) {
         let term = term.to_string();
+        self.as_mut().rust_mut().last_log_term = term.clone();
         self.as_mut().reload_logs(&term);
     }
 
@@ -877,12 +928,13 @@ impl qobject::Backend {
 
     pub fn change_network_pause(mut self: Pin<&mut Self>, network: &QString, on: bool) {
         let network = network.to_string();
-        let mut config = kpdrive::config::load();
-        config.pause_on_networks.retain(|n| n != &network);
-        if on {
-            config.pause_on_networks.push(network);
-        }
-        if let Err(e) = kpdrive::config::save(&config) {
+        if let Err(e) = kpdrive::config::update(|config| {
+            config.pause_on_networks.retain(|n| n != &network);
+            if on {
+                config.pause_on_networks.push(network.clone());
+            }
+            Ok(())
+        }) {
             self.as_mut().set_status(QString::from(&kpdrive::i18n::fill(kpdrive::i18n::t("Cannot save the setting: {reason}"), &[("reason", &format!("{e:#}"))])));
             return;
         }
@@ -893,30 +945,42 @@ impl qobject::Backend {
 
     /// Every connection NetworkManager knows, plus any chosen one it has
     /// since forgotten, so that one can still be unticked.
-    pub fn reload_networks(mut self: Pin<&mut Self>) {
-        let chosen = kpdrive::config::load().pause_on_networks;
-        let mut known = kpdrive::pause::known_connections();
-        known.extend(chosen.iter().filter(|c| !known.contains(c)).cloned().collect::<Vec<_>>());
-        let list = |names: &[String]| {
-            let mut l = QStringList::default();
-            for n in names {
-                l.append(QString::from(n));
-            }
-            l
-        };
-        self.as_mut().set_networks(list(&known));
-        self.as_mut().set_pause_networks(list(&chosen));
-        self.as_mut().set_active_networks(list(&kpdrive::pause::active_connections()));
+    pub fn reload_networks(self: Pin<&mut Self>) {
+        let flag = self.rust().polling_networks.clone();
+        if flag.compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire).is_err() {
+            return;
+        }
+        let qt = self.qt_thread();
+        std::thread::spawn(move || {
+            let chosen = kpdrive::config::load().pause_on_networks;
+            let mut known = kpdrive::pause::known_connections();
+            known.extend(chosen.iter().filter(|c| !known.contains(c)).cloned().collect::<Vec<_>>());
+            let active = kpdrive::pause::active_connections();
+            flag.store(false, Ordering::Release);
+            let _ = qt.queue(move |mut b| {
+                let list = |names: &[String]| {
+                    let mut l = QStringList::default();
+                    for n in names {
+                        l.append(QString::from(n));
+                    }
+                    l
+                };
+                b.as_mut().set_networks(list(&known));
+                b.as_mut().set_pause_networks(list(&chosen));
+                b.as_mut().set_active_networks(list(&active));
+            });
+        });
     }
 
     pub fn change_power_pause(mut self: Pin<&mut Self>, power: &QString, on: bool) {
         let Some(power) = kpdrive::config::Power::parse(&power.to_string()) else { return };
-        let mut config = kpdrive::config::load();
-        config.pause_on_power.retain(|p| *p != power);
-        if on {
-            config.pause_on_power.push(power);
-        }
-        if let Err(e) = kpdrive::config::save(&config) {
+        if let Err(e) = kpdrive::config::update(|config| {
+            config.pause_on_power.retain(|p| *p != power);
+            if on {
+                config.pause_on_power.push(power);
+            }
+            Ok(())
+        }) {
             self.as_mut().set_status(QString::from(&kpdrive::i18n::fill(kpdrive::i18n::t("Cannot save the setting: {reason}"), &[("reason", &format!("{e:#}"))])));
             return;
         }
@@ -924,13 +988,25 @@ impl qobject::Backend {
         self.as_mut().reload_power();
     }
 
-    pub fn reload_power(mut self: Pin<&mut Self>) {
-        let mut chosen = QStringList::default();
-        for p in kpdrive::config::load().pause_on_power {
-            chosen.append(QString::from(p.name()));
+    pub fn reload_power(self: Pin<&mut Self>) {
+        let flag = self.rust().polling_power.clone();
+        if flag.compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire).is_err() {
+            return;
         }
-        self.as_mut().set_pause_power(chosen);
-        self.as_mut().set_power_now(QString::from(kpdrive::pause::power().name()));
+        let qt = self.qt_thread();
+        std::thread::spawn(move || {
+            let chosen: Vec<String> = kpdrive::config::load().pause_on_power.into_iter().map(|p| p.name().to_owned()).collect();
+            let now = kpdrive::pause::power().name().to_owned();
+            flag.store(false, Ordering::Release);
+            let _ = qt.queue(move |mut b| {
+                let mut list = QStringList::default();
+                for p in &chosen {
+                    list.append(QString::from(p));
+                }
+                b.as_mut().set_pause_power(list);
+                b.as_mut().set_power_now(QString::from(&now));
+            });
+        });
     }
 
     pub fn change_photos_folder(mut self: Pin<&mut Self>, folder: &QString) {
@@ -968,10 +1044,10 @@ impl qobject::Backend {
     pub fn change_log_level(mut self: Pin<&mut Self>, level: &QString) {
         let level = level.to_string();
         let Some(parsed) = kpdrive::config::LogLevel::parse(&level) else { return };
-        // Load and amend: building a fresh Config would drop the other settings.
-        let mut config = kpdrive::config::load();
-        config.log_level = parsed;
-        if let Err(e) = kpdrive::config::save(&config) {
+        if let Err(e) = kpdrive::config::update(|config| {
+            config.log_level = parsed;
+            Ok(())
+        }) {
             self.as_mut().set_status(QString::from(&kpdrive::i18n::fill(kpdrive::i18n::t("Cannot save the setting: {reason}"), &[("reason", &format!("{e:#}"))])));
             return;
         }
@@ -986,10 +1062,10 @@ impl qobject::Backend {
 
     pub fn set_retention(mut self: Pin<&mut Self>, days: i32) {
         let days = days.clamp(1, 3650) as u64;
-        // Load and amend: building a fresh Config would drop the sync folder.
-        let mut config = kpdrive::config::load();
-        config.log_retention_days = days;
-        if let Err(e) = kpdrive::config::save(&config) {
+        if let Err(e) = kpdrive::config::update(|config| {
+            config.log_retention_days = days;
+            Ok(())
+        }) {
             self.as_mut().set_status(QString::from(&kpdrive::i18n::fill(kpdrive::i18n::t("Cannot save the setting: {reason}"), &[("reason", &format!("{e:#}"))])));
             return;
         }
@@ -999,7 +1075,54 @@ impl qobject::Backend {
             Err(e) => self.as_mut().set_status(QString::from(&kpdrive::i18n::fill(kpdrive::i18n::t("Cannot prune the log: {reason}"), &[("reason", &format!("{e:#}"))]))),
         }
         self.as_mut().set_retention_days(days as i32);
-        self.reload_logs("");
+        let term = self.rust().last_log_term.clone();
+        self.reload_logs(&term);
+    }
+}
+
+/// Encodes a local path as an RFC 8089 `file://` URL, percent-encoding `#`,
+/// `?`, `%`, spaces, and any non-unreserved bytes except `/`.
+fn encode_file_url(path: &str) -> String {
+    if path.is_empty() {
+        return String::new();
+    }
+    let mut out = String::from("file://");
+    for &b in path.as_bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'/' | b'-' | b'.' | b'_' | b'~') {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
+}
+
+/// Decodes a `file://` URL back to a local filesystem path.
+fn decode_file_url(url: &str) -> String {
+    let raw = url.strip_prefix("file://").unwrap_or(url);
+    let bytes = raw.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' && i + 2 < bytes.len() {
+            if let (Some(hi), Some(lo)) = (hex_val(bytes[i + 1]), hex_val(bytes[i + 2])) {
+                out.push((hi << 4) | lo);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(bytes[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+fn hex_val(b: u8) -> Option<u8> {
+    match b {
+        b'0'..=b'9' => Some(b - b'0'),
+        b'a'..=b'f' => Some(b - b'a' + 10),
+        b'A'..=b'F' => Some(b - b'A' + 10),
+        _ => None,
     }
 }
 
@@ -1042,7 +1165,9 @@ fn load_account(runtime: &tokio::runtime::Runtime, qt: &cxx_qt::CxxQtThread<qobj
                 if !still(&b) {
                     return;
                 }
-                b.as_mut().set_logged_in(false);
+                if signed_out {
+                    b.as_mut().set_logged_in(false);
+                }
                 b.as_mut().set_busy(false);
                 b.as_mut().set_status(QString::from(&message));
             });
@@ -1055,4 +1180,18 @@ fn report(qt: &cxx_qt::CxxQtThread<qobject::Backend>, message: String) {
         b.as_mut().set_busy(false);
         b.as_mut().set_status(QString::from(&message));
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn file_url_round_trips_special_characters() {
+        let path = "/home/user/My #1 Drive?100%/file name.txt";
+        let url = encode_file_url(path);
+        assert_eq!(url, "file:///home/user/My%20%231%20Drive%3F100%25/file%20name.txt");
+        assert_eq!(decode_file_url(&url), path);
+        assert_eq!(encode_file_url(""), "");
+    }
 }

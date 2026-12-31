@@ -84,9 +84,10 @@ Kirigami.ApplicationWindow {
     KirigamiDialogs.PromptDialog {
         id: removePrompt
 
-        title: backend.i18n("Remove {account}?").replace("{account}", backend.currentAccount)
-        subtitle: backend.i18n("kpdrive signs this account out and forgets what it synced. The files in {folder} stay where they are.")
-                  .replace("{folder}", backend.syncFolder.length > 0 ? backend.syncFolder : backend.i18n("its folder"))
+        title: root.plain(root.sub(backend.i18n("Remove {account}?"), "{account}", backend.currentAccount))
+        subtitle: root.plain(root.sub(
+                  backend.i18n("kpdrive signs this account out and forgets what it synced. The files in {folder} stay where they are."),
+                  "{folder}", backend.syncFolder.length > 0 ? backend.syncFolder : backend.i18n("its folder")))
         standardButtons: Controls.Dialog.NoButton
         customFooterActions: [
             Kirigami.Action {
@@ -133,8 +134,17 @@ Kirigami.ApplicationWindow {
         id: backend
 
         // Sign-in needs the browser in front more than anything else does.
-        onOpenUrlRequested: url => Qt.openUrlExternally(url)
+        onOpenUrlRequested: url => {
+            if (root.isSafeUrl(url))
+                Qt.openUrlExternally(url);
+        }
         onAutostartPromptRequested: autostartPrompt.open()
+        onStatusChanged: {
+            if (backend.status.length > 0 && !backend.busy)
+                statusTimer.restart();
+            else
+                statusTimer.stop();
+        }
     }
 
     // The daemon has no way to push, so ask it now and then.
@@ -147,29 +157,50 @@ Kirigami.ApplicationWindow {
     }
 
     // Clears itself rather than carrying a close button: the button would
-    // assign visible and break the binding on the message.
+    // assign visible and break the binding on the message. Stays up while
+    // busy (e.g. showing the browser login confirmation code).
     Timer {
-        running: backend.status.length > 0
+        id: statusTimer
+        running: backend.status.length > 0 && !backend.busy
         interval: 8000
         onTriggered: backend.status = ""
+    }
+
+    // Substitutes a single placeholder without interpreting JS `$` patterns.
+    function sub(template, token, value) {
+        return template.replace(token, function() { return String(value); });
+    }
+
+    // Prevents Qt.AutoText controls (InlineMessage, PromptDialog, CheckDelegate,
+    // PlaceholderMessage) from interpreting attacker-controlled markup.
+    function plain(s) {
+        const text = String(s);
+        if (!Qt.mightBeRichText(text))
+            return text;
+        return "<span>" + text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") + "</span>";
+    }
+
+    function isSafeUrl(url) {
+        const u = String(url);
+        return u.startsWith("https://") || u.startsWith("file://");
     }
 
     // Qt asks the compositor for an activation token before handing the URL
     // over, which is what lets the browser raise itself on Wayland. Launching
     // xdg-open directly cannot, so the tab opens behind this window.
     function open(url, what) {
-        if (Qt.openUrlExternally(url))
-            backend.status = backend.i18n("Opened {what}").replace("{what}", what);
+        if (root.isSafeUrl(url) && Qt.openUrlExternally(url))
+            backend.status = root.sub(backend.i18n("Opened {what}"), "{what}", what);
         else
-            backend.status = backend.i18n("Could not open {what} ({url})").replace("{what}", what).replace("{url}", url);
+            backend.status = root.sub(root.sub(backend.i18n("Could not open {what} ({url})"), "{what}", what), "{url}", url);
     }
 
     // Folder dialogs speak URLs; the backend wants plain paths.
     function folderUrl(path) {
-        return path.length > 0 ? "file://" + encodeURI(path) : "";
+        return backend.pathToFileUrl(path);
     }
     function urlPath(url) {
-        return decodeURIComponent(url.toString().replace(/^file:\/\//, ""));
+        return backend.fileUrlToPath(url.toString());
     }
 
     // The log is shown as one text block so a selection can run across lines,
@@ -200,7 +231,7 @@ Kirigami.ApplicationWindow {
             return;
         }
         occupiedPrompt.folder = path;
-        occupiedPrompt.subtitle = question;
+        occupiedPrompt.subtitle = root.plain(question);
         occupiedPrompt.open();
     }
 
@@ -320,7 +351,7 @@ Kirigami.ApplicationWindow {
                     Layout.fillWidth: true
                     Layout.margins: Kirigami.Units.smallSpacing
                     visible: backend.status.length > 0
-                    text: backend.status
+                    text: root.plain(backend.status)
                     type: Kirigami.MessageType.Information
                 }
 
@@ -328,12 +359,16 @@ Kirigami.ApplicationWindow {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     currentIndex: sidebar.currentIndex
-                    // Networks, power and autostart can change outside the window;
-                    // all three are read when shown.
-                    onCurrentIndexChanged: if (currentIndex === 1) {
-                        backend.reloadNetworks()
-                        backend.reloadPower()
-                        backend.reloadAutostart()
+                    // Networks, power, autostart, and logs can change outside
+                    // the window; reload when the tab is shown.
+                    onCurrentIndexChanged: {
+                        if (currentIndex === 1) {
+                            backend.reloadNetworks();
+                            backend.reloadPower();
+                            backend.reloadAutostart();
+                        } else if (currentIndex === 2) {
+                            backend.searchLogs(search.text);
+                        }
                     }
 
                     // ---- Account & activity ---------------------------------
@@ -364,6 +399,7 @@ Kirigami.ApplicationWindow {
 
                                     Kirigami.Heading {
                                         level: 2
+                                        textFormat: Text.PlainText
                                         text: backend.loggedIn || backend.currentAccount.length > 0 ? backend.username : backend.i18n("Not signed in")
                                         elide: Text.ElideRight
                                         Layout.fillWidth: true
@@ -420,9 +456,10 @@ Kirigami.ApplicationWindow {
                                     }
 
                                     Controls.Label {
-                                        text: backend.i18n("{used} of {total} used")
-                                              .replace("{used}", root.formatSize(backend.usedBytes))
-                                              .replace("{total}", root.formatSize(backend.totalBytes))
+                                        textFormat: Text.PlainText
+                                        text: root.sub(root.sub(backend.i18n("{used} of {total} used"),
+                                              "{used}", root.formatSize(backend.usedBytes)),
+                                              "{total}", root.formatSize(backend.totalBytes))
                                         opacity: 0.7
                                     }
                                 }
@@ -459,12 +496,12 @@ Kirigami.ApplicationWindow {
                                     Controls.Button {
                                         text: backend.i18n("Drive on the web")
                                         icon.name: "internet-services"
-                                        onClicked: root.open("https://drive.proton.me/", "Proton Drive in your browser")
+                                        onClicked: root.open("https://drive.proton.me/", backend.i18n("Proton Drive in your browser"))
                                     }
                                     Controls.Button {
                                         text: backend.i18n("Proton account")
                                         icon.name: "system-users"
-                                        onClicked: root.open("https://account.proton.me/", "your Proton account in your browser")
+                                        onClicked: root.open("https://account.proton.me/", backend.i18n("your Proton account in your browser"))
                                     }
                                 }
 
@@ -493,6 +530,7 @@ Kirigami.ApplicationWindow {
 
                                     Controls.Label {
                                         Layout.maximumWidth: Kirigami.Units.gridUnit * 22
+                                        textFormat: Text.PlainText
                                         text: backend.syncStatus
                                         wrapMode: Text.WordWrap
                                     }
@@ -516,7 +554,7 @@ Kirigami.ApplicationWindow {
                                         text: backend.i18n("Open folder")
                                         icon.name: "folder-open"
                                         enabled: backend.syncFolder.length > 0
-                                        onClicked: root.open(root.folderUrl(backend.syncFolder), "the sync folder")
+                                        onClicked: root.open(root.folderUrl(backend.syncFolder), backend.i18n("the sync folder"))
                                     }
                                 }
                             }
@@ -535,6 +573,7 @@ Kirigami.ApplicationWindow {
                             Controls.Label {
                                 Kirigami.FormData.label: backend.i18n("Account:")
                                 visible: backend.accounts.length > 1
+                                textFormat: Text.PlainText
                                 text: backend.currentAccount
                                 font.bold: true
                             }
@@ -549,6 +588,7 @@ Kirigami.ApplicationWindow {
 
                                 Controls.Label {
                                     Layout.maximumWidth: Kirigami.Units.gridUnit * 16
+                                    textFormat: Text.PlainText
                                     text: backend.syncFolder.length > 0 ? backend.syncFolder : backend.i18n("nowhere yet")
                                     elide: Text.ElideMiddle
                                     font.family: "monospace"
@@ -581,7 +621,11 @@ Kirigami.ApplicationWindow {
                                 Controls.CheckBox {
                                     text: backend.i18n("Also download Proton Photos")
                                     checked: backend.syncPhotos
-                                    onToggled: backend.changeSyncPhotos(checked)
+                                    onToggled: {
+                                        const want = checked;
+                                        checked = Qt.binding(function() { return backend.syncPhotos; });
+                                        backend.changeSyncPhotos(want);
+                                    }
                                 }
                                 Controls.Label {
                                     Layout.maximumWidth: Kirigami.Units.gridUnit * 22
@@ -597,6 +641,7 @@ Kirigami.ApplicationWindow {
 
                                 Controls.Label {
                                     Layout.maximumWidth: Kirigami.Units.gridUnit * 16
+                                    textFormat: Text.PlainText
                                     text: backend.photosFolder.length > 0 ? backend.photosFolder : backend.i18n("your Pictures folder")
                                     elide: Text.ElideMiddle
                                     font.family: "monospace"
@@ -640,6 +685,7 @@ Kirigami.ApplicationWindow {
 
                                 Controls.Label {
                                     Layout.maximumWidth: Kirigami.Units.gridUnit * 16
+                                    textFormat: Text.PlainText
                                     text: backend.ingestFolder
                                     elide: Text.ElideMiddle
                                     font.family: "monospace"
@@ -656,7 +702,11 @@ Kirigami.ApplicationWindow {
                                 visible: backend.ingestFolder.length > 0
                                 text: backend.i18n("Delete instead of moving to the trash")
                                 checked: backend.ingestPermRm
-                                onToggled: backend.changeIngestPermRm(checked)
+                                onToggled: {
+                                    const want = checked;
+                                    checked = Qt.binding(function() { return backend.ingestPermRm; });
+                                    backend.changeIngestPermRm(want);
+                                }
                             }
 
                             Kirigami.Separator {
@@ -684,11 +734,15 @@ Kirigami.ApplicationWindow {
                                         delegate: Controls.CheckDelegate {
                                             required property string modelData
                                             width: ListView.view.width
-                                            text: backend.activeNetworks.indexOf(modelData) >= 0
-                                                  ? backend.i18n("{network} (connected)").replace("{network}", modelData)
-                                                  : modelData
+                                            text: root.plain(backend.activeNetworks.indexOf(modelData) >= 0
+                                                  ? root.sub(backend.i18n("{network} (connected)"), "{network}", modelData)
+                                                  : modelData)
                                             checked: backend.pauseNetworks.indexOf(modelData) >= 0
-                                            onToggled: backend.changeNetworkPause(modelData, checked)
+                                            onToggled: {
+                                                const want = checked;
+                                                checked = Qt.binding(function() { return backend.pauseNetworks.indexOf(modelData) >= 0; });
+                                                backend.changeNetworkPause(modelData, want);
+                                            }
                                         }
                                     }
                                 }
@@ -726,11 +780,15 @@ Kirigami.ApplicationWindow {
                                         readonly property bool covered: modelData.name === "low_battery"
                                                                         && backend.pausePower.indexOf("battery") >= 0
                                         text: backend.powerNow === modelData.name
-                                              ? backend.i18n("{power} (now)").replace("{power}", modelData.text)
+                                              ? root.sub(backend.i18n("{power} (now)"), "{power}", modelData.text)
                                               : modelData.text
                                         enabled: !covered
                                         checked: covered || backend.pausePower.indexOf(modelData.name) >= 0
-                                        onToggled: backend.changePowerPause(modelData.name, checked)
+                                        onToggled: {
+                                            const want = checked;
+                                            checked = Qt.binding(function() { return covered || backend.pausePower.indexOf(modelData.name) >= 0; });
+                                            backend.changePowerPause(modelData.name, want);
+                                        }
                                     }
                                 }
 
@@ -780,6 +838,7 @@ Kirigami.ApplicationWindow {
 
                                 Controls.Label {
                                     Layout.maximumWidth: Kirigami.Units.gridUnit * 16
+                                    textFormat: Text.PlainText
                                     text: backend.backupFolder
                                     elide: Text.ElideMiddle
                                     font.family: "monospace"
@@ -811,6 +870,7 @@ Kirigami.ApplicationWindow {
 
                                 Controls.Label {
                                     Layout.maximumWidth: Kirigami.Units.gridUnit * 16
+                                    textFormat: Text.PlainText
                                     text: backend.backupStatus
                                     elide: Text.ElideRight
                                     color: backend.backupFailed ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
@@ -840,7 +900,11 @@ Kirigami.ApplicationWindow {
                                 Controls.CheckBox {
                                     text: backend.i18n("Start the sync daemon automatically when you log in")
                                     checked: backend.autostart
-                                    onToggled: backend.changeAutostart(checked)
+                                    onToggled: {
+                                        const want = checked;
+                                        checked = Qt.binding(function() { return backend.autostart; });
+                                        backend.changeAutostart(want);
+                                    }
                                 }
                                 Controls.Label {
                                     Layout.maximumWidth: Kirigami.Units.gridUnit * 22
@@ -906,7 +970,8 @@ Kirigami.ApplicationWindow {
                                 }
 
                                 Controls.Label {
-                                    text: backend.i18np("{n} line", "{n} lines", backend.logLines.length).replace("{n}", backend.logLines.length)
+                                    textFormat: Text.PlainText
+                                    text: root.sub(backend.i18np("{n} line", "{n} lines", backend.logLines.length), "{n}", backend.logLines.length)
                                     opacity: 0.7
                                 }
                             }
@@ -981,7 +1046,7 @@ Kirigami.ApplicationWindow {
                                     icon.name: search.text.length > 0 ? "edit-none" : "view-history"
                                     text: search.text.length > 0 ? backend.i18n("No lines match") : backend.i18n("Nothing logged yet")
                                     explanation: search.text.length > 0
-                                                 ? backend.i18n("No line since the sync daemon started contains “{term}”.").replace("{term}", search.text)
+                                                 ? root.plain(root.sub(backend.i18n("No line since the sync daemon started contains “{term}”."), "{term}", search.text))
                                                  : backend.i18n("This shows what has happened since the sync daemon started.")
                                 }
                             }
@@ -1038,7 +1103,8 @@ Kirigami.ApplicationWindow {
                                         Layout.alignment: Qt.AlignVCenter
                                     }
                                     Controls.Label {
-                                        text: backend.i18n("kpdrive {version} is available").replace("{version}", backend.updateVersion)
+                                        textFormat: Text.PlainText
+                                        text: root.sub(backend.i18n("kpdrive {version} is available"), "{version}", backend.updateVersion)
                                     }
                                     Controls.Button {
                                         visible: backend.updateInstallable
@@ -1052,14 +1118,23 @@ Kirigami.ApplicationWindow {
                                         visible: !backend.updateInstallable
                                         text: backend.i18n("Download page")
                                         icon.name: "internet-services"
-                                        onClicked: root.open(backend.updatePage, "the release page")
+                                        onClicked: {
+                                            if (backend.updatePage.startsWith("https://github.com/creadri/kpdrive/"))
+                                                root.open(backend.updatePage, backend.i18n("the release page"));
+                                            else
+                                                backend.status = root.sub(root.sub(backend.i18n("Could not open {what} ({url})"), "{what}", backend.i18n("the release page")), "{url}", backend.updatePage);
+                                        }
                                     }
                                 }
 
                                 Controls.CheckBox {
                                     text: backend.i18n("Check for updates once a day")
                                     checked: backend.checkUpdates
-                                    onToggled: backend.changeCheckUpdates(checked)
+                                    onToggled: {
+                                        const want = checked;
+                                        checked = Qt.binding(function() { return backend.checkUpdates; });
+                                        backend.changeCheckUpdates(want);
+                                    }
                                 }
 
                                 RowLayout {
@@ -1069,7 +1144,7 @@ Kirigami.ApplicationWindow {
                                     Controls.Button {
                                         text: backend.i18n("Read the licence")
                                         icon.name: "license"
-                                        onClicked: root.open("https://www.gnu.org/licenses/gpl-3.0.html", "the licence")
+                                        onClicked: root.open("https://www.gnu.org/licenses/gpl-3.0.html", backend.i18n("the licence"))
                                     }
                                 }
 
@@ -1079,12 +1154,12 @@ Kirigami.ApplicationWindow {
                                     Controls.Button {
                                         text: backend.i18n("Source code")
                                         icon.name: "internet-services"
-                                        onClicked: root.open("https://github.com/creadri/kpdrive", "the project page")
+                                        onClicked: root.open("https://github.com/creadri/kpdrive", backend.i18n("the project page"))
                                     }
                                     Controls.Button {
                                         text: backend.i18n("Report a bug")
                                         icon.name: "tools-report-bug"
-                                        onClicked: root.open("https://github.com/creadri/kpdrive/issues", "the issue tracker")
+                                        onClicked: root.open("https://github.com/creadri/kpdrive/issues", backend.i18n("the issue tracker"))
                                     }
                                 }
                             }

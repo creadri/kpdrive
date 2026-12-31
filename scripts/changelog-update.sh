@@ -8,7 +8,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 version="${1:?usage: $0 <version>}"
-if grep -q "^## $version " CHANGELOG.md; then
+if PREFIX="## $version " awk 'index($0, ENVIRON["PREFIX"]) == 1 { found = 1 } END { exit !found }' CHANGELOG.md; then
     echo "CHANGELOG.md already has $version" >&2
     exit 1
 fi
@@ -18,5 +18,5 @@ subjects=$(git log --no-merges --format='- %s' "${last:+$last..}HEAD" | grep -v 
 section="## $version - $(date +%F)"$'\n\n'"${subjects:-- No changes besides the version.}"$'\n'
 
 # The new section goes under the title, above the previous release.
-awk -v section="$section" 'NR == 2 { print ""; printf "%s", section } { print }' CHANGELOG.md > CHANGELOG.md.new
+SECTION="$section" awk 'NR == 2 { print ""; printf "%s", ENVIRON["SECTION"] } { print }' CHANGELOG.md > CHANGELOG.md.new
 mv CHANGELOG.md.new CHANGELOG.md

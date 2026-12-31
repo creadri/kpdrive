@@ -4,6 +4,8 @@ use crate::state::AppState;
 use adw::prelude::*;
 use gtk::glib;
 use kpdrive::i18n::{fill, t, tn};
+use std::cell::RefCell;
+use std::rc::Rc;
 
 #[derive(Clone)]
 pub struct LogsPage {
@@ -15,6 +17,7 @@ pub struct LogsPage {
     empty_status: adw::StatusPage,
     error_tag: gtk::TextTag,
     warn_tag: gtk::TextTag,
+    last_rendered: Rc<RefCell<Option<(String, Vec<String>)>>>,
 }
 
 impl LogsPage {
@@ -111,10 +114,17 @@ impl LogsPage {
             empty_status,
             error_tag,
             warn_tag,
+            last_rendered: Rc::new(RefCell::new(None)),
         }
     }
 
     pub fn update(&self, state: &AppState) {
+        let snapshot = (state.log_search.clone(), state.log_lines.clone());
+        if self.last_rendered.borrow().as_ref() == Some(&snapshot) {
+            return;
+        }
+        *self.last_rendered.borrow_mut() = Some(snapshot);
+
         let count = state.log_lines.len();
         let count_text = fill(
             tn("{n} line", "{n} lines", count as u64),

@@ -10,11 +10,11 @@ override_dh_auto_configure:
 	      -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release
 
 override_dh_auto_build:
-	cargo build --release --workspace
+	cargo build --release --locked --workspace
 	cmake --build obj-dolphin --parallel
 
 override_dh_auto_test:
-	cargo test --release --workspace
+	cargo test --release --locked --workspace
 
 override_dh_auto_install:
 	install -Dpm0755 target/release/kpdrive debian/tmp/usr/bin/kpdrive

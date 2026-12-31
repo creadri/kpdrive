@@ -18,10 +18,18 @@ use crate::drive::Drive;
 
 /// One Proton account, by the username it signed in with. Cheap: everything
 /// else is read from the config or the keyring when asked for.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug)]
 pub struct Account {
     pub username: String,
 }
+
+impl PartialEq for Account {
+    fn eq(&self, other: &Self) -> bool {
+        self.username.eq_ignore_ascii_case(&other.username)
+    }
+}
+
+impl Eq for Account {}
 
 /// Every known account, in the order they were added.
 pub fn all() -> Vec<Account> {
@@ -95,12 +103,16 @@ impl Account {
             .unwrap_or_else(|| AccountConfig { username: self.username.clone(), ..Default::default() })
     }
 
-    /// Loads the config, changes this account's entry, and saves it.
+    /// Loads the config, changes this account's entry, and saves it atomically
+    /// under an advisory lock.
     pub fn update(&self, change: impl FnOnce(&mut AccountConfig)) -> Result<()> {
-        let mut config = config::load();
-        let entry = config.account_mut(&self.username).with_context(|| format!("{} is no longer an account here", self.username))?;
-        change(entry);
-        config::save(&config)
+        config::update(|config| {
+            let entry = config
+                .account_mut(&self.username)
+                .with_context(|| format!("{} is no longer an account here", self.username))?;
+            change(entry);
+            Ok(())
+        })
     }
 
     pub fn sync_folder(&self) -> Option<PathBuf> {
@@ -136,14 +148,12 @@ impl Account {
     /// Refuses `folder` if it overlaps a folder of another account, or the
     /// backup folder: synced, the backups would be uploaded and backed up.
     pub fn check_folder(&self, folder: &Path) -> Result<()> {
-        let canon = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_owned());
-        let mine = canon(folder);
-        if let Some(backup) = crate::backup::folder().filter(|backup| overlaps(&mine, &canon(backup))) {
+        if let Some(backup) = crate::backup::folder().filter(|backup| config::overlaps(folder, backup)) {
             bail!("{} overlaps the backup folder {}; pick a folder of its own", folder.display(), backup.display());
         }
         for other in all().into_iter().filter(|a| a != self) {
             for theirs in other.folders() {
-                if overlaps(&mine, &canon(&theirs)) {
+                if config::overlaps(folder, &theirs) {
                     bail!("{} overlaps {}, which belongs to {}; pick a folder of its own", folder.display(), theirs.display(), other.username);
                 }
             }
@@ -171,12 +181,20 @@ impl Account {
         Ok(())
     }
 
+    fn api_for(&self, session: Session) -> Api {
+        let account = self.clone();
+        Api::new(Some(session)).with_persist(move |rotated| {
+            let account = account.clone();
+            async move { account.save_session(&rotated).await }
+        })
+    }
+
     pub async fn open_drive(&self) -> Result<(Drive<impl PGPProviderSync>, Session)> {
         let session = self
             .session()
             .await?
             .with_context(|| format!("{} is not logged in, run `kpdrive login`", self.username))?;
-        let drive = Drive::open(Api::new(Some(session.clone())), proton_crypto::new_pgp_provider()).await?;
+        let drive = Drive::open(self.api_for(session.clone()), proton_crypto::new_pgp_provider()).await?;
         Ok((drive, session))
     }
 
@@ -190,7 +208,7 @@ impl Account {
 
     pub async fn info(&self) -> Result<Info> {
         let session = self.session().await?.with_context(|| format!("{} is not logged in", self.username))?;
-        let api = Api::new(Some(session.clone()));
+        let api = self.api_for(session.clone());
         let user = api.user().await?;
         api.key_secret()?; // the stored session must still carry the key secret
         let info = Info { username: user.name, used_bytes: user.used_space, total_bytes: user.max_space };
@@ -208,7 +226,20 @@ impl Account {
                 crate::log::warn(&format!("server-side logout failed ({e}); forgetting the session anyway"));
             }
         }
-        keyring().await?.delete(&self.attrs()).await?;
+        let ring = keyring().await?;
+        ring.delete(&self.attrs()).await?;
+        // Clean up any orphaned legacy single-account entry for this username.
+        for item in ring.search_items(&HashMap::from([("application", "kpdrive")])).await? {
+            if item.attributes().await?.contains_key("account") {
+                continue;
+            }
+            if let Ok(secret) = item.secret().await
+                && let Ok(s) = serde_json::from_slice::<Session>(&secret)
+                && s.username.eq_ignore_ascii_case(&self.username)
+            {
+                let _ = item.delete().await;
+            }
+        }
         crate::log::write("INFO", &format!("logged out of {}", self.username));
         Ok(())
     }
@@ -217,9 +248,10 @@ impl Account {
     /// files in its folders are left where they are.
     pub async fn remove(&self) -> Result<()> {
         self.logout().await?;
-        let mut config = config::load();
-        config.accounts.retain(|a| !a.username.eq_ignore_ascii_case(&self.username));
-        config::save(&config)?;
+        config::update(|config| {
+            config.accounts.retain(|a| !a.username.eq_ignore_ascii_case(&self.username));
+            Ok(())
+        })?;
         match std::fs::remove_dir_all(self.dir()) {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(anyhow::Error::from(e).context(format!("remove {}", self.dir().display()))),
             _ => {}
@@ -230,7 +262,7 @@ impl Account {
 }
 
 fn overlaps(a: &Path, b: &Path) -> bool {
-    a.starts_with(b) || b.starts_with(a)
+    config::overlaps(a, b)
 }
 
 async fn keyring() -> Result<oo7::Keyring> {
@@ -251,29 +283,40 @@ pub async fn login(show: impl FnOnce(&str, &str)) -> Result<(Account, bool)> {
     let api = Api::new(None);
     api.login_via_browser(show).await?;
     let session = api.take_session().expect("login sets session");
-    let mut config = config::load();
+    let config = config::try_load()?;
     if let Some(known) = config.account(&session.username) {
         let account = Account { username: known.username.clone() };
         account.save_session(&session).await?;
         crate::log::write("INFO", &format!("logged in as {}", account.username));
         return Ok((account, false));
     }
-    // The first account takes over whatever a single-account version left.
+    let my_slug = slug(&session.username);
+    if let Some(colliding) = config.accounts.iter().find(|a| slug(&a.username) == my_slug) {
+        bail!(
+            "cannot add {}: its storage name collides with existing account {}",
+            session.username,
+            colliding.username
+        );
+    }
     let settings = match config.accounts.is_empty() {
         true => adopt_legacy(&config, &session.username)?,
         false => fresh(&config, &session.username)?,
     };
     let account = Account { username: settings.username.clone() };
     account.save_session(&session).await?;
-    config.accounts.push(settings);
-    config::save(&config)?;
+    config::update(|cfg| {
+        if cfg.account(&settings.username).is_none() {
+            cfg.accounts.push(settings.clone());
+        }
+        Ok(())
+    })?;
     crate::log::write("INFO", &format!("added the account {}", account.username));
     Ok((account, true))
 }
 
 /// Settings for an account added next to others: folders nobody uses yet.
 fn fresh(config: &config::Config, username: &str) -> Result<AccountConfig> {
-    let taken: Vec<PathBuf> = config
+    let mut taken: Vec<PathBuf> = config
         .accounts
         .iter()
         .flat_map(|a| {
@@ -281,23 +324,49 @@ fn fresh(config: &config::Config, username: &str) -> Result<AccountConfig> {
             account.folders()
         })
         .collect();
+    if let Some(backup) = &config.backup_folder {
+        taken.push(backup.clone());
+    }
     let slug = slug(username);
+    let sync_folder = free_folder(config::default_sync_folder()?, &slug, &taken);
+    taken.push(sync_folder.clone());
+    let photos_sync_folder = free_folder(crate::photos::default_dest()?, &slug, &taken);
     Ok(AccountConfig {
         username: username.to_owned(),
-        sync_folder: Some(free_folder(config::default_sync_folder()?, &slug, &taken)),
-        photos_sync_folder: Some(free_folder(crate::photos::default_dest()?, &slug, &taken)),
+        sync_folder: Some(sync_folder),
+        photos_sync_folder: Some(photos_sync_folder),
         ..Default::default()
     })
 }
 
-/// `base` if no account uses it and it holds nothing, otherwise `base-<slug>`.
+/// `base` if no account uses it and it holds nothing, otherwise `base-<slug>`
+/// (with numeric suffix if that too is taken or non-empty).
 fn free_folder(base: PathBuf, slug: &str, taken: &[PathBuf]) -> PathBuf {
-    let empty = std::fs::read_dir(&base).map(|mut d| d.next().is_none()).unwrap_or(true);
-    if empty && !taken.iter().any(|t| overlaps(t, &base)) {
+    let is_free = |cand: &Path| -> bool {
+        if taken.iter().any(|t| overlaps(t, cand)) {
+            return false;
+        }
+        match std::fs::read_dir(cand) {
+            Ok(mut d) => d.next().is_none(),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => true,
+            Err(_) => false,
+        }
+    };
+    if is_free(&base) {
         return base;
     }
     let name = base.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    base.with_file_name(format!("{name}-{slug}"))
+    let first = base.with_file_name(format!("{name}-{slug}"));
+    if is_free(&first) {
+        return first;
+    }
+    for n in 2..=1000u32 {
+        let cand = base.with_file_name(format!("{name}-{slug}-{n}"));
+        if is_free(&cand) {
+            return cand;
+        }
+    }
+    first
 }
 
 /// Moves a single-account version's state into `username`'s directory, and
@@ -349,11 +418,16 @@ fn adopt_files(config: &config::Config, username: &str, old: &Path, dir: &Path) 
 fn adopt_left_behind(old: &Path, accounts: &[PathBuf]) -> Result<()> {
     let from = old.join("state.json");
     let Ok(from_meta) = std::fs::metadata(&from) else { return Ok(()) };
+    // Refuse to adopt a corrupt or unreadable state.json.
+    let Ok(from_bytes) = std::fs::read(&from) else { return Ok(()) };
+    let Ok(from_json) = serde_json::from_slice::<serde_json::Value>(&from_bytes) else {
+        return Ok(());
+    };
     let volume = |path: &Path| -> Option<String> {
         let v: serde_json::Value = serde_json::from_slice(&std::fs::read(path).ok()?).ok()?;
         v["volume_id"].as_str().map(str::to_owned)
     };
-    let theirs = volume(&from);
+    let theirs = from_json["volume_id"].as_str().map(str::to_owned);
     let target = accounts
         .iter()
         .find(|dir| theirs.is_some() && volume(&dir.join("state.json")) == theirs)
@@ -370,9 +444,16 @@ fn adopt_left_behind(old: &Path, accounts: &[PathBuf]) -> Result<()> {
     if !newer {
         return Ok(());
     }
-    std::fs::create_dir_all(dir)?;
+    config::ensure_private_dir(dir)?;
     if to.exists() {
-        let aside = dir.join("state.json.older");
+        let mut aside = dir.join("state.json.older");
+        if aside.exists() {
+            let ts = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_secs())
+                .unwrap_or(0);
+            aside = dir.join(format!("state.json.older.{ts}"));
+        }
         std::fs::rename(&to, &aside).with_context(|| format!("move {} aside", to.display()))?;
     }
     std::fs::rename(&from, &to).with_context(|| format!("move {} to {}", from.display(), to.display()))?;
@@ -385,7 +466,7 @@ fn adopt_left_behind(old: &Path, accounts: &[PathBuf]) -> Result<()> {
 /// when there is no old session to move. Each step can be repeated, so an
 /// interrupted run finishes next time.
 pub async fn migrate() -> Result<()> {
-    let mut config = config::load();
+    let config = config::try_load()?;
     if !config.accounts.is_empty() {
         let accounts: Vec<PathBuf> = config.accounts.iter().map(|a| Account { username: a.username.clone() }.dir()).collect();
         if let Err(e) = adopt_left_behind(&config::data_dir(), &accounts) {
@@ -402,8 +483,12 @@ pub async fn migrate() -> Result<()> {
         let settings = adopt_legacy(&config, &session.username)?;
         let account = Account { username: settings.username.clone() };
         account.save_session(&session).await?;
-        config.accounts.push(settings);
-        config::save(&config)?;
+        config::update(|cfg| {
+            if cfg.account(&settings.username).is_none() {
+                cfg.accounts.push(settings.clone());
+            }
+            Ok(())
+        })?;
         item.delete().await?;
         crate::log::write("INFO", &format!("moved {} to the per-account layout", account.username));
         return Ok(());

@@ -28,6 +28,7 @@ struct Controller {
     about_update_dot: gtk::Box,
     account_bar: gtk::Box,
     account_dropdown: gtk::DropDown,
+    rendered_accounts: Rc<RefCell<Vec<String>>>,
     add_account_btn: gtk::Button,
     syncing_sidebar: Rc<Cell<bool>>,
     account_page: AccountPage,
@@ -41,9 +42,6 @@ struct Controller {
 pub fn build(app: &adw::Application) -> adw::ApplicationWindow {
     let (worker, mut event_rx) = Worker::spawn();
     let state = Rc::new(RefCell::new(AppState::new()));
-    state.borrow_mut().reload_networks();
-    state.borrow_mut().reload_power();
-    state.borrow_mut().reload_autostart();
     state.borrow_mut().reload_logs("");
 
     let window = adw::ApplicationWindow::builder()
@@ -173,6 +171,7 @@ pub fn build(app: &adw::Application) -> adw::ApplicationWindow {
 
     let update_banner = adw::Banner::builder()
         .revealed(false)
+        .use_markup(false)
         .button_label(t("Update"))
         .build();
 
@@ -375,6 +374,7 @@ pub fn build(app: &adw::Application) -> adw::ApplicationWindow {
         about_update_dot,
         account_bar,
         account_dropdown,
+        rendered_accounts: Rc::new(RefCell::new(Vec::new())),
         add_account_btn,
         syncing_sidebar: Rc::new(Cell::new(false)),
         account_page,
@@ -414,7 +414,13 @@ pub fn build(app: &adw::Application) -> adw::ApplicationWindow {
     {
         let c = ctrl.clone();
         ctrl.update_banner.connect_button_clicked(move |_| {
-            let installable = c.state.borrow().update_installable;
+            let (installable, updating) = {
+                let st = c.state.borrow();
+                (st.update_installable, st.updating)
+            };
+            if updating {
+                return;
+            }
             if installable {
                 c.install_update();
             } else {
@@ -434,22 +440,39 @@ pub fn build(app: &adw::Application) -> adw::ApplicationWindow {
     }
 
     // ---- Periodic daemon status polling (every 3s while visible) ----
+    let poll_timer_id: Rc<RefCell<Option<glib::SourceId>>> = Rc::new(RefCell::new(None));
     {
         let c_weak_win = window.downgrade();
-        let c = ctrl.clone();
-        glib::timeout_add_seconds_local(3, move || {
+        let worker = ctrl.worker.clone();
+        let id = glib::timeout_add_seconds_local(3, move || {
             let Some(win) = c_weak_win.upgrade() else {
                 return glib::ControlFlow::Break;
             };
             if win.is_visible() {
-                c.refresh_daemon_status();
+                worker.poll_daemon_status();
             }
             glib::ControlFlow::Continue
         });
+        *poll_timer_id.borrow_mut() = Some(id);
     }
 
-    // Initial render & kick off migration/load
+    // Break reference cycles and stop polling when the window closes.
+    {
+        let slot = ctrl_slot.clone();
+        let timer = poll_timer_id.clone();
+        window.connect_close_request(move |_| {
+            if let Some(id) = timer.borrow_mut().take() {
+                id.remove();
+            }
+            *slot.borrow_mut() = None;
+            glib::Propagation::Proceed
+        });
+    }
+
+    // Initial render & kick off migration/load + async env probe
     ctrl.render();
+    ctrl.worker.reload_env();
+    ctrl.worker.poll_daemon_status();
     ctrl.worker.send(WorkerCmd::Migrate);
 
     window
@@ -460,7 +483,10 @@ impl Controller {
         if msg.is_empty() {
             return;
         }
-        let toast = adw::Toast::new(msg);
+        let toast = adw::Toast::builder()
+            .title(msg)
+            .use_markup(false)
+            .build();
         self.toast_overlay.add_toast(toast);
     }
 
@@ -468,6 +494,7 @@ impl Controller {
         self.dismiss_login_toast();
         let toast = adw::Toast::builder()
             .title(msg)
+            .use_markup(false)
             .timeout(0)
             .build();
         self.toast_overlay.add_toast(toast.clone());
@@ -480,23 +507,7 @@ impl Controller {
         }
     }
 
-    fn render(&self) {
-        let st = self.state.borrow();
-        self.busy_spinner.set_visible(st.busy);
-        self.add_account_btn.set_sensitive(!st.busy);
-
-        // Sidebar account dropdown
-        self.syncing_sidebar.set(true);
-        self.account_bar.set_visible(!st.accounts.is_empty());
-        let refs: Vec<&str> = st.accounts.iter().map(String::as_str).collect();
-        let model = gtk::StringList::new(&refs);
-        self.account_dropdown.set_model(Some(&model));
-        if let Some(idx) = st.accounts.iter().position(|a| a == &st.current_account) {
-            self.account_dropdown.set_selected(idx as u32);
-        }
-        self.syncing_sidebar.set(false);
-
-        // Update indicators (About sidebar dot + top AdwBanner)
+    fn render_update_indicators(&self, st: &AppState) {
         let has_update = !st.update_version.is_empty();
         self.about_update_dot.set_visible(has_update);
         if has_update {
@@ -517,6 +528,41 @@ impl Controller {
             self.update_banner.set_button_label(Some(btn_lbl));
         }
         self.update_banner.set_revealed(has_update);
+    }
+
+    /// Lightweight refresh used by the 3-second daemon poll: updates only sync
+    /// status, backup status, and update indicators without touching dropdowns,
+    /// switches, spin rows, or the log viewer.
+    fn render_daemon_status(&self) {
+        let st = self.state.borrow();
+        self.render_update_indicators(&st);
+        self.account_page.update_sync_status(&st);
+        self.settings_page.update_backup_status(&st);
+        self.about_page.update(&st);
+    }
+
+    fn render(&self) {
+        let st = self.state.borrow();
+        self.busy_spinner.set_visible(st.busy);
+        self.add_account_btn.set_sensitive(!st.busy);
+
+        // Sidebar account dropdown (only rebuild model when the list changes)
+        self.syncing_sidebar.set(true);
+        self.account_bar.set_visible(!st.accounts.is_empty());
+        if *self.rendered_accounts.borrow() != st.accounts {
+            let refs: Vec<&str> = st.accounts.iter().map(String::as_str).collect();
+            let model = gtk::StringList::new(&refs);
+            self.account_dropdown.set_model(Some(&model));
+            *self.rendered_accounts.borrow_mut() = st.accounts.clone();
+        }
+        if let Some(idx) = st.accounts.iter().position(|a| a == &st.current_account)
+            && self.account_dropdown.selected() != idx as u32
+        {
+            self.account_dropdown.set_selected(idx as u32);
+        }
+        self.syncing_sidebar.set(false);
+
+        self.render_update_indicators(&st);
 
         self.account_page.update(&st);
         self.settings_page.update(&st);
@@ -527,13 +573,7 @@ impl Controller {
     fn switch_page(&self, id: &str) {
         let title = match id {
             "settings" => {
-                {
-                    let mut st = self.state.borrow_mut();
-                    st.reload_networks();
-                    st.reload_power();
-                    st.reload_autostart();
-                }
-                self.render();
+                self.worker.reload_env();
                 t("Settings")
             }
             "logs" => {
@@ -600,7 +640,9 @@ impl Controller {
                 if st.current_account != requested {
                     return;
                 }
-                st.logged_in = false;
+                if signed_out {
+                    st.logged_in = false;
+                }
                 st.busy = false;
                 drop(st);
                 self.render();
@@ -614,7 +656,7 @@ impl Controller {
                     &[("code", &code)],
                 );
                 self.show_persistent_login_toast(&msg);
-                self.launch_uri(&url, "the browser", false);
+                self.launch_uri(&url, t("the browser"), false);
             }
             WorkerEvent::LoginSuccess {
                 username,
@@ -643,13 +685,15 @@ impl Controller {
                 self.render();
                 self.show_toast(&msg);
             }
-            WorkerEvent::LoggedOut => {
+            WorkerEvent::LoggedOut { requested } => {
                 {
                     let mut st = self.state.borrow_mut();
-                    st.logged_in = false;
-                    st.used_bytes = 0;
-                    st.total_bytes = 0;
                     st.busy = false;
+                    if st.current_account == requested {
+                        st.logged_in = false;
+                        st.used_bytes = 0;
+                        st.total_bytes = 0;
+                    }
                 }
                 self.render();
                 self.show_toast(t("Signed out"));
@@ -674,9 +718,31 @@ impl Controller {
                 self.show_toast(&msg);
             }
             WorkerEvent::BackupFinished(msg) => {
-                self.state.borrow_mut().refresh_daemon_status();
-                self.render();
+                self.worker.poll_daemon_status();
                 self.show_toast(&msg);
+            }
+            WorkerEvent::DaemonStatus(report) => {
+                self.state.borrow_mut().apply_daemon_report(report);
+                self.render_daemon_status();
+            }
+            WorkerEvent::EnvReloaded {
+                networks,
+                pause_networks,
+                active_networks,
+                pause_power,
+                power_now,
+                autostart,
+            } => {
+                {
+                    let mut st = self.state.borrow_mut();
+                    st.networks = networks;
+                    st.pause_networks = pause_networks;
+                    st.active_networks = active_networks;
+                    st.pause_power = pause_power;
+                    st.power_now = power_now;
+                    st.autostart = autostart;
+                }
+                self.settings_page.update(&self.state.borrow());
             }
         }
     }
@@ -706,8 +772,7 @@ impl Controller {
     }
 
     fn refresh_daemon_status(&self) {
-        self.state.borrow_mut().refresh_daemon_status();
-        self.render();
+        self.worker.poll_daemon_status();
     }
 
     fn login(&self) {
@@ -844,7 +909,7 @@ impl Controller {
         if folder.is_empty() {
             return;
         }
-        self.launch_path(PathBuf::from(folder), "the sync folder");
+        self.launch_path(PathBuf::from(folder), t("the sync folder"));
     }
 
     fn open_backup_folder(&self) {
@@ -1036,48 +1101,47 @@ impl Controller {
     }
 
     fn change_network_pause(&self, network: &str, on: bool) {
-        let mut config = kpdrive::config::load();
-        config.pause_on_networks.retain(|n| n != network);
-        if on {
-            config.pause_on_networks.push(network.to_owned());
-        }
-        if let Err(e) = kpdrive::config::save(&config) {
+        let net = network.to_owned();
+        if let Err(e) = kpdrive::config::update(|config| {
+            config.pause_on_networks.retain(|n| n != &net);
+            if on {
+                config.pause_on_networks.push(net.clone());
+            }
+            Ok(())
+        }) {
             let msg = fill(
                 t("Cannot save the setting: {reason}"),
                 &[("reason", &format!("{e:#}"))],
             );
             self.show_toast(&msg);
-            self.state.borrow_mut().reload_networks();
-            self.render();
+            self.worker.reload_env();
             return;
         }
         kpdrive::daemon::poke();
-        self.state.borrow_mut().reload_networks();
-        self.render();
+        self.worker.reload_env();
     }
 
     fn change_power_pause(&self, power: &str, on: bool) {
         let Some(parsed) = kpdrive::config::Power::parse(power) else {
             return;
         };
-        let mut config = kpdrive::config::load();
-        config.pause_on_power.retain(|p| *p != parsed);
-        if on {
-            config.pause_on_power.push(parsed);
-        }
-        if let Err(e) = kpdrive::config::save(&config) {
+        if let Err(e) = kpdrive::config::update(|config| {
+            config.pause_on_power.retain(|p| *p != parsed);
+            if on {
+                config.pause_on_power.push(parsed);
+            }
+            Ok(())
+        }) {
             let msg = fill(
                 t("Cannot save the setting: {reason}"),
                 &[("reason", &format!("{e:#}"))],
             );
             self.show_toast(&msg);
-            self.state.borrow_mut().reload_power();
-            self.render();
+            self.worker.reload_env();
             return;
         }
         kpdrive::daemon::poke();
-        self.state.borrow_mut().reload_power();
-        self.render();
+        self.worker.reload_env();
     }
 
     fn pick_backup_folder(&self) {
@@ -1118,9 +1182,10 @@ impl Controller {
 
     fn change_backup_days(&self, days: u64) {
         let days = days.clamp(1, 3650);
-        let mut config = kpdrive::config::load();
-        config.backup_retention_days = days;
-        if let Err(e) = kpdrive::config::save(&config) {
+        if let Err(e) = kpdrive::config::update(|config| {
+            config.backup_retention_days = days;
+            Ok(())
+        }) {
             let msg = fill(
                 t("Cannot save the setting: {reason}"),
                 &[("reason", &format!("{e:#}"))],
@@ -1195,9 +1260,10 @@ impl Controller {
 
     fn change_log_retention(&self, days: u64) {
         let days = days.clamp(1, 3650);
-        let mut config = kpdrive::config::load();
-        config.log_retention_days = days;
-        if let Err(e) = kpdrive::config::save(&config) {
+        if let Err(e) = kpdrive::config::update(|config| {
+            config.log_retention_days = days;
+            Ok(())
+        }) {
             let msg = fill(
                 t("Cannot save the setting: {reason}"),
                 &[("reason", &format!("{e:#}"))],
@@ -1240,9 +1306,10 @@ impl Controller {
         let Some(parsed) = kpdrive::config::LogLevel::parse(level) else {
             return;
         };
-        let mut config = kpdrive::config::load();
-        config.log_level = parsed;
-        if let Err(e) = kpdrive::config::save(&config) {
+        if let Err(e) = kpdrive::config::update(|config| {
+            config.log_level = parsed;
+            Ok(())
+        }) {
             let msg = fill(
                 t("Cannot save the setting: {reason}"),
                 &[("reason", &format!("{e:#}"))],
@@ -1268,20 +1335,27 @@ impl Controller {
     fn install_update(&self) {
         kpdrive::daemon::install_update();
         self.state.borrow_mut().updating = true;
-        self.render();
+        self.render_daemon_status();
     }
 
     fn open_update_page(&self) {
         let page = self.state.borrow().update_page.clone();
-        if !page.is_empty() {
-            self.open_url(&page, "the release page");
+        if kpdrive::update::is_allowed_release_page(&page) {
+            self.open_url(&page, t("the release page"));
+        } else if !page.is_empty() {
+            let msg = fill(
+                t("Could not open {what} ({url})"),
+                &[("what", t("the release page")), ("url", &page)],
+            );
+            self.show_toast(&msg);
         }
     }
 
     fn change_check_updates(&self, on: bool) {
-        let mut config = kpdrive::config::load();
-        config.check_updates = on;
-        if let Err(e) = kpdrive::config::save(&config) {
+        if let Err(e) = kpdrive::config::update(|config| {
+            config.check_updates = on;
+            Ok(())
+        }) {
             let msg = fill(
                 t("Cannot save the setting: {reason}"),
                 &[("reason", &format!("{e:#}"))],
@@ -1299,6 +1373,14 @@ impl Controller {
     }
 
     fn launch_uri(&self, url: &str, what: &str, announce_success: bool) {
+        if !url.starts_with("https://") {
+            let msg = fill(
+                t("Could not open {what} ({url})"),
+                &[("what", what), ("url", url)],
+            );
+            self.show_toast(&msg);
+            return;
+        }
         let launcher = gtk::UriLauncher::new(url);
         let c = self.clone();
         let url_owned = url.to_owned();

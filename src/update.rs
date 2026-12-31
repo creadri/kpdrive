@@ -8,7 +8,10 @@
 use anyhow::{Context, Result, anyhow, bail};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::io::Write;
+use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
+use std::path::{Component, Path, PathBuf};
+use std::time::Duration;
 
 const LATEST: &str = "https://api.github.com/repos/creadri/kpdrive/releases/latest";
 const USER_AGENT: &str = concat!("kpdrive/", env!("CARGO_PKG_VERSION"));
@@ -35,17 +38,88 @@ pub struct Release {
     pub assets: Vec<Asset>,
 }
 
+/// Validates a release version string (ASCII digits and dots only, 2-4 parts)
+/// so it can never inject path traversal segments into cache paths.
+fn is_valid_version(v: &str) -> bool {
+    let parts: Vec<&str> = v.split('.').collect();
+    (2..=4).contains(&parts.len()) && parts.iter().all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
+}
+
+fn is_safe_asset_name(name: &str) -> bool {
+    if name.is_empty() || name.contains('/') || name.contains('\\') || name.contains('\0') {
+        return false;
+    }
+    let mut comps = Path::new(name).components();
+    matches!(comps.next(), Some(Component::Normal(_))) && comps.next().is_none()
+}
+
+pub fn is_allowed_release_page(url: &str) -> bool {
+    url.starts_with("https://github.com/creadri/kpdrive/")
+}
+
+fn is_allowed_asset_url(url: &str) -> bool {
+    let Ok(parsed) = reqwest::Url::parse(url) else { return false };
+    if parsed.scheme() != "https" {
+        return false;
+    }
+    let Some(host) = parsed.host_str() else { return false };
+    matches!(
+        host,
+        "github.com"
+            | "api.github.com"
+            | "objects.githubusercontent.com"
+            | "release-assets.githubusercontent.com"
+            | "github-releases.githubusercontent.com"
+    )
+}
+
+fn http_client() -> Result<reqwest::Client> {
+    let policy = reqwest::redirect::Policy::custom(|attempt| {
+        if attempt.previous().len() >= 5 {
+            return attempt.error("too many redirects");
+        }
+        if is_allowed_asset_url(attempt.url().as_str()) {
+            attempt.follow()
+        } else {
+            attempt.error("refusing redirect to untrusted host")
+        }
+    });
+    Ok(reqwest::Client::builder()
+        .user_agent(USER_AGENT)
+        .https_only(true)
+        .redirect(policy)
+        .connect_timeout(Duration::from_secs(30))
+        .timeout(Duration::from_secs(300))
+        .build()?)
+}
+
 impl Release {
     fn parse(v: &serde_json::Value) -> Option<Self> {
         let tag = v["tag_name"].as_str()?;
+        let version = tag.strip_prefix('v').unwrap_or(tag);
+        if !is_valid_version(version) {
+            return None;
+        }
+        let page = v["html_url"]
+            .as_str()
+            .filter(|u| is_allowed_release_page(u))
+            .unwrap_or_default()
+            .to_owned();
         Some(Self {
-            version: tag.strip_prefix('v').unwrap_or(tag).to_owned(),
-            page: v["html_url"].as_str().unwrap_or_default().to_owned(),
+            version: version.to_owned(),
+            page,
             assets: v["assets"]
                 .as_array()
                 .into_iter()
                 .flatten()
-                .filter_map(|a| Some(Asset { name: a["name"].as_str()?.to_owned(), url: a["browser_download_url"].as_str()?.to_owned() }))
+                .filter_map(|a| {
+                    let name = a["name"].as_str()?;
+                    let url = a["browser_download_url"].as_str()?;
+                    if !is_safe_asset_name(name) {
+                        return None;
+                    }
+                    Some(Asset { name: name.to_owned(), url: url.to_owned() })
+                })
                 .collect(),
         })
     }
@@ -81,19 +155,26 @@ pub enum Outcome {
     Declined,
 }
 
-/// Whether `candidate` is a later version than `current`. Parts are compared
-/// as numbers, so 0.10.0 comes after 0.9.0; a pre-release suffix is dropped,
-/// as the releases asked about are never pre-releases.
+/// Whether `candidate` is a later stable version than `current`. Pre-releases
+/// (carrying `-`) are never treated as newer, and trailing `.0` segments are
+/// normalized so `0.8.1.0` equals `0.8.1`.
 pub fn newer(candidate: &str, current: &str) -> bool {
+    if candidate.contains('-') || !is_valid_version(candidate) {
+        return false;
+    }
     let parts = |v: &str| -> Vec<u64> {
-        v.split('-').next().unwrap_or_default().split('.').map(|p| p.parse().unwrap_or(0)).collect()
+        let mut p: Vec<u64> = v.split('-').next().unwrap_or_default().split('.').map(|s| s.parse().unwrap_or(0)).collect();
+        while p.last() == Some(&0) {
+            p.pop();
+        }
+        p
     };
     parts(candidate) > parts(current)
 }
 
 /// The latest release, when it is newer than this build.
 pub async fn check() -> Result<Option<Available>> {
-    let http = reqwest::Client::builder().user_agent(USER_AGENT).build()?;
+    let http = http_client()?;
     let v: serde_json::Value = http
         .get(LATEST)
         .header("Accept", "application/vnd.github+json")
@@ -203,48 +284,71 @@ fn verify(name: &str, bytes: &[u8], sums: &HashMap<String, String>) -> Result<()
 }
 
 /// Where downloads wait for the package manager.
-fn cache_dir() -> PathBuf {
-    std::env::var_os("XDG_CACHE_HOME")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").expect("HOME")).join(".cache"))
-        .join("kpdrive")
+fn cache_dir() -> Result<PathBuf> {
+    Ok(crate::config::xdg_dir("XDG_CACHE_HOME", ".cache")?.join("kpdrive"))
 }
 
 /// True the first time `version` is asked about, so each release is
 /// announced once rather than at every start.
 pub fn first_notice(version: &str) -> bool {
-    let file = cache_dir().join("update-notified");
+    let Ok(dir) = cache_dir() else { return true };
+    let file = dir.join("update-notified");
     if std::fs::read_to_string(&file).is_ok_and(|v| v.trim() == version) {
         return false;
     }
-    let _ = std::fs::create_dir_all(cache_dir());
-    let _ = std::fs::write(&file, version);
+    let _ = crate::config::write_atomic(&file, version.as_bytes(), 0o600);
     true
+}
+
+struct TempDirGuard(PathBuf);
+
+impl Drop for TempDirGuard {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
 }
 
 /// Downloads and checks every file, then hands them to the package manager
 /// behind a password prompt. Nothing is installed unless every file matches.
 pub async fn install(available: &Available) -> Result<Outcome> {
     let plan = available.plan.as_ref().ok_or_else(|| anyhow!("there is no package of this release for this system"))?;
-    let http = reqwest::Client::builder().user_agent(USER_AGENT).build()?;
+    anyhow::ensure!(is_valid_version(&available.release.version), "invalid release version");
+    let http = http_client()?;
     let fetch = |asset: &Asset| {
+        let allowed = is_allowed_asset_url(&asset.url);
         let request = http.get(&asset.url);
         let name = asset.name.clone();
         async move {
+            anyhow::ensure!(allowed, "refusing to download {name} from untrusted URL");
             let got = async { request.send().await?.error_for_status()?.bytes().await }.await;
             got.with_context(|| format!("download {name}"))
         }
     };
     let sums = parse_sums(&String::from_utf8_lossy(&fetch(&plan.sums).await?));
-    let dir = cache_dir().join("updates").join(&available.release.version);
+    let updates_root = cache_dir()?.join("updates");
+    crate::config::ensure_private_dir(&updates_root)?;
+    let dir = updates_root.join(format!("{}-{}", available.release.version, std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).with_context(|| format!("create {}", dir.display()))?;
+    std::fs::DirBuilder::new()
+        .mode(0o700)
+        .create(&dir)
+        .with_context(|| format!("create {}", dir.display()))?;
+    let _cleanup = TempDirGuard(dir.clone());
     let mut paths = Vec::new();
     for asset in &plan.files {
+        anyhow::ensure!(is_safe_asset_name(&asset.name), "unsafe package filename: {}", asset.name);
         let bytes = fetch(asset).await?;
         verify(&asset.name, &bytes, &sums)?;
         let path = dir.join(&asset.name);
-        std::fs::write(&path, &bytes).with_context(|| format!("write {}", path.display()))?;
+        let mut f = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .custom_flags(libc::O_NOFOLLOW)
+            .open(&path)
+            .with_context(|| format!("create {}", path.display()))?;
+        f.write_all(&bytes).with_context(|| format!("write {}", path.display()))?;
+        f.sync_all().with_context(|| format!("sync {}", path.display()))?;
         paths.push(path);
     }
     let tool = match plan.system {
@@ -253,12 +357,12 @@ pub async fn install(available: &Available) -> Result<Outcome> {
     };
     let out = tokio::process::Command::new("pkexec")
         .arg(tool)
-        .args(["install", "-y"])
+        .args(["install", "-y", "--"])
         .args(&paths)
         .output()
         .await
         .context("run pkexec, which comes with polkit")?;
-    let _ = std::fs::remove_dir_all(&dir);
+    drop(_cleanup);
     match out.status.code() {
         Some(0) => Ok(Outcome::Installed),
         // pkexec's own: the prompt was dismissed.
@@ -318,6 +422,9 @@ mod tests {
         assert!(!newer("0.6.0", "0.6.0"));
         assert!(!newer("0.5.1", "0.6.0"));
         assert!(!newer("0.6.0-rc1", "0.6.0"), "a pre-release is not newer than its release");
+        assert!(!newer("0.8.2-rc1", "0.8.1"), "a pre-release is never treated as a newer stable release");
+        assert!(!newer("0.8.1.0", "0.8.1"), "trailing zeros are equivalent");
+        assert!(!newer("99.0.0/../../tmp", "0.8.1"), "path traversal in version is rejected");
     }
 
     #[test]
@@ -325,11 +432,28 @@ mod tests {
         let v = serde_json::json!({
             "tag_name": "v0.7.0",
             "html_url": "https://github.com/creadri/kpdrive/releases/tag/v0.7.0",
-            "assets": [{ "name": "SHA256SUMS", "browser_download_url": "https://dl/SHA256SUMS" }],
+            "assets": [
+                { "name": "SHA256SUMS", "browser_download_url": "https://github.com/creadri/kpdrive/releases/download/v0.7.0/SHA256SUMS" },
+                { "name": "../evil.rpm", "browser_download_url": "https://github.com/creadri/kpdrive/releases/download/v0.7.0/evil.rpm" }
+            ],
         });
         let r = Release::parse(&v).unwrap();
         assert_eq!(r.version, "0.7.0");
-        assert_eq!(r.assets, vec![Asset { name: SUMS.into(), url: "https://dl/SHA256SUMS".into() }]);
+        assert_eq!(r.page, "https://github.com/creadri/kpdrive/releases/tag/v0.7.0");
+        assert_eq!(
+            r.assets,
+            vec![Asset {
+                name: SUMS.into(),
+                url: "https://github.com/creadri/kpdrive/releases/download/v0.7.0/SHA256SUMS".into()
+            }]
+        );
+
+        let evil = serde_json::json!({
+            "tag_name": "v99.0.0/../../../tmp",
+            "html_url": "file:///etc/passwd",
+            "assets": [],
+        });
+        assert!(Release::parse(&evil).is_none());
     }
 
     #[test]

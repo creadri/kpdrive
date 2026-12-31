@@ -8,11 +8,14 @@ use base64::Engine as _;
 use base64::prelude::BASE64_STANDARD as B64;
 use proton_crypto_account::keys::UserKeys;
 use proton_crypto_account::salts::KeySecret;
-use zeroize::Zeroizing;
 use reqwest::{Method, StatusCode};
-use std::sync::{Arc, RwLock};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
+use std::future::Future;
+use std::pin::Pin;
+use std::sync::{Arc, RwLock};
+use std::time::Duration;
+use zeroize::{Zeroize, Zeroizing};
 
 pub const BASE_URL: &str = "https://drive-api.proton.me/";
 const ACCOUNT_URL: &str = "https://account.proton.me";
@@ -32,6 +35,19 @@ pub struct Session {
     /// Salted mailbox password hash that unlocks the user keys.
     pub key_secret: Vec<u8>,
 }
+
+impl Drop for Session {
+    fn drop(&mut self) {
+        self.access_token.zeroize();
+        self.refresh_token.zeroize();
+        self.key_secret.zeroize();
+    }
+}
+
+type PersistHook = Arc<dyn Fn(Session) -> Pin<Box<dyn Future<Output = Result<()>> + Send>> + Send + Sync>;
+
+/// Maximum encrypted storage block response size (blocks are 4 MiB + PGP framing).
+const MAX_BLOCK_BYTES: usize = 16 * 1024 * 1024;
 
 #[derive(Deserialize)]
 pub struct User {
@@ -53,11 +69,15 @@ pub struct User {
 pub struct Api {
     http: reqwest::Client,
     base: String,
+    allow_localhost_http: bool,
     /// Held only to copy or replace the session, never across an await.
     session: Arc<RwLock<Option<Session>>>,
     /// Serialises refreshes: the one that gets here first does the work, the
     /// rest find the token already rotated and just retry.
     refreshing: Arc<tokio::sync::Mutex<()>>,
+    /// Optional callback invoked immediately after a refresh rotates tokens so
+    /// single-use refresh tokens are never lost on subsequent errors.
+    on_refresh: Option<PersistHook>,
 }
 
 /// Attempts for a call that is safe to repeat, including the first.
@@ -68,54 +88,111 @@ impl Api {
         Self::with_base(BASE_URL, session)
     }
 
+    pub fn with_persist<F, Fut>(mut self, hook: F) -> Self
+    where
+        F: Fn(Session) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = Result<()>> + Send + 'static,
+    {
+        self.on_refresh = Some(Arc::new(move |s| Box::pin(hook(s))));
+        self
+    }
+
     fn with_base(base: &str, session: Option<Session>) -> Self {
-        let http = reqwest::Client::builder().gzip(true).user_agent(USER_AGENT).build().expect("reqwest client");
+        let allow_localhost_http = base.starts_with("http://127.0.0.1:") || base.starts_with("http://localhost:");
+        let mut builder = reqwest::Client::builder()
+            .gzip(true)
+            .user_agent(USER_AGENT)
+            .redirect(reqwest::redirect::Policy::none())
+            .connect_timeout(Duration::from_secs(30))
+            .timeout(Duration::from_secs(300));
+        if !allow_localhost_http {
+            builder = builder.https_only(true);
+        }
+        let http = builder.build().expect("reqwest client");
         Self {
             http,
             base: base.to_owned(),
+            allow_localhost_http,
             session: Arc::new(RwLock::new(session)),
             refreshing: Arc::new(tokio::sync::Mutex::new(())),
+            on_refresh: None,
         }
     }
 
     /// A copy of the current session, tokens as of now.
     pub fn session(&self) -> Option<Session> {
-        self.session.read().expect("session lock").clone()
+        self.session.read().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
     pub fn take_session(&self) -> Option<Session> {
-        self.session.write().expect("session lock").take()
+        self.session.write().unwrap_or_else(|e| e.into_inner()).take()
     }
 
     fn set_session(&self, session: Option<Session>) {
-        *self.session.write().expect("session lock") = session;
+        *self.session.write().unwrap_or_else(|e| e.into_inner()) = session;
+    }
+
+    fn auth_headers(&self) -> Option<(String, String)> {
+        self.session
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+            .map(|s| (s.uid.clone(), s.access_token.clone()))
+    }
+
+    fn validate_storage_url(&self, url: &str) -> Result<()> {
+        let parsed = reqwest::Url::parse(url).context("invalid storage URL")?;
+        if parsed.scheme() == "https" {
+            let host = parsed.host_str().ok_or_else(|| anyhow!("storage URL has no host"))?;
+            let allowed = host.ends_with(".proton.me")
+                || host.ends_with(".protonmail.com")
+                || host.ends_with(".protonmail.ch")
+                || host.ends_with(".protonstorage.com")
+                || host == "proton.me";
+            anyhow::ensure!(allowed, "refusing storage URL on unexpected host: {host}");
+            return Ok(());
+        }
+        if self.allow_localhost_http && parsed.scheme() == "http" && matches!(parsed.host_str(), Some("127.0.0.1" | "localhost")) {
+            return Ok(());
+        }
+        bail!("refusing non-HTTPS storage URL");
     }
 
     /// The session id, which the API wants echoed as `ClientUID` on drafts.
     pub fn uid(&self) -> String {
-        self.session().map(|s| s.uid).unwrap_or_default()
+        self.session
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+            .map(|s| s.uid.clone())
+            .unwrap_or_default()
     }
 
     pub async fn get<T: DeserializeOwned>(&self, path: &str) -> Result<T> {
-        self.call(Method::GET, path, None).await
+        self.call(Method::GET, path, None, true).await
     }
 
     pub async fn post<T: DeserializeOwned>(&self, path: &str, body: &Value) -> Result<T> {
-        self.call(Method::POST, path, Some(body)).await
+        self.call(Method::POST, path, Some(body), false).await
+    }
+
+    /// Idempotent read-only POST (such as fetching links by ID), safe to retry.
+    pub async fn post_repeatable<T: DeserializeOwned>(&self, path: &str, body: &Value) -> Result<T> {
+        self.call(Method::POST, path, Some(body), true).await
     }
 
     /// Raw block download: authorised by the per-block storage token, no session headers.
     pub async fn fetch_block(&self, url: &str, token: &str) -> Result<Vec<u8>> {
+        self.validate_storage_url(url)?;
         let mut attempt = 1;
-        let resp = loop {
+        let mut resp = loop {
             match self.http.get(url).header("pm-storage-token", token).send().await {
                 Ok(r) if (r.status() == StatusCode::TOO_MANY_REQUESTS || r.status().is_server_error()) && attempt < ATTEMPTS => {
                     let retry_after = r.headers().get(reqwest::header::RETRY_AFTER).and_then(|v| v.to_str().ok()).and_then(|v| v.parse().ok());
                     backoff(attempt, retry_after).await;
                 }
                 Ok(r) => break r,
-                Err(e) if attempt < ATTEMPTS => {
-                    let _ = e;
+                Err(_) if attempt < ATTEMPTS => {
                     backoff(attempt, None).await;
                 }
                 Err(e) => return Err(e).context("fetch block"),
@@ -133,35 +210,60 @@ impl Api {
             }
             .into());
         }
-        Ok(resp.bytes().await?.to_vec())
+        if let Some(len) = resp.content_length() {
+            anyhow::ensure!(len as usize <= MAX_BLOCK_BYTES, "storage block exceeds {} bytes", MAX_BLOCK_BYTES);
+        }
+        let mut out = Vec::new();
+        while let Some(chunk) = resp.chunk().await.context("read storage block")? {
+            anyhow::ensure!(out.len() + chunk.len() <= MAX_BLOCK_BYTES, "storage block exceeds {} bytes", MAX_BLOCK_BYTES);
+            out.extend_from_slice(&chunk);
+        }
+        Ok(out)
     }
 
     pub async fn put<T: DeserializeOwned>(&self, path: &str, body: &Value) -> Result<T> {
-        self.call(Method::PUT, path, Some(body)).await
+        self.call(Method::PUT, path, Some(body), true).await
     }
 
     /// Raw block upload to a storage URL: multipart field "Block", storage token, no session headers.
     pub async fn post_block(&self, url: &str, token: &str, ciphertext: Vec<u8>) -> Result<()> {
-        let part = reqwest::multipart::Part::bytes(ciphertext).file_name("blob").mime_str("application/octet-stream")?;
-        let form = reqwest::multipart::Form::new().part("Block", part);
-        let resp = self.http.post(url).header("pm-storage-token", token).multipart(form).send().await.context("upload block")?;
-        let status = resp.status();
-        let value: Value = resp.json().await.unwrap_or(Value::Null);
+        self.validate_storage_url(url)?;
+        let mut attempt = 1;
+        let (status, value) = loop {
+            let part = reqwest::multipart::Part::bytes(ciphertext.clone())
+                .file_name("blob")
+                .mime_str("application/octet-stream")?;
+            let form = reqwest::multipart::Form::new().part("Block", part);
+            match self.http.post(url).header("pm-storage-token", token).multipart(form).send().await {
+                Ok(r) if (r.status() == StatusCode::TOO_MANY_REQUESTS || r.status().is_server_error()) && attempt < ATTEMPTS => {
+                    let retry_after = r.headers().get(reqwest::header::RETRY_AFTER).and_then(|v| v.to_str().ok()).and_then(|v| v.parse().ok());
+                    backoff(attempt, retry_after).await;
+                }
+                Ok(r) => {
+                    let status = r.status();
+                    let bytes = r.bytes().await.context("read upload block response")?;
+                    let value: Value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
+                    break (status, value);
+                }
+                Err(_) if attempt < ATTEMPTS => {
+                    backoff(attempt, None).await;
+                }
+                Err(e) => return Err(e).context("upload block"),
+            }
+            attempt += 1;
+        };
         parse_envelope::<Value>("storage block", status, value).map(|_| ())
     }
 
     pub async fn delete<T: DeserializeOwned>(&self, path: &str) -> Result<T> {
-        self.call(Method::DELETE, path, None).await
+        self.call(Method::DELETE, path, None, true).await
     }
 
-    async fn call<T: DeserializeOwned>(&self, method: Method, path: &str, body: Option<&Value>) -> Result<T> {
-        // Only calls that can safely run twice are retried. A POST that creates
-        // something would come back "already exists" on the second try.
-        let repeatable = matches!(method, Method::GET | Method::PUT | Method::DELETE);
+    async fn call<T: DeserializeOwned>(&self, method: Method, path: &str, body: Option<&Value>, repeatable: bool) -> Result<T> {
         let mut attempt = 1;
         let mut refreshed = false;
         loop {
-            let used_token = self.session().map(|s| s.access_token);
+            let used_token = self.auth_headers().map(|(_, t)| t);
             let sent = self.send(method.clone(), path, body).await;
             let (status, value, retry_after) = match sent {
                 Ok(x) => x,
@@ -197,8 +299,8 @@ impl Api {
             .request(method.clone(), format!("{}{path}", self.base))
             .header("x-pm-appversion", APP_VERSION)
             .header(reqwest::header::ACCEPT, ACCEPT);
-        if let Some(s) = self.session() {
-            req = req.header("x-pm-uid", &s.uid).bearer_auth(&s.access_token);
+        if let Some((uid, token)) = self.auth_headers() {
+            req = req.header("x-pm-uid", &uid).bearer_auth(&token);
         }
         if let Some(b) = body {
             req = req.json(b);
@@ -210,7 +312,9 @@ impl Api {
             .get(reqwest::header::RETRY_AFTER)
             .and_then(|v| v.to_str().ok())
             .and_then(|v| v.trim().parse().ok());
-        let value = resp.json().await.unwrap_or(Value::Null);
+        // Read bytes first so transport errors propagate as reqwest::Error (seen by offline()/retries).
+        let bytes = resp.bytes().await.with_context(|| format!("read response {path}"))?;
+        let value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
         if debug {
             eprintln!("api {method} {path} -> {} in {} ms", status.as_u16(), started.elapsed().as_millis());
         }
@@ -247,7 +351,8 @@ impl Api {
             .await
             .context("refresh session")?;
         let status = resp.status();
-        let value: Value = resp.json().await.unwrap_or(Value::Null);
+        let bytes = resp.bytes().await.context("read refresh response")?;
+        let value: Value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
         #[derive(Deserialize)]
         struct R {
             #[serde(rename = "AccessToken")]
@@ -259,7 +364,12 @@ impl Api {
         let mut rotated = current;
         rotated.access_token = r.access_token;
         rotated.refresh_token = r.refresh_token;
-        self.set_session(Some(rotated));
+        self.set_session(Some(rotated.clone()));
+        if let Some(hook) = &self.on_refresh {
+            if let Err(e) = hook(rotated).await {
+                crate::log::warn(&format!("could not persist refreshed session immediately: {e:#}"));
+            }
+        }
         Ok(())
     }
 
@@ -293,11 +403,31 @@ impl Api {
 
         // Poll like the reference clients: 5s initial delay, 5s interval, 10 min cap.
         // 422 means "browser hasn't finished yet".
-        let path = format!("auth/v4/sessions/forks/{}", init.selector);
-        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(600);
+        let path = format!("auth/v4/sessions/forks/{}", percent_encode_segment(&init.selector));
+        let deadline = std::time::Instant::now() + Duration::from_secs(600);
+        let mut transient_failures = 0u32;
         let status: Status = loop {
-            tokio::time::sleep(std::time::Duration::from_secs(5)).await;
-            let (http, value, _) = self.send(Method::GET, &path, None).await?;
+            tokio::time::sleep(Duration::from_secs(5)).await;
+            let (http, value, _) = match self.send(Method::GET, &path, None).await {
+                Ok(r) if r.0 == StatusCode::TOO_MANY_REQUESTS || r.0.is_server_error() => {
+                    transient_failures += 1;
+                    if transient_failures >= 6 || std::time::Instant::now() > deadline {
+                        bail!("browser sign-in failed while polling (HTTP {})", r.0.as_u16());
+                    }
+                    continue;
+                }
+                Ok(r) => {
+                    transient_failures = 0;
+                    r
+                }
+                Err(e) => {
+                    transient_failures += 1;
+                    if transient_failures >= 6 || std::time::Instant::now() > deadline {
+                        return Err(e);
+                    }
+                    continue;
+                }
+            };
             if http != StatusCode::UNPROCESSABLE_ENTITY {
                 break parse_envelope(&path, http, value)?;
             }
@@ -316,15 +446,29 @@ impl Api {
         }));
 
         // Prove the key password by unlocking a user key, and learn the username.
-        let user = self.user().await?;
-        let unlocked = user.keys.unlock(&proton_crypto::new_pgp_provider(), &KeySecret::new(key_secret.as_bytes().to_vec()));
-        if unlocked.unlocked_keys.is_empty() {
-            bail!("fork payload key password does not unlock any user key");
+        // Clear the provisional session if verification fails so `self` never
+        // retains an unverified session.
+        let verify_res: Result<String> = async {
+            let user = self.user().await?;
+            let unlocked = user.keys.unlock(&proton_crypto::new_pgp_provider(), &KeySecret::new(key_secret.as_bytes().to_vec()));
+            if unlocked.unlocked_keys.is_empty() {
+                bail!("fork payload key password does not unlock any user key");
+            }
+            Ok(user.name)
         }
-        let mut session = self.session().expect("set above");
-        session.username = user.name;
-        self.set_session(Some(session));
-        Ok(())
+        .await;
+        match verify_res {
+            Ok(username) => {
+                let mut session = self.session().expect("set above");
+                session.username = username;
+                self.set_session(Some(session));
+                Ok(())
+            }
+            Err(e) => {
+                self.set_session(None);
+                Err(e)
+            }
+        }
     }
 
     pub async fn user(&self) -> Result<User> {
@@ -338,19 +482,25 @@ impl Api {
 
     pub fn key_secret(&self) -> Result<KeySecret> {
         let s = self.session().ok_or_else(|| anyhow!("not logged in"))?;
-        Ok(KeySecret::new(s.key_secret))
+        Ok(KeySecret::new(s.key_secret.clone()))
     }
 }
 
-fn sign_in_url(user_code: &str, key: &[u8; 32]) -> String {
-    let payload = format!("0:{user_code}:{}:{FORK_CLIENT_ID}", B64.encode(key));
-    let mut enc = String::new();
-    for b in payload.bytes() {
+/// Percent-encodes a single URL path segment or query value (RFC 3986 unreserved).
+pub fn percent_encode_segment(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for b in s.bytes() {
         match b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => enc.push(b as char),
-            _ => enc.push_str(&format!("%{b:02X}")),
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => out.push(b as char),
+            _ => out.push_str(&format!("%{b:02X}")),
         }
     }
+    out
+}
+
+fn sign_in_url(user_code: &str, key: &[u8; 32]) -> String {
+    let payload = Zeroizing::new(format!("0:{user_code}:{}:{FORK_CLIENT_ID}", B64.encode(key)));
+    let enc = percent_encode_segment(&payload);
     format!("{ACCOUNT_URL}/desktop/login?app=drive&pv=3#payload={enc}")
 }
 
@@ -363,9 +513,11 @@ fn decrypt_fork_key_password(key: &[u8; 32], payload: &str) -> Result<Zeroizing<
     }
     let (nonce, ct) = blob.split_at(12);
     let nonce: &[u8; 12] = nonce.try_into().expect("split at 12");
-    let plain = Aes256Gcm::new(key.into())
-        .decrypt(nonce.into(), Payload { msg: ct, aad: b"fork" })
-        .map_err(|_| anyhow!("fork payload failed to decrypt"))?;
+    let plain = Zeroizing::new(
+        Aes256Gcm::new(key.into())
+            .decrypt(nonce.into(), Payload { msg: ct, aad: b"fork" })
+            .map_err(|_| anyhow!("fork payload failed to decrypt"))?,
+    );
     let v: Value = serde_json::from_slice(&plain).context("fork payload json")?;
     v.get("keyPassword")
         .and_then(Value::as_str)

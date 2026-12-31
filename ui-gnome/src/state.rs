@@ -2,7 +2,9 @@
 
 use gtk::{gdk, glib};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Sender};
+use std::sync::Arc;
 use tokio::sync::mpsc as async_mpsc;
 
 /// Number of newest log lines shown in the Logs view.
@@ -49,12 +51,23 @@ pub enum WorkerEvent {
         ask_autostart: bool,
     },
     LoginFailed(String),
-    LoggedOut,
+    LoggedOut {
+        requested: String,
+    },
     Removed {
         message: String,
     },
     Error(String),
     BackupFinished(String),
+    DaemonStatus(kpdrive::daemon::Report),
+    EnvReloaded {
+        networks: Vec<String>,
+        pause_networks: Vec<String>,
+        active_networks: Vec<String>,
+        pause_power: Vec<String>,
+        power_now: String,
+        autostart: bool,
+    },
 }
 
 /// Handle to the background Tokio worker thread.
@@ -62,6 +75,8 @@ pub enum WorkerEvent {
 pub struct Worker {
     cmd_tx: Sender<WorkerCmd>,
     event_tx: async_mpsc::UnboundedSender<WorkerEvent>,
+    polling_daemon: Arc<AtomicBool>,
+    polling_env: Arc<AtomicBool>,
 }
 
 impl Worker {
@@ -152,11 +167,11 @@ impl Worker {
                         }
                     }
                     WorkerCmd::Logout(username) => {
-                        let account = kpdrive::account::Account { username };
+                        let account = kpdrive::account::Account { username: username.clone() };
                         match runtime.block_on(account.logout()) {
                             Ok(()) => {
                                 kpdrive::daemon::poke();
-                                let _ = ev.send(WorkerEvent::LoggedOut);
+                                let _ = ev.send(WorkerEvent::LoggedOut { requested: username });
                             }
                             Err(e) => {
                                 let msg = kpdrive::i18n::fill(
@@ -193,11 +208,78 @@ impl Worker {
             }
         });
 
-        (Self { cmd_tx, event_tx }, event_rx)
+        (
+            Self {
+                cmd_tx,
+                event_tx,
+                polling_daemon: Arc::new(AtomicBool::new(false)),
+                polling_env: Arc::new(AtomicBool::new(false)),
+            },
+            event_rx,
+        )
     }
 
     pub fn send(&self, cmd: WorkerCmd) {
         let _ = self.cmd_tx.send(cmd);
+    }
+
+    /// Queries the daemon status socket off the GTK main thread; skips if a
+    /// previous poll is still in flight.
+    pub fn poll_daemon_status(&self) {
+        if self
+            .polling_daemon
+            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+            .is_err()
+        {
+            return;
+        }
+        let ev = self.event_tx.clone();
+        let flag = self.polling_daemon.clone();
+        std::thread::spawn(move || {
+            let report = kpdrive::daemon::ask();
+            flag.store(false, Ordering::Release);
+            let _ = ev.send(WorkerEvent::DaemonStatus(report));
+        });
+    }
+
+    /// Reads NetworkManager, power state, and autostart off the GTK main thread.
+    pub fn reload_env(&self) {
+        if self
+            .polling_env
+            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+            .is_err()
+        {
+            return;
+        }
+        let ev = self.event_tx.clone();
+        let flag = self.polling_env.clone();
+        std::thread::spawn(move || {
+            let cfg = kpdrive::config::load();
+            let chosen = cfg.pause_on_networks;
+            let mut known = kpdrive::pause::known_connections();
+            for c in &chosen {
+                if !known.contains(c) {
+                    known.push(c.clone());
+                }
+            }
+            let active = kpdrive::pause::active_connections();
+            let pause_power = cfg
+                .pause_on_power
+                .into_iter()
+                .map(|p| p.name().to_owned())
+                .collect();
+            let power_now = kpdrive::pause::power().name().to_owned();
+            let autostart = kpdrive::setup::autostart_enabled();
+            flag.store(false, Ordering::Release);
+            let _ = ev.send(WorkerEvent::EnvReloaded {
+                networks: known,
+                pause_networks: chosen,
+                active_networks: active,
+                pause_power,
+                power_now,
+                autostart,
+            });
+        });
     }
 
     /// Runs a manual backup on its own thread so long copies never block
@@ -360,6 +442,10 @@ impl AppState {
 
     pub fn refresh_daemon_status(&mut self) {
         let report = kpdrive::daemon::ask();
+        self.apply_daemon_report(report);
+    }
+
+    pub fn apply_daemon_report(&mut self, report: kpdrive::daemon::Report) {
         let name = self.current_account.clone();
         let mine = report.account(&name).cloned().unwrap_or_default();
         self.daemon_running = report.running;
@@ -369,6 +455,7 @@ impl AppState {
         let filter_name = (!name.is_empty()).then_some(name.as_str());
         self.sync_status = report.sentence(filter_name);
         self.sync_paused = report.paused.is_some();
+        self.paused_by_hand = kpdrive::config::load().sync_paused;
 
         let update = report.update.unwrap_or_default();
         self.update_version = update.version;
@@ -412,28 +499,6 @@ impl AppState {
         self.backup_status = status;
         self.backup_failed = failed;
         self.backing_up = running;
-    }
-
-    pub fn reload_networks(&mut self) {
-        let chosen = kpdrive::config::load().pause_on_networks;
-        let mut known = kpdrive::pause::known_connections();
-        for c in &chosen {
-            if !known.contains(c) {
-                known.push(c.clone());
-            }
-        }
-        self.networks = known;
-        self.pause_networks = chosen;
-        self.active_networks = kpdrive::pause::active_connections();
-    }
-
-    pub fn reload_power(&mut self) {
-        self.pause_power = kpdrive::config::load()
-            .pause_on_power
-            .into_iter()
-            .map(|p| p.name().to_owned())
-            .collect();
-        self.power_now = kpdrive::pause::power().name().to_owned();
     }
 
     pub fn reload_autostart(&mut self) {

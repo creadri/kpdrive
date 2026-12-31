@@ -57,15 +57,14 @@ pub fn load_state(account: &Account) -> Result<Option<State>> {
 pub fn save_state(state: &State) -> Result<()> {
     let path = &state.file;
     anyhow::ensure!(!path.as_os_str().is_empty(), "photo state has nowhere to be saved");
-    fs::create_dir_all(path.parent().expect("state path has a parent"))?;
-    let tmp = path.with_extension("json.tmp");
-    fs::write(&tmp, serde_json::to_vec_pretty(state)?)?;
-    fs::rename(&tmp, path)?;
-    Ok(())
+    let bytes = serde_json::to_vec_pretty(state)?;
+    crate::config::write_atomic(path, &bytes, 0o600)
 }
 
 /// Points the account's photo download at `dir` from now on.
 pub fn set_dest(account: &Account, dir: PathBuf) -> Result<()> {
+    check_dest(&dir, account.sync_folder().as_deref())?;
+    account.check_folder(&dir)?;
     account.update(|a| a.photos_sync_folder = Some(dir))
 }
 
@@ -91,6 +90,10 @@ pub fn default_dest() -> Result<PathBuf> {
 /// Photos are download only: this never uploads, renames or deletes anything
 /// in the account. Photos gone from the timeline are trashed here.
 pub async fn pass<P: PGPProviderSync>(drive: &Drive<P>, account: &Account) -> Result<Option<(usize, PathBuf)>> {
+    let lock_path = account.dir().join("photos.lock");
+    let Some(_lock) = crate::config::lock_file(&lock_path, false)? else {
+        return Ok(None);
+    };
     let mut state = load_state(account)?.unwrap_or_else(|| State { file: state_path(account), ..Default::default() });
     state.dest = account.photos_folder()?;
     check_dest(&state.dest, account.sync_folder().as_deref())?;
@@ -144,6 +147,10 @@ pub async fn run<P: PGPProviderSync>(drive: &Drive<P>, state: &mut State) -> Res
                     }
                 },
             };
+            if let Err(e) = crate::config::check_no_symlinks(&state.dest, &rel) {
+                crate::log::error(&format!("error: {}: {e:#}", rel.display()));
+                continue;
+            }
             let local = state.dest.join(&rel);
             if let Some(parent) = local.parent() {
                 fs::create_dir_all(parent)?;
@@ -180,8 +187,12 @@ fn trash_deleted(state: &mut State, timeline: &[crate::drive::TimelinePhoto]) ->
     }
     for id in gone {
         let rel = state.photos[&id].path.clone();
+        if let Err(e) = crate::config::check_no_symlinks(&state.dest, &rel) {
+            crate::log::error(&format!("error: {}: {e:#}", rel.display()));
+            continue;
+        }
         let local = state.dest.join(&rel);
-        if local.exists() {
+        if fs::symlink_metadata(&local).is_ok_and(|m| m.is_file()) {
             if let Err(e) = crate::ingest::remove(&local, false) {
                 // Kept in the state, so the next pass tries again.
                 crate::log::error(&format!("error: {}: {e:#}", rel.display()));
@@ -202,11 +213,15 @@ fn trash_deleted(state: &mut State, timeline: &[crate::drive::TimelinePhoto]) ->
 }
 
 /// The downloaded photos missing from the timeline, or `None` when that is
-/// every one of them: a timeline that suddenly lists none of the library is far
-/// more likely a fault on the way than the whole library deleted at once.
+/// every one of a multi-photo library: a timeline that suddenly lists none of
+/// the library is far more likely a fault on the way than the whole library
+/// deleted at once.
 fn deleted(state: &State, live: &HashSet<&str>) -> Option<Vec<String>> {
     let gone: Vec<String> = state.photos.keys().filter(|id| !live.contains(id.as_str())).cloned().collect();
-    (gone.len() < state.photos.len() || gone.is_empty()).then_some(gone)
+    if state.photos.len() > 1 && gone.len() == state.photos.len() {
+        return None;
+    }
+    Some(gone)
 }
 
 async fn fetch<P: PGPProviderSync>(
@@ -215,22 +230,32 @@ async fn fetch<P: PGPProviderSync>(
     local: &Path,
     taken: i64,
 ) -> Result<u64> {
-    let tmp = local.with_extension("kpdrive-part");
-    let mut out = std::io::BufWriter::new(fs::File::create(&tmp)?);
-    let size = match drive.download(node, &mut out).await {
-        Ok(size) => size,
-        Err(e) => {
-            drop(out);
-            let _ = fs::remove_file(&tmp);
-            return Err(e);
+    use std::os::unix::fs::OpenOptionsExt;
+    let name = local.file_name().and_then(|n| n.to_str()).unwrap_or("photo");
+    let tmp = local.with_file_name(format!(".{name}.{}.kpdrive-part", std::process::id()));
+    let _ = fs::remove_file(&tmp);
+    struct PartGuard(PathBuf);
+    impl Drop for PartGuard {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(&self.0);
         }
-    };
+    }
+    let guard = PartGuard(tmp.clone());
+    let f = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .custom_flags(libc::O_NOFOLLOW)
+        .open(&tmp)?;
+    let mut out = std::io::BufWriter::new(f);
+    let size = drive.download(node, &mut out).await?;
     std::io::Write::flush(&mut out)?;
     let file = out.into_inner().map_err(|e| e.into_error())?;
     // Capture time, not upload time: that is what photo tools sort by.
     file.set_modified(UNIX_EPOCH + Duration::from_secs(taken.max(0) as u64))?;
+    file.sync_all()?;
     drop(file);
     fs::rename(&tmp, local)?;
+    std::mem::forget(guard);
     Ok(size)
 }
 
@@ -264,9 +289,9 @@ fn dated_path(dest: &Path, taken: i64, name: &str) -> Option<PathBuf> {
 /// every photo as a new local file and upload the whole library into Drive.
 pub fn check_dest(dest: &Path, sync_root: Option<&Path>) -> Result<()> {
     if let Some(root) = sync_root {
-        if dest == root || dest.starts_with(root) {
+        if crate::config::overlaps(dest, root) {
             bail!(
-                "{} is inside the file sync folder ({}); photos there would be uploaded back into Drive. Pick another --dest.",
+                "{} overlaps the file sync folder ({}); photos there would be uploaded back into Drive. Pick another --dest.",
                 dest.display(),
                 root.display()
             );

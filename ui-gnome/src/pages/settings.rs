@@ -47,6 +47,7 @@ pub struct SettingsPage {
     ingest_perm_rm_switch: adw::SwitchRow,
     network_group: adw::PreferencesGroup,
     network_rows: Rc<RefCell<Vec<gtk::Widget>>>,
+    rendered_networks: Rc<RefCell<Option<(Vec<String>, Vec<String>, Vec<String>)>>>,
     on_toggle_network_pause: Rc<Box<dyn Fn(String, bool)>>,
     power_ac_switch: adw::SwitchRow,
     power_battery_switch: adw::SwitchRow,
@@ -467,6 +468,7 @@ impl SettingsPage {
             ingest_perm_rm_switch,
             network_group,
             network_rows: Rc::new(RefCell::new(Vec::new())),
+            rendered_networks: Rc::new(RefCell::new(None)),
             on_toggle_network_pause: Rc::new(cb.on_toggle_network_pause),
             power_ac_switch,
             power_battery_switch,
@@ -568,19 +570,7 @@ impl SettingsPage {
         if (self.backup_days_row.value() - state.backup_days as f64).abs() > 0.5 {
             self.backup_days_row.set_value(state.backup_days as f64);
         }
-        self.backup_status_row
-            .set_visible(has_backup && has_account);
-        self.backup_status_row
-            .set_subtitle(&glib::markup_escape_text(&state.backup_status));
-        if state.backup_failed {
-            self.backup_status_row.add_css_class("error");
-        } else {
-            self.backup_status_row.remove_css_class("error");
-        }
-        self.backup_spinner.set_visible(state.backing_up);
-        self.backup_now_btn.set_sensitive(!state.backing_up);
-        self.backup_open_btn
-            .set_sensitive(!state.backup_store.is_empty());
+        self.update_backup_status(state);
 
         // Startup
         self.autostart_switch.set_active(state.autostart);
@@ -601,7 +591,35 @@ impl SettingsPage {
         self.syncing_ui.set(false);
     }
 
+    pub fn update_backup_status(&self, state: &AppState) {
+        let has_account = !state.current_account.is_empty();
+        let has_backup = !state.backup_folder.is_empty();
+        self.backup_status_row
+            .set_visible(has_backup && has_account);
+        self.backup_status_row
+            .set_subtitle(&glib::markup_escape_text(&state.backup_status));
+        if state.backup_failed {
+            self.backup_status_row.add_css_class("error");
+        } else {
+            self.backup_status_row.remove_css_class("error");
+        }
+        self.backup_spinner.set_visible(state.backing_up);
+        self.backup_now_btn.set_sensitive(!state.backing_up);
+        self.backup_open_btn
+            .set_sensitive(!state.backup_store.is_empty());
+    }
+
     fn rebuild_networks(&self, state: &AppState) {
+        let snapshot = (
+            state.networks.clone(),
+            state.active_networks.clone(),
+            state.pause_networks.clone(),
+        );
+        if self.rendered_networks.borrow().as_ref() == Some(&snapshot) {
+            return;
+        }
+        *self.rendered_networks.borrow_mut() = Some(snapshot);
+
         let mut rows = self.network_rows.borrow_mut();
         for w in rows.drain(..) {
             self.network_group.remove(&w);

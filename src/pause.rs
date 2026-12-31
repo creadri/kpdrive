@@ -101,9 +101,10 @@ fn kernel_power(dir: &std::path::Path, low: u8) -> Power {
 
 /// Pauses or resumes by hand, and tells a running daemon at once.
 pub fn set(paused: bool) -> anyhow::Result<()> {
-    let mut config = crate::config::load();
-    config.sync_paused = paused;
-    crate::config::save(&config)?;
+    crate::config::update(|config| {
+        config.sync_paused = paused;
+        Ok(())
+    })?;
     crate::daemon::poke();
     Ok(())
 }

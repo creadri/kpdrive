@@ -9,4 +9,5 @@ Exec=kpdrive-ui
 Icon=be.otterit.kpdrive
 Terminal=false
 Categories=Utility;FileTools;
+NotShowIn=GNOME;
 StartupNotify=true
